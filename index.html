@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Games</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Trebuchet MS", system-ui, sans-serif; background:#cfe8d5; color:#2b3a42; min-height:100vh; }
+  main { max-width:900px; margin:0 auto; padding:32px 16px; }
+  h1 { text-align:center; margin:0 0 6px; font-size:2rem; }
+  .sub { text-align:center; margin:0 0 28px; }
+  #games { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px; }
+  a.card { display:block; background:#fff; border-radius:14px; padding:20px; text-decoration:none; color:inherit;
+           box-shadow:0 3px 10px #0003; transition:transform .15s; }
+  a.card:hover, a.card:focus-visible { transform:translateY(-3px); }
+  .icon { font-size:3rem; }
+  .card h2 { margin:8px 0 4px; }
+  .card p { margin:0; font-size:.95rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎮 AI Games</h1>
+  <p class="sub">Pick a game to play.</p>
+  <div id="games"></div>
+</main>
+<script>
+  // To add a game: put it in its own folder with an index.html, then add an entry here.
+  const GAMES = [
+    { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', description: 'Find the one cat hiding in a flock of geese. Gets harder every level.' },
+  ];
+  document.getElementById('games').innerHTML = GAMES.map(g =>
+    `<a class="card" href="${g.path}"><div class="icon">${g.icon}</div><h2>${g.title}</h2><p>${g.description}</p></a>`).join('');
+</script>
+</body>
+</html>
