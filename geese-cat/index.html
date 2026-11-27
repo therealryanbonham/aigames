@@ -28,6 +28,16 @@
   @keyframes fade { to { opacity:0; transform: scale(1.6); } }
   .hint { animation: fade 3s forwards; }
   .miss { transform-box: fill-box; transform-origin: center; }
+  svg.zoom { touch-action:none; cursor:grab; }
+  svg.zoom:active { cursor:grabbing; }
+  svg.fog { touch-action:none; }
+  .mv { animation: waddle 6s ease-in-out infinite; }
+  @keyframes waddle { 0%,100% { transform:translate(0,0); } 50% { transform:translate(var(--dx,40px),0); } }
+  .honk { opacity:0; animation: honk 10s linear infinite both; transform-box:fill-box; transform-origin:center; }
+  @keyframes honk { 0% { opacity:0; transform:translateY(8px) scale(.8); } 3% { opacity:1; transform:none; }
+                    14% { opacity:1; transform:none; } 18%,100% { opacity:0; } }
+  svg.paused .mv, svg.paused .honk { animation-play-state:paused; }
+  @media (prefers-reduced-motion: reduce) { .mv { animation:none; } }
   #picker { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:10; }
   #picker.open { display:flex; }
   #picker .panel { background:#fff; color:#222; border-radius:12px; padding:16px; width:min(560px,92vw); max-height:80vh; overflow:auto; }
@@ -251,20 +261,68 @@
   const gooseScarf = col => `<path d="M72 41 Q80 46 87 42 L88 49 Q80 53 71 48 Z" fill="${col}" stroke="#0003" stroke-width="1"/><path d="M74 49 L72 62 L80 56 Z" fill="${col}" stroke="#0003" stroke-width="1"/>`;
   const GOOSE_TUX = `<path d="M20 64 Q44 90 66 62 Q48 52 20 64 Z" fill="#2a2a2e" stroke="#111" stroke-width="1"/><path d="M71 40 L79 44 L71 49 Z M87 40 L79 44 L87 49 Z" fill="#111"/><circle cx="79" cy="44" r="2" fill="#444"/>`;
 
-  function gooseSvg(g) {
-    if (g.pose === 'sleep') return sleeper(g.pal);
-    if (g.pose === 'fly') return flyer(g.pal);
-    if (g.species === 'canada') return goose(CANADA_BODY) + CANADA_HEAD;
-    if (g.species === 'swan') return swan();
-    if (g.species === 'duck') return duck();
-    let s = goose(g.pal);
+  // ref(id, markup) returns the markup, or a <use> of a shared definition (used from level 4 to keep the node count low)
+  function gooseSvg(g, ref = (id, m) => m) {
+    const pi = PALETTES.indexOf(g.pal);
+    if (g.pose === 'sleep') return ref('gs' + pi, sleeper(g.pal));
+    if (g.pose === 'fly') return ref('gf' + pi, flyer(g.pal));
+    if (g.species === 'canada') return ref('gc', goose(CANADA_BODY) + CANADA_HEAD);
+    if (g.species === 'swan') return ref('gw', swan());
+    if (g.species === 'duck') return ref('gd', duck());
+    let s = ref('g' + pi, goose(g.pal));
     if (g.decoy) for (const d of g.decoy) s += DECOYS[d](g.pal);
     if (g.acc === 'scarf') s += gooseScarf(g.col);
     else if (g.acc === 'tux') s += GOOSE_TUX;
     return s;
   }
 
-  function sceneBackground(r, w, h) {
+  // Clutter sprites in a 100-wide box, feet at y=100. bw/bh = share of the box the sprite really covers.
+  const CLUTTER = {
+    bush: { bw:1, bh:.6, svg:`<ellipse cx="28" cy="78" rx="28" ry="22" fill="#4a9356"/><ellipse cx="68" cy="74" rx="32" ry="26" fill="#58a663"/><ellipse cx="46" cy="84" rx="44" ry="16" fill="#3f8349"/>` },
+    snowbush: { bw:1, bh:.6, svg:`<ellipse cx="28" cy="78" rx="28" ry="22" fill="#3f7a52"/><ellipse cx="68" cy="74" rx="32" ry="26" fill="#4a8a5e"/><ellipse cx="46" cy="84" rx="44" ry="16" fill="#366a47"/><path d="M12 70 Q28 52 46 64 Q60 48 84 64 Q64 62 46 76 Q28 64 12 70Z" fill="#f4f8fb"/>` },
+    rock: { bw:.6, bh:.4, svg:`<ellipse cx="50" cy="82" rx="30" ry="18" fill="#9a9a96" stroke="#6d6d69" stroke-width="1.5"/><ellipse cx="42" cy="76" rx="14" ry="7" fill="#b5b5b0"/>` },
+    hay: { bw:.9, bh:.55, svg:`<rect x="8" y="50" width="84" height="48" rx="8" fill="#e0b84a" stroke="#a8822a" stroke-width="2"/><path d="M8 62 H92 M8 74 H92 M8 86 H92" stroke="#b8902f" stroke-width="1.5"/><path d="M30 50 V98 M70 50 V98" stroke="#a8822a" stroke-width="2"/>` },
+    fence: { bw:1, bh:.5, svg:`<path d="M2 62 H98 M2 80 H98" stroke="#8a5a2b" stroke-width="5"/><path d="M12 52 V100 M38 52 V100 M64 52 V100 M90 52 V100" stroke="#a06a35" stroke-width="8"/>` },
+    drift: { bw:1, bh:.4, svg:`<path d="M0 100 Q10 74 34 72 Q50 62 68 74 Q92 74 100 100 Z" fill="#fbfdff" stroke="#c8d6e2" stroke-width="1.5"/>` },
+    bench: { bw:.9, bh:.5, svg:`<rect x="8" y="66" width="84" height="8" rx="2" fill="#8a5a2b"/><rect x="8" y="50" width="84" height="8" rx="2" fill="#9c6a37"/><path d="M14 50 V94 M86 50 V94" stroke="#444" stroke-width="5"/>` },
+    lamp: { bw:.22, bh:1.05, svg:`<path d="M50 100 V18" stroke="#3a3f45" stroke-width="6"/><rect x="42" y="96" width="16" height="6" fill="#3a3f45"/><circle cx="50" cy="14" r="10" fill="#ffe9a0" stroke="#3a3f45" stroke-width="3"/>` },
+    hedge: { bw:1, bh:.5, svg:`<rect x="2" y="52" width="96" height="46" rx="14" fill="#3f8349" stroke="#2f6a3a" stroke-width="2"/><path d="M16 66 q6 -8 12 0 M46 62 q6 -8 12 0 M72 72 q6 -8 12 0" stroke="#58a663" stroke-width="3" fill="none"/>` },
+  };
+  const THEME_CLUTTER = { meadow:['bush','rock','bush'], farm:['hay','fence','hay','bush'],
+                          snow:['drift','snowbush','drift','rock'], city:['bench','lamp','hedge','hedge'] };
+
+  // Backgrounds for the non-meadow themes (all extra randomness comes from q = rng2).
+  function themeBackground(theme, q, w, h) {
+    const k = w * h / (W * H);
+    const sky = (a, b) => `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+      <rect width="${w}" height="${h}" fill="url(#sky)"/>`;
+    const many = (cnt, fn) => { let d = ''; for (let i = 0; i < cnt; i++) d += fn(i); return d; };
+    const R = v => Math.round(v * 10) / 10;
+    if (theme === 'farm') {
+      const bx = R(w * (0.1 + q() * 0.75)), m = Math.round(9 * h / H);
+      return sky('#cfe6f5', '#f7efd2') + `<rect y="150" width="${w}" height="${h - 150}" fill="#d9c47c"/>
+        <rect x="${bx}" y="96" width="90" height="56" fill="#b5412f"/><path d="M${bx - 8} 98 L${bx + 45} 62 L${bx + 98} 98 Z" fill="#8f2f20"/>
+        <rect x="${bx + 32}" y="116" width="26" height="36" fill="#f3e9d2"/><path d="M${bx + 32} 116 L${bx + 58} 152 M${bx + 58} 116 L${bx + 32} 152" stroke="#b5412f" stroke-width="3"/>
+        <path d="${many(m, i => { const y = R(175 + i * (h - 175) / m); return `M0 ${y} Q${w / 2} ${y + 8} ${w} ${y}`; })}" stroke="#c4ab5f" stroke-width="3" fill="none"/>
+        <path d="${many(Math.round(60 * k), () => { const x = R(q() * w), y = R(165 + q() * (h - 165)); return `M${x} ${y} l-3 -8 M${x} ${y} l1 -10 M${x} ${y} l4 -7`; })}" stroke="#a98f45" stroke-width="2" fill="none"/>`;
+    }
+    if (theme === 'snow') {
+      return sky('#c9d9e8', '#eef3f8') + `<rect y="150" width="${w}" height="${h - 150}" fill="#f4f8fb"/>` +
+        many(Math.round(7 * k), () => `<ellipse cx="${R(q() * w)}" cy="${R(190 + q() * (h - 220))}" rx="${R(90 + q() * 120)}" ry="${R(20 + q() * 25)}" fill="#e3ecf4"/>`) +
+        `<path d="${many(Math.round(9 * w / W), () => { const x = R(q() * w), y = R(146 + q() * 8); return `M${x - 16} ${y} L${x} ${y - 52} L${x + 16} ${y} Z`; })}" fill="#2f6b4f"/>` +
+        `<path d="${many(Math.round(120 * k), () => `M${R(q() * w)} ${R(160 + q() * (h - 160))} h.1`)}" stroke="#dbe6f0" stroke-width="4" stroke-linecap="round"/>`;
+    }
+    // city park: skyline, lawn and a winding path
+    const nb = Math.round(14 * w / W), cols = ['#8fa3b5', '#a3b3c2', '#7c90a3'];
+    return sky('#bcd6ea', '#e8eef3') + many(nb, i => { const bw = w / nb, bh = 30 + q() * 80;
+        return `<rect x="${R(i * bw)}" y="${R(152 - bh)}" width="${R(bw - 2)}" height="${R(bh)}" fill="${cols[Math.floor(q() * 3)]}"/>`; }) +
+      `<rect y="150" width="${w}" height="${h - 150}" fill="#aed39f"/>
+      <path d="M0 ${R(h * 0.55)} Q${R(w * 0.35)} ${R(h * 0.3)} ${R(w * 0.65)} ${R(h * 0.6)} T${w} ${R(h * 0.5)}" stroke="#bdb6a6" stroke-width="92" fill="none"/>
+      <path d="M0 ${R(h * 0.55)} Q${R(w * 0.35)} ${R(h * 0.3)} ${R(w * 0.65)} ${R(h * 0.6)} T${w} ${R(h * 0.5)}" stroke="#d9d3c6" stroke-width="84" fill="none"/>` +
+      many(Math.round(6 * k), () => `<circle cx="${R(q() * w)}" cy="${R(160 + q() * (h - 160))}" r="${R(14 + q() * 12)}" fill="#6aa86a" opacity=".55"/>`);
+  }
+
+  function sceneBackground(r, w, h, compact) {
     let s = `<defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#bfe4f3"/><stop offset="1" stop-color="#e9f6e6"/>
@@ -272,10 +330,13 @@
       <rect width="${w}" height="${h}" fill="url(#sky)"/>
       <rect y="150" width="${w}" height="${h-150}" fill="#9fd0a4"/>
       <ellipse cx="${200 + r()*(w-400)}" cy="360" rx="330" ry="120" fill="#8ec5bd" opacity=".55"/>`;
+    let d = '';
     for (let i = 0, blades = Math.round(90 * w * h / (W * H)); i < blades; i++) {
       const x = r()*w, y = 160 + r()*(h-160);
-      s += `<path d="M${x} ${y} l-3 -9 M${x} ${y} l1 -11 M${x} ${y} l4 -8" stroke="#6faa76" stroke-width="2" fill="none"/>`;
+      if (compact) d += `M${x.toFixed(1)} ${y.toFixed(1)} l-3 -9 M${x.toFixed(1)} ${y.toFixed(1)} l1 -11 M${x.toFixed(1)} ${y.toFixed(1)} l4 -8`;
+      else s += `<path d="M${x} ${y} l-3 -9 M${x} ${y} l1 -11 M${x} ${y} l4 -8" stroke="#6faa76" stroke-width="2" fill="none"/>`;
     }
+    if (compact) s += `<path d="${d}" stroke="#6faa76" stroke-width="2" fill="none"/>`;
     return s;
   }
 
@@ -324,6 +385,7 @@
     f.goslingGroups = f.goslings ? Math.min(2 + Math.floor((n - 5) / 3), 8) : 0;
     f.toyCount = f.toys ? Math.min(1 + Math.floor((n - 9) / 5), 4) : 0;
     f.movingCount = f.moving ? Math.min(6 + (n - 9) * 2, 25) : 0;
+    f.clutterCount = f.clutter ? Math.min(8 + (n - 4) * 2, 60) : 0;
     f.honkCount = f.honk ? Math.min(1 + Math.floor((n - 10) / 4), 4) : 0;
     return f;
   }
@@ -343,6 +405,7 @@
     return { x: c.x, y: c.y - size * 0.45, r: size * 0.42 };
   }
 
+  const FOG_R = 150;
   function build(n, seed) {
     const r = rng(seed);
     // Everything new draws from rng2 so r()'s call sequence (and levels 1-3 pictures) is unchanged.
@@ -474,23 +537,95 @@
         break;
       }
     }
+    // Clutter (bushes, hay, fences...) drawn in the y-sorted order; never over a cat head.
+    const reuse = n >= 4;
+    const coversBox = (x1, y1, x2, y2, y) => heads.some(h => y >= h.cy && hit(x1, y1, x2, y2, h));
+    function addClutter(x, y, tries) {
+      const kinds = THEME_CLUTTER[f.theme];
+      for (let t = 0; t < tries; t++) {
+        const kind = pick(kinds), c = CLUTTER[kind], s = 0.7 + rng2() * 0.6, size = 100 * s;
+        const px = x === null ? 20 + rng2() * (WW - 40) : x + (rng2() < 0.5 ? -1 : 1) * (15 + rng2() * 40);
+        const py = y === null ? 165 + rng2() * (HH - 165) : y + 8 + rng2() * 20;
+        if (coversBox(px - size * c.bw / 2, py - size * c.bh, px + size * c.bw / 2, py, py)) continue;
+        items.push({ type: 'clutter', kind, x: px, y: py, s });
+        return;
+      }
+    }
+    if (f.clutter) {
+      const budget = Math.max(0, 420 - geese - f.goslingGroups * 4 - f.toyCount - f.cats);
+      const total = Math.min(Math.round(f.clutterCount * (f.zoom ? 1.5 : 1)), budget);
+      for (const c of cats) for (let i = 0; i < (n >= 8 ? 2 : 1); i++) addClutter(c.x, c.y, 15);
+      for (let i = 0; i < total; i++) addClutter(null, null, 1);
+    }
+    // Moving geese: plain upright geese that waddle sideways; never across a cat head, never the cat.
+    if (f.moving) {
+      const cand = items.filter(i => i.type === 'goose' && !i.pose);
+      let moved = 0;
+      for (let t = 0; t < cand.length * 2 && moved < f.movingCount && cand.length; t++) {
+        const g = cand[Math.floor(rng2() * cand.length)];
+        if (g.mv) continue;
+        const dx = (25 + rng2() * 35) * (g.flip ? -1 : 1), dur = 4 + rng2() * 4, delay = -rng2() * 8;
+        const gs = 100 * g.s, left = g.x - gs / 2 - Math.abs(dx), top = g.y - gs;
+        if (heads.some(h => g.y >= h.cy && hit(left, top, left + gs + 2 * Math.abs(dx), top + gs, h))) continue;
+        g.mv = { dx, dur, delay };
+        moved++;
+      }
+    }
+    // Honk popups: timed speech bubbles away from the cats (decoration only; pointer-events none)
+    const honks = [];
+    for (let k = 0; k < f.honkCount; k++) {
+      for (let t = 0; t < 30; t++) {
+        const x = 40 + rng2() * (WW - 160), y = 40 + rng2() * (HH - 120);
+        if (cats.some(c => Math.hypot(c.x - x - 36, c.y - y - 30) < 150)) continue;
+        honks.push({ x, y, per: 8 + rng2() * 5, delay: 1.5 + rng2() * 6 });
+        break;
+      }
+    }
     items.sort((a, b) => a.y - b.y);
 
-    let out = sceneBackground(r, WW, HH);
+    let out = f.theme === 'meadow' ? sceneBackground(r, WW, HH, reuse) : themeBackground(f.theme, rng2, WW, HH);
+    const defs = {};
+    const ref = (id, m) => { defs[id] = m; return `<use href="#${id}"/>`; };
+    let body = '';
     for (const it of items) {
       const size = 100 * it.s;
       const tx = it.x - size / 2, ty = it.y - size;
-      const inner = it.type === 'cat' ? catSvg(it) : it.type === 'goose' ? gooseSvg(it)
-        : it.type === 'gosling' ? gosling() : toySvg(it);
-      out += `<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${it.s.toFixed(3)})">` +
-             `<g ${it.flip ? 'transform="translate(100 0) scale(-1 1)"' : ''}>` + inner + `</g></g>`;
+      const inner = it.type === 'cat' ? catSvg(it)
+        : it.type === 'goose' ? gooseSvg(it, reuse ? ref : undefined)
+        : it.type === 'gosling' ? (reuse ? ref('gl', gosling()) : gosling())
+        : it.type === 'clutter' ? ref('c-' + it.kind, CLUTTER[it.kind].svg) : toySvg(it);
+      let g;
+      if (reuse) {   // one group per item: the flip is folded into the scale
+        const k = it.s.toFixed(3);
+        g = it.flip ? `<g transform="translate(${(tx + size).toFixed(1)} ${ty.toFixed(1)}) scale(-${k} ${k})">`
+                    : `<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k})">`;
+        g += inner + `</g>`;
+      } else {
+        g = `<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${it.s.toFixed(3)})">` +
+            `<g ${it.flip ? 'transform="translate(100 0) scale(-1 1)"' : ''}>` + inner + `</g></g>`;
+      }
+      if (it.mv) g = `<g class="mv" style="--dx:${it.mv.dx.toFixed(0)}px;animation-duration:${it.mv.dur.toFixed(1)}s;animation-delay:${it.mv.delay.toFixed(1)}s">${g}</g>`;
+      body += g;
+    }
+    if (reuse) out += `<defs>${Object.keys(defs).map(id => `<g id="${id}">${defs[id]}</g>`).join('')}</defs>`;
+    out += body;
+    if (f.fog) {
+      out += `<defs><radialGradient id="spotg"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+        <mask id="fogm" maskUnits="userSpaceOnUse" x="0" y="0" width="${WW}" height="${HH}"><rect width="${WW}" height="${HH}" fill="#fff"/>
+        <circle id="spot" cx="${WW / 2}" cy="${HH / 2}" r="${FOG_R}" fill="url(#spotg)"/></mask></defs>
+        <rect id="fog" width="${WW}" height="${HH}" fill="#0a1020" opacity=".95" mask="url(#fogm)" pointer-events="none"/>`;
+    }
+    for (const h of honks) {
+      out += `<g transform="translate(${h.x.toFixed(0)} ${h.y.toFixed(0)})" pointer-events="none"><g class="honk" style="animation-duration:${h.per.toFixed(1)}s;animation-delay:${h.delay.toFixed(1)}s">` +
+        `<path d="M8 0 H64 Q72 0 72 8 V30 Q72 38 64 38 H30 L16 52 L20 38 H8 Q0 38 0 30 V8 Q0 0 8 0 Z" fill="#fff" stroke="#2b3a42" stroke-width="2.5"/>` +
+        `<text x="36" y="26" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="bold" font-size="19" fill="#c0392b">HONK!</text></g></g>`;
     }
     out += `<g id="overlay"></g>`;
 
     const targets = cats.map(c => Object.assign(catTarget(c, csize), { found: false }));
     return {
       svg: out,
-      w: WW, h: HH,
+      w: WW, h: HH, fog: f.fog, zoom: f.zoom,
       geese: items.filter(i => i.type === 'goose' || i.type === 'gosling').length,
       cats: cats.length,
       catInfo: cats.map(c => ({ x: c.x, y: c.y, pose: c.pose, dis: c.dis })),
@@ -501,12 +636,44 @@
     };
   }
 
+  // ---- View (zoom/pan on big-world levels) ----
+  const view = { x: 0, y: 0, w: W, h: H, ww: W, wh: H };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function applyView() {
+    view.w = clamp(view.w, 500, view.ww);
+    view.h = view.w * view.wh / view.ww;
+    view.x = clamp(view.x, 0, view.ww - view.w);
+    view.y = clamp(view.y, 0, view.wh - view.h);
+    svg.setAttribute('viewBox', `${+view.x.toFixed(2)} ${+view.y.toFixed(2)} ${+view.w.toFixed(2)} ${+view.h.toFixed(2)}`);
+  }
+  function zoomAt(cx, cy, factor) {   // factor < 1 zooms in; the point under (cx, cy) stays put
+    const b = svg.getBoundingClientRect();
+    const fx = (cx - b.left) / b.width, fy = (cy - b.top) / b.height;
+    const px = view.x + fx * view.w, py = view.y + fy * view.h;
+    view.w = clamp(view.w * factor, 500, view.ww);
+    view.h = view.w * view.wh / view.ww;
+    view.x = px - fx * view.w; view.y = py - fy * view.h;
+  }
+  function panBy(dxPx, dyPx) {
+    const k = view.w / svg.getBoundingClientRect().width;
+    view.x -= dxPx * k; view.y -= dyPx * k;
+  }
+  const syncPaused = () => svg.classList.toggle('paused', document.hidden || !!(state && state.found));
+  document.addEventListener('visibilitychange', syncPaused);
+
   function start(n, seed) {
     const built = build(n, seed);
-    svg.setAttribute('viewBox', `0 0 ${built.w} ${built.h}`);
+    ptrs.clear(); suppressClick = false;
+    view.ww = built.w; view.wh = built.h;
+    if (built.zoom) { view.w = 1000; view.h = 640; view.x = (built.w - 1000) / 2; view.y = (built.h - 640) / 2; }
+    else { view.x = 0; view.y = 0; view.w = built.w; view.h = built.h; }
+    applyView();
+    svg.classList.toggle('zoom', built.zoom);
+    svg.classList.toggle('fog', built.fog);
     svg.innerHTML = built.svg;
     state = { n, seed, targets: built.targets, toys: built.toys, cats: built.cats, left: built.cats,
-              misses: 0, found: false, t0: performance.now() };
+              fog: built.fog, zoom: built.zoom, misses: 0, found: false, t0: performance.now() };
+    syncPaused();
     $('lvl').textContent = n;
     $('cnt').textContent = built.geese;
     $('miss').textContent = 0;
@@ -515,6 +682,8 @@
     $('catsLeft').textContent = built.cats;
     $('msg').textContent = built.cats > 1 ? `Find all ${built.cats} cats hiding among the geese!`
       : 'Find the one cat hiding among the geese. Click it!';
+    if (built.fog) $('msg').textContent += ' It is foggy: move the pointer to light your way.';
+    if (built.zoom) $('msg').textContent += ' Drag to pan, scroll or pinch to zoom.';
     clearInterval(timer);
     timer = setInterval(() => {
       if (!state.found) $('time').textContent = ((performance.now() - state.t0) / 1000).toFixed(1);
@@ -543,8 +712,69 @@
     $('msg').textContent = text;
   }
 
+  // ---- Pointer gestures: fog spotlight, and drag/pinch/wheel on zoom levels ----
+  const ptrs = new Map();
+  let suppressClick = false, gestureMoved = false, spotRaf = 0, spotPt = null;
+  svg.addEventListener('pointerdown', ev => {
+    if (!state) return;
+    suppressClick = false;
+    if (state.fog) moveSpot(ev);
+    if (!state.zoom) return;
+    if (ptrs.size === 0) gestureMoved = false;
+    ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY });
+    if (ptrs.size > 1) gestureMoved = true;
+  });
+  function moveSpot(ev) {
+    spotPt = toSvgPoint(ev);
+    if (spotRaf) return;
+    spotRaf = requestAnimationFrame(() => {
+      spotRaf = 0;
+      const sp = svg.querySelector('#spot');
+      if (sp && spotPt) { sp.setAttribute('cx', spotPt.x.toFixed(1)); sp.setAttribute('cy', spotPt.y.toFixed(1)); }
+    });
+  }
+  svg.addEventListener('pointermove', ev => {
+    if (!state) return;
+    if (state.fog) moveSpot(ev);
+    const p = ptrs.get(ev.pointerId);
+    if (!state.zoom || !p) return;
+    if (ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      const pd = Math.hypot(a.x - b.x, a.y - b.y), pmx = (a.x + b.x) / 2, pmy = (a.y + b.y) / 2;
+      p.x = ev.clientX; p.y = ev.clientY;
+      const nd = Math.hypot(a.x - b.x, a.y - b.y), nmx = (a.x + b.x) / 2, nmy = (a.y + b.y) / 2;
+      if (nd > 0 && pd > 0) zoomAt(nmx, nmy, pd / nd);
+      panBy(nmx - pmx, nmy - pmy);
+      gestureMoved = true;
+      applyView();
+      return;
+    }
+    if (!gestureMoved && Math.hypot(ev.clientX - p.sx, ev.clientY - p.sy) > 6) {
+      gestureMoved = true;
+      try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+    if (gestureMoved) {
+      panBy(ev.clientX - p.x, ev.clientY - p.y);
+      p.x = ev.clientX; p.y = ev.clientY;
+      applyView();
+    }
+  });
+  const endPointer = ev => {
+    if (!ptrs.delete(ev.pointerId)) return;
+    if (gestureMoved) suppressClick = true;   // a drag or pinch is never a click
+  };
+  svg.addEventListener('pointerup', endPointer);
+  svg.addEventListener('pointercancel', endPointer);
+  svg.addEventListener('wheel', ev => {
+    if (!state || !state.zoom) return;
+    ev.preventDefault();
+    zoomAt(ev.clientX, ev.clientY, Math.exp(ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0015)));
+    applyView();
+  }, { passive: false });
+
   svg.addEventListener('click', ev => {
     if (!state || state.found) return;
+    if (suppressClick) { suppressClick = false; return; }
     const p = toSvgPoint(ev);
     const overlay = svg.querySelector('#overlay');
     const t = state.targets.find(c => !c.found && inside(p, c));
@@ -559,6 +789,7 @@
         return;
       }
       state.found = true;
+      syncPaused();
       const secs = ((performance.now() - state.t0) / 1000).toFixed(1);
       const rec = progress.levels[state.n];
       if (!rec) progress.levels[state.n] = { seed: state.seed, best: +secs, minMisses: state.misses };
@@ -604,6 +835,7 @@
     overlay.insertAdjacentHTML('beforeend',
       `<circle class="hint" cx="${t.x + ox}" cy="${t.y + oy}" r="170" fill="none" stroke="#4a7c8c" stroke-width="5" stroke-dasharray="14 10"/>`);
     $('msg').textContent = 'The cat is somewhere inside that circle (costs a miss).';
+    if (state.zoom) { view.x = t.x + ox - view.w / 2; view.y = t.y + oy - view.h / 2; applyView(); }   // bring the circle into view
   });
 
   // ---- Level picker ----
@@ -632,7 +864,7 @@
   $('closePicker').addEventListener('click', () => $('picker').classList.remove('open'));
   $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').classList.remove('open'); });
 
-  window.GC_TEST = { build, features, level };
+  window.GC_TEST = { build, features, level, start, state: () => state, view };
 
   const resumed = progress.unlocked;
   const savedStart = progress.levels[resumed];
