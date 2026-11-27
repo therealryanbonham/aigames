@@ -28,6 +28,17 @@
   @keyframes fade { to { opacity:0; transform: scale(1.6); } }
   .hint { animation: fade 3s forwards; }
   .miss { transform-box: fill-box; transform-origin: center; }
+  #picker { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:10; }
+  #picker.open { display:flex; }
+  #picker .panel { background:#fff; color:#222; border-radius:12px; padding:16px; width:min(560px,92vw); max-height:80vh; overflow:auto; }
+  #picker h2 { margin:0 0 10px; font-size:1.1rem; display:flex; justify-content:space-between; align-items:center; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
+  .tile { border:2px solid #4a7c8c; border-radius:8px; background:#f2f8f6; padding:8px 4px; text-align:center; cursor:pointer; font:inherit; color:inherit; }
+  .tile b { display:block; font-size:1.2rem; }
+  .tile small { display:block; color:#555; min-height:1.2em; }
+  .tile.current { border-color:#e8743b; background:#fff1e8; }
+  .tile.next { border-style:dashed; }
+  .tile.locked { opacity:.45; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -40,6 +51,7 @@
     <span>Misses <b id="miss">0</b></span>
   </div>
   <div>
+    <button class="alt" id="levels">Levels</button>
     <button class="alt" id="hint">Hint</button>
     <button id="next">New picture</button>
   </div>
@@ -48,6 +60,10 @@
   <svg id="scene" viewBox="0 0 1000 640" xmlns="http://www.w3.org/2000/svg"></svg>
   <p id="msg">Find the one cat hiding among the geese. Click it!</p>
 </div>
+<div id="picker"><div class="panel">
+  <h2>Choose a level <button class="alt" id="closePicker">Close</button></h2>
+  <div id="grid"></div>
+</div></div>
 
 <script>
 (() => {
@@ -121,11 +137,20 @@
     return s;
   }
 
-  const KEY = 'geesieCat.level';
-  const loadLevel = () => {
-    try { const n = parseInt(localStorage.getItem(KEY), 10); return n >= 1 ? n : 1; } catch (e) { return 1; }
-  };
-  const saveLevel = n => { try { localStorage.setItem(KEY, String(n)); } catch (e) {} };
+  // Progress: { unlocked: highest playable level, levels: { n: { seed, best, minMisses } } }
+  const OLD_KEY = 'geesieCat.level', KEY = 'geesieCat.progress';
+  function loadProgress() {
+    try {
+      const p = JSON.parse(localStorage.getItem(KEY));
+      if (p && p.unlocked >= 1) return { unlocked: p.unlocked, levels: p.levels || {} };
+    } catch (e) {}
+    let old = 1;   // migrate the old single-number save
+    try { const n = parseInt(localStorage.getItem(OLD_KEY), 10); if (n >= 1) old = n; } catch (e) {}
+    return { unlocked: old, levels: {} };
+  }
+  const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) {} };
+  const progress = loadProgress();
+  const newSeed = () => Math.floor(Math.random() * 1e9);
 
   let state = null;
   let timer = null;
@@ -219,7 +244,9 @@
 
   function nextPicture(advance) {
     const n = advance ? state.n + 1 : (state ? state.n : 1);
-    start(n, Math.floor(Math.random() * 1e9));
+    // Moving to a level you've beaten replays its saved picture; "New picture" always reshuffles.
+    const saved = advance && progress.levels[n];
+    start(n, saved ? saved.seed : newSeed());
   }
 
   function toSvgPoint(ev) {
@@ -235,8 +262,15 @@
     const overlay = svg.querySelector('#overlay');
     if (Math.hypot(p.x - t.x, p.y - t.y) <= t.r) {
       state.found = true;
-      saveLevel(state.n + 1);
       const secs = ((performance.now() - state.t0) / 1000).toFixed(1);
+      const rec = progress.levels[state.n];
+      if (!rec) progress.levels[state.n] = { seed: state.seed, best: +secs, minMisses: state.misses };
+      else {
+        if (+secs < rec.best) rec.best = +secs;
+        if (state.misses < rec.minMisses) rec.minMisses = state.misses;
+      }
+      progress.unlocked = Math.max(progress.unlocked, state.n + 1);
+      saveProgress();
       $('time').textContent = secs;
       overlay.innerHTML = `<circle class="found-ring" cx="${t.x}" cy="${t.y}" r="60" fill="none" stroke="#e8743b" stroke-width="6"/>`;
       $('msg').textContent = `Found the cat in ${secs}s with ${state.misses} miss${state.misses === 1 ? '' : 'es'}! Press "New picture" for the next level.`;
@@ -269,8 +303,35 @@
     $('msg').textContent = 'The cat is somewhere inside that circle (costs a miss).';
   });
 
-  const resumed = loadLevel();
-  start(resumed, Math.floor(Math.random() * 1e9));
+  // ---- Level picker ----
+  function openPicker() {
+    const grid = $('grid');
+    grid.innerHTML = '';
+    for (let n = 1; n <= progress.unlocked; n++) {
+      const rec = progress.levels[n];
+      const b = document.createElement('button');
+      b.className = 'tile' + (n === state.n ? ' current' : '') + (rec ? '' : ' next');
+      b.innerHTML = `<b>${n}</b><small>${rec ? rec.best.toFixed(1) + 's · ' + rec.minMisses + ' miss' + (rec.minMisses === 1 ? '' : 'es') : 'New'}</small>`;
+      b.addEventListener('click', () => {
+        $('picker').classList.remove('open');
+        $('next').textContent = 'New picture';
+        start(n, rec ? rec.seed : newSeed());
+      });
+      grid.appendChild(b);
+    }
+    const lock = document.createElement('div');
+    lock.className = 'tile locked';
+    lock.innerHTML = `<b>${progress.unlocked + 1}</b><small>Locked</small>`;
+    grid.appendChild(lock);
+    $('picker').classList.add('open');
+  }
+  $('levels').addEventListener('click', openPicker);
+  $('closePicker').addEventListener('click', () => $('picker').classList.remove('open'));
+  $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').classList.remove('open'); });
+
+  const resumed = progress.unlocked;
+  const savedStart = progress.levels[resumed];
+  start(resumed, savedStart ? savedStart.seed : newSeed());
   if (resumed > 1) $('msg').textContent = `Welcome back! Picking up at level ${resumed}. Find the cat!`;
 })();
 </script>
