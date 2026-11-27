@@ -101,7 +101,7 @@ export class World {
     }
     if (!this.solid(x - 1, y)) out.push([x - 1, y]);
     if (!this.solid(x + 1, y)) out.push([x + 1, y]);
-    if (t === 'H' && this.tile(x, y - 1) === 'H') out.push([x, y - 1]);
+    if (t === 'H' && (this.tile(x, y - 1) === 'H' || this.tile(x, y - 1) === '-')) out.push([x, y - 1]);
     if ((t === 'H' || t === '-' || below === 'H') && !SOLID.has(below)) out.push([x, y + 1]);
     return out;
   }
@@ -194,10 +194,21 @@ export class World {
 
     const moved0x = e.x, moved0y = e.y;
 
+    // Between the top rung of a ladder and the rope just above it: keep climbing either way.
+    if (here === '-' && e.y > cy + 1e-6 && below === 'H') {
+      e.x += (cx - e.x) * Math.min(1, 14 * dt);
+      if (dy < 0 || dx !== 0) e.y = Math.max(cy, e.y - spd.v * dt);   // up (or sideways: finish onto the rope)
+      else if (dy > 0) e.y = Math.min(cy + 1, e.y + spd.v * dt);
+      e.anim = e.y !== moved0y ? 'climb' : 'idle';
+      return;
+    }
+
     // Vertical movement
     if (dy < 0 && onLadder) {
       let ny = e.y - spd.v * dt;
-      if (this.tile(cx, cy - 1) !== 'H' && ny < cy) ny = cy;
+      const above = this.tile(cx, cy - 1);
+      if (above === '-') ny = Math.max(ny, cy - 1);          // climb up onto a rope above the ladder
+      else if (above !== 'H' && ny < cy) ny = cy;           // otherwise stop at the top rung
       e.y = ny;
       e.x += (cx - e.x) * Math.min(1, 14 * dt);
       if (ny !== moved0y) e.anim = 'climb';

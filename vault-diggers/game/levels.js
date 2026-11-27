@@ -18,7 +18,8 @@ function build(name, w, h, tip, fn) {
   const api = {
     w, h, floors, top,
     set: (x, y, c) => { g[y][x] = c; },
-    row: (y, x0, x1, c) => { for (let x = x0; x <= x1; x++) g[y][x] = c; },
+    // ropes and gaps never overwrite a ladder (a ladder top under a rope must stay climbable)
+    row: (y, x0, x1, c) => { for (let x = x0; x <= x1; x++) if (!((c === '-' || c === ' ') && g[y][x] === 'H')) g[y][x] = c; },
     col: (x, y0, y1, c) => { for (let y = y0; y <= y1; y++) g[y][x] = c; },
     many: (c, pts) => pts.forEach(([x, y]) => {
       if (/[PGFEk1-4]/.test(c) && g[y][x] !== ' ') throw new Error(`${name}: '${c}' at ${x},${y} overlaps '${g[y][x]}'`);
@@ -33,8 +34,8 @@ function build(name, w, h, tip, fn) {
     lad: (x, f) => { for (let y = f - 4; y <= f - 1; y++) g[y][x] = 'H'; },
     /** Hole in floor f from x0..x1, optionally bridged by a rope. */
     gap: (f, x0, x1, rope = false) => {
-      for (let x = x0; x <= x1; x++) g[f][x] = ' ';
-      if (rope) for (let x = x0 - 1; x <= x1 + 1; x++) g[f - 1][x] = '-';
+      for (let x = x0; x <= x1; x++) if (g[f][x] !== 'H') g[f][x] = ' ';
+      if (rope) for (let x = x0 - 1; x <= x1 + 1; x++) if (g[f - 1][x] !== 'H') g[f - 1][x] = '-';
     },
     /** Sealed vault under floor f between wall columns a and b (dig in through the roof, out through the floor). */
     vault: (f, a, b) => { for (let y = f + 1; y <= f + 2; y++) { g[y][a] = '#'; g[y][b] = '#'; } },

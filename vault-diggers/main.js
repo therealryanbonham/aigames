@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { validateMessage } from './validate.js';
+import { initTouch, isTouchDevice } from './touch.js';
 import { soloTransport, hostTransport, guestTransport, serverTransport, serverAvailable, randomCode } from './net.js';
 
 // ---------------------------------------------------------------- DOM / state
@@ -16,7 +17,7 @@ let followCam = false, alarm = false, useServer = false;
 
 // ---------------------------------------------------------------- three.js setup
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouchDevice() ? 1.5 : 2)); // tablets: keep frame rate up
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -225,16 +226,20 @@ function buildLevel(msg) {
 function fitCamera(reset) {
   const cx = level.w / 2 - 0.5, cy = -level.h / 2 + 0.5;
   const vf = THREE.MathUtils.degToRad(camera.fov);
-  const dH = (level.h / 2 + 1.5) / Math.tan(vf / 2);
+  // On touch screens the pad and dig buttons cover the bottom ~28% of the screen: frame the level above them.
+  const bottomPad = touchMode ? 0.28 : 0;
+  const dH = (level.h / 2 + 1.5) / (Math.tan(vf / 2) * (1 - bottomPad));
   const dW = (level.w / 2 + 1.5) / (Math.tan(vf / 2) * camera.aspect);
   const dist = Math.max(dH, dW);
-  controls.target.set(cx, cy, 0);
+  const shift = Math.tan(vf / 2) * dist * bottomPad; // world units to move the view down
+  controls.target.set(cx, cy - shift, 0);
   // Fog starts beyond the whole level, so the overview of a big map is never hidden.
   scene.fog.near = dist * 1.1; scene.fog.far = dist * 2.4;
   camera.far = Math.max(200, dist * 4); camera.updateProjectionMatrix();
   if (reset || reset === 'overview') {
-    if (reset === true) followCam = level.w > 34; // big levels: follow your digger, C toggles the overview
-    camera.position.set(cx + dist * 0.12, cy + dist * 0.28, dist * 0.95);
+    // big levels, and touch screens held upright: follow your digger; C / 🎥 toggles the overview
+    if (reset === true) followCam = level.w > 34 || (touchMode && camera.aspect < 1);
+    camera.position.set(cx + dist * 0.12, cy - shift + dist * 0.28, dist * 0.95);
   } else {
     const dir = camera.position.clone().sub(controls.target).normalize();
     camera.position.copy(controls.target).addScaledVector(dir, dist);
@@ -428,6 +433,8 @@ function handleMessage(raw) {
   if (m.type === 'welcome') {
     myId = m.id;
     lobby.hidden = true; hud.hidden = false;
+    syncTouch();
+    if (touchMode && innerHeight > innerWidth) toast('Tip: turn your device sideways for a bigger view', 4000);
     canvas.focus();
   } else if (m.type === 'level') {
     for (const e of runners.values()) scene.remove(e.group);
@@ -441,6 +448,7 @@ function leave(reason) {
   if (net) { try { net.close(); } catch { /* already closed */ } }
   net = null; myId = null;
   hud.hidden = true; lobby.hidden = false; busy(false);
+  syncTouch();
   if (reason) status(reason, true);
 }
 
@@ -506,14 +514,15 @@ function flash(html, ms = 2200) {
 
 let lastHud = '', lastHold = '';
 function showHold(s) {
+  touch.setPaused(s.hold === 'paused');
   const solo = net?.mode === 'solo';
   const key = `${s.hold}|${s.holdBy}|${s.holdT}`;
   if (key === lastHold) return;
   lastHold = key;
   if (s.hold === 'ready') {
-    flash(`${esc(level?.name ?? '').toUpperCase()}<small>${esc(level?.tip ?? '')}</small><small>Press any key to start${solo ? '' : ' (anyone can start)'}</small>`, 0);
+    flash(`${esc(level?.name ?? '').toUpperCase()}<small>${esc(level?.tip ?? '')}</small><small>${touchMode ? 'Tap to start' : 'Press any key to start'}${solo ? '' : ' (anyone can start)'}</small>`, 0);
   } else if (s.hold === 'paused') {
-    flash(`PAUSED<small>${solo ? '' : `paused by ${esc(s.holdBy)}. `}Press P or Esc to resume</small>`, 0);
+    flash(`PAUSED<small>${solo ? '' : `paused by ${esc(s.holdBy)}. `}${touchMode ? 'Tap ▶ (top right) to resume' : 'Press P or Esc to resume'}</small>`, 0);
   } else if (s.hold === 'countdown') {
     flash(`${s.holdT}<small>${solo ? 'get ready' : `${esc(s.holdBy)} started the clock`}</small>`, 0);
     beep(440 + (3 - s.holdT) * 110, 0.12, 'square', 0.05);
@@ -599,9 +608,11 @@ let sent = { dx: 0, dy: 0 };
 const KEYS = {
   ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D',
 };
+let touchDir = { dx: 0, dy: 0 };
+const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 function sendInput() {
-  const dx = (down.has('R') ? 1 : 0) - (down.has('L') ? 1 : 0);
-  const dy = (down.has('D') ? 1 : 0) - (down.has('U') ? 1 : 0);
+  const dx = clamp1((down.has('R') ? 1 : 0) - (down.has('L') ? 1 : 0) + touchDir.dx);
+  const dy = clamp1((down.has('D') ? 1 : 0) - (down.has('U') ? 1 : 0) + touchDir.dy);
   if (dx !== sent.dx || dy !== sent.dy) {
     sent = { dx, dy };
     net?.send({ type: 'input', dx, dy });
@@ -610,19 +621,51 @@ function sendInput() {
 const dig = (dir) => net?.send({ type: 'dig', dir });
 
 const pause = () => net?.send({ type: 'pause' });
+const toggleCamera = () => {
+  followCam = !followCam;
+  if (!followCam && level) fitCamera('overview');
+  toast(followCam ? 'Follow camera' : 'Overview camera', 1200);
+};
+
+// ---- touch screens
+let touchMode = isTouchDevice();
+const touch = initTouch(document.body, {
+  dir: (dx, dy) => { touchDir = { dx, dy }; sendInput(); if ((dx || dy) && lastState?.hold === 'ready') pause(); },
+  dig: (dir) => { if (lastState?.hold === 'ready') pause(); else dig(dir); },
+  pause: () => pause(),
+  camera: toggleCamera,
+  mute: () => (muted = !muted),
+});
+const syncTouch = () => {
+  document.body.classList.toggle('touch', touchMode);
+  if (touchMode && hud.hidden === false) touch.show(); else touch.hide();
+  if (level) fitCamera(followCam ? false : 'overview');
+};
+syncTouch();
+// Hybrid devices: the first touch switches to touch controls, the first arrow key switches back.
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !touchMode) { touchMode = true; syncTouch(); } }, { capture: true });
+// Tap the game view to start a waiting level.
+canvas.addEventListener('pointerdown', () => { if (lastState?.hold === 'ready') pause(); });
+// iOS only plays audio once it has been unlocked inside a user gesture.
+const unlockAudio = () => {
+  try { actx ||= new AudioContext(); if (actx.state === 'suspended') actx.resume(); } catch { /* no audio */ }
+};
+addEventListener('pointerdown', unlockAudio, { capture: true });
+addEventListener('keydown', unlockAudio, { capture: true });
 addEventListener('keydown', (e) => {
   if (lobby.hidden === false || e.target instanceof HTMLInputElement) return;
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { pause(); e.preventDefault(); return; }
   // While a level waits to start, any other key (except camera/mute) starts it.
   if (lastState?.hold === 'ready' && !e.repeat && !['KeyC', 'KeyM'].includes(e.code) && !KEYS[e.code]) { pause(); e.preventDefault(); return; }
+  if (KEYS[e.code] && touchMode && e.code.startsWith('Arrow')) { touchMode = false; syncTouch(); }
   if (KEYS[e.code]) { down.add(KEYS[e.code]); sendInput(); e.preventDefault(); }
   else if (['KeyZ', 'KeyQ', 'Comma'].includes(e.code)) { dig(-1); e.preventDefault(); }
   else if (['KeyX', 'KeyE', 'Period'].includes(e.code)) { dig(1); e.preventDefault(); }
-  else if (e.code === 'KeyC' && !e.repeat) { followCam = !followCam; if (!followCam && level) fitCamera('overview'); toast(followCam ? 'Follow camera' : 'Overview camera', 1200); }
+  else if (e.code === 'KeyC' && !e.repeat) toggleCamera();
   else if (e.code === 'KeyM' && !e.repeat) { muted = !muted; }
 });
 addEventListener('keyup', (e) => { if (KEYS[e.code]) { down.delete(KEYS[e.code]); sendInput(); } });
-addEventListener('blur', () => { down.clear(); sendInput(); });
+addEventListener('blur', () => { down.clear(); touchDir = { dx: 0, dy: 0 }; sendInput(); });
 // Solo: pause automatically when the tab is hidden. In multiplayer the others keep playing.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && net?.mode === 'solo' && lastState && !lastState.hold && lastState.status === 'playing') pause();
@@ -667,11 +710,12 @@ function frame() {
     }
     if (me) {
       const fx = THREE.MathUtils.clamp(me.x, 8, level.w - 9), fy = THREE.MathUtils.clamp(me.y, 5, level.h - 6);
-      followPos.set(fx, -fy + 1, 0);
+      followPos.set(fx, -fy + 1 - (touchMode ? 3 : 0), 0);
       const delta = followPos.clone().sub(controls.target).multiplyScalar(1 - Math.exp(-5 * dt));
       controls.target.add(delta); camera.position.add(delta);
       const off = camera.position.clone().sub(controls.target);
-      const want = 15;
+      // keep about 18 tiles visible across, however narrow the screen
+      const want = Math.max(15, 9 / (Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect));
       off.setLength(off.length() + (want - off.length()) * (1 - Math.exp(-3 * dt)));
       camera.position.copy(controls.target).add(off);
     }

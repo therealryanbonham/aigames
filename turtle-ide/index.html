@@ -2,25 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#323233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Turtle Drawing">
 <title>Turtle Drawing</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
   <header class="titlebar">
-    <div class="brand"><span class="logo">🐢</span> Turtle Drawing</div>
+    <div class="brand"><span class="logo">🐢</span> <span class="name">Turtle Drawing</span></div>
     <div class="title-center">turtle-drawing — <span id="titleFile">untitled.logo</span></div>
     <div class="actions">
-      <button id="runBtn" class="btn primary" title="Run your program (Ctrl+Enter)">▶ Run</button>
-      <button id="stopBtn" class="btn" title="Stop the program">■ Stop</button>
-      <button id="clearBtn" class="btn" title="Clear the canvas and the terminal">⌫ Clear</button>
+      <button id="runBtn" class="btn primary" title="Run your program (Ctrl+Enter)">▶<span class="lbl"> Run</span></button>
+      <button id="stopBtn" class="btn" title="Stop the program">■<span class="lbl"> Stop</span></button>
+      <button id="clearBtn" class="btn" title="Clear the canvas and the terminal">⌫<span class="lbl"> Clear</span></button>
     </div>
   </header>
 
   <nav class="activitybar" aria-label="Activity bar">
-    <button class="act active" data-panel="explorer" title="Explorer">🗂</button>
-    <button class="act" data-panel="reference" title="Quick Reference">📖</button>
+    <button class="act active" data-panel="explorer" title="Lessons" aria-label="Lessons">🗂</button>
+    <button class="act" data-panel="reference" title="Quick Reference" aria-label="Quick Reference">📖</button>
   </nav>
 
   <aside class="sidebar">
@@ -32,7 +37,7 @@
     <section id="panel-reference" class="side-panel">
       <h2>QUICK REFERENCE</h2>
       <div class="ref-search">
-        <input id="refSearch" type="search" placeholder="Search for a command…" autocomplete="off" spellcheck="false" aria-label="Search the quick reference">
+        <input id="refSearch" type="search" autocapitalize="off" autocorrect="off" enterkeyhint="search" placeholder="Search for a command…" autocomplete="off" spellcheck="false" aria-label="Search the quick reference">
         <div id="refCount" class="muted small"></div>
       </div>
       <div id="refList" class="ref"></div>
@@ -40,6 +45,7 @@
     </section>
   </aside>
 
+  <div id="scrim" class="scrim"></div>
   <main class="workbench">
     <section class="editor-group">
       <div class="tabs"><div class="tab active"><span class="dot">◆</span> <span id="tabName">untitled.logo</span></div></div>
@@ -50,6 +56,7 @@
           <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
         </div>
       </div>
+      <div id="keybar" class="keybar" role="toolbar" aria-label="Typing helpers"></div>
     </section>
 
     <div class="splitter-v" id="splitV" title="Drag to resize"></div>
@@ -73,25 +80,24 @@
 
     <section class="panel">
       <div class="tabs">
-        <div class="tab active">Terminal</div>
+        <div class="tab active toggle" id="termToggle" role="button" tabindex="0" aria-expanded="true" title="Show or hide the terminal"><span class="chev">▼</span> Terminal</div>
         <div class="tab-spacer"></div>
         <button id="termClear" class="icon-btn" title="Clear the terminal">⌫</button>
       </div>
       <div id="terminal" class="terminal" aria-live="polite"></div>
       <form id="replForm" class="repl">
         <span class="prompt">❯</span>
-        <input id="repl" type="text" placeholder="Type a command and press Enter. Try: repeat 36 [fd 10 rt 10]" autocomplete="off" spellcheck="false">
+        <input id="repl" type="text" enterkeyhint="go" autocapitalize="off" autocorrect="off" placeholder="Type a command and press Enter. Try: repeat 36 [fd 10 rt 10]" autocomplete="off" spellcheck="false">
       </form>
     </section>
   </main>
 
   <footer class="statusbar">
     <span id="statusState" class="status-item state">● Ready</span>
-    <span id="statusPos" class="status-item">Ln 1, Col 1</span>
+    <span id="statusPos" class="status-item hide-narrow">Ln 1, Col 1</span>
     <span class="status-item" id="statusTurtle">Turtle: (0, 0) 0°</span>
     <span class="spacer"></span>
-    <span class="status-item">Logo</span>
-    <span class="status-item">UTF-8</span>
+    <span class="status-item hide-narrow">Logo</span>
   </footer>
 </div>
 

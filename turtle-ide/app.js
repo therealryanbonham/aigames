@@ -14,6 +14,7 @@
     d.textContent = text;
     term.appendChild(d);
     term.scrollTop = term.scrollHeight;
+    if (cls === 'out' || cls === 'err') setTermCollapsed(false);
   }
 
   // ---------- Interpreter ----------
@@ -60,7 +61,10 @@
     document.querySelector('.statusbar').classList.toggle('running', !!busy);
   };
 
+  // iPad keyboards can swap straight quotes and dashes for curly ones. Logo needs the plain ones.
+  const normalize = t => t.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014\u2212]/g, '-');
   async function exec(code, label) {
+    code = normalize(code);
     running++;
     setState('● Running', true);
     try {
@@ -78,6 +82,7 @@
   }
 
   $('#runBtn').onclick = () => {
+    if (isTouch() && document.activeElement === src) src.blur();   // close the keyboard so the drawing is visible
     log(`▶ Running ${currentName}…`, 'info');
     exec(src.value, '✓ Finished');
   };
@@ -165,6 +170,12 @@
   }
   let procTimer;
   src.addEventListener('input', () => {
+    if (/[\u201C\u201D\u2018\u2019\u2013\u2014]/.test(src.value)) {
+      // Same length, so the caret position stays valid.
+      const a = src.selectionStart, b = src.selectionEnd;
+      src.value = normalize(src.value);
+      src.setSelectionRange(a, b);
+    }
     renderEditor(); updatePos();
     localStorage.setItem(STORE, src.value);
     clearTimeout(procTimer); procTimer = setTimeout(refreshProcs, 250);
@@ -204,7 +215,8 @@
     li.onclick = () => {
       src.value = ex.code; setName(ex.name);
       localStorage.setItem(STORE, ex.code);
-      renderEditor(); refreshProcs(); src.focus();
+      renderEditor(); refreshProcs();
+      if (drawerMode()) closeDrawer(); else src.focus();
     };
     $('#examples').appendChild(li);
   });
@@ -224,7 +236,8 @@
       li.onclick = () => {
         src.focus(); src.selectionStart = src.selectionEnd = m.index;
         const lineNo = src.value.slice(0, m.index).split('\n').length - 1;
-        src.scrollTop = Math.max(0, lineNo * 20 - 40);
+        src.scrollTop = Math.max(0, lineNo * lineHeight() - 40);
+        closeDrawer();
         renderEditor(); updatePos();
       };
       ul.appendChild(li);
@@ -232,13 +245,14 @@
   }
 
   document.querySelectorAll('.act').forEach(b => b.onclick = () => {
-    const was = b.classList.contains('active');
+    const alreadyActive = b.classList.contains('active');
+    const open = app.classList.contains('side-open');
+    if (alreadyActive && open) { setSide(false); return; }   // tap the active icon again to hide the sidebar
     document.querySelectorAll('.act').forEach(x => x.classList.remove('active'));
     document.querySelectorAll('.side-panel').forEach(x => x.classList.remove('active'));
-    if (!was || true) {
-      b.classList.add('active');
-      $('#panel-' + b.dataset.panel).classList.add('active');
-    }
+    b.classList.add('active');
+    $('#panel-' + b.dataset.panel).classList.add('active');
+    setSide(true);
   });
 
   // ---------- Quick reference ----------
@@ -277,10 +291,14 @@
     const ex = it[4];
     if (ex.includes('\n')) {
       // Multi-line examples (procedure definitions) go into the editor.
+      closeDrawer();
       src.focus();
       document.execCommand('insertText', false, (src.value && !src.value.endsWith('\n') ? '\n' : '') + ex + '\n');
     } else {
-      repl.value = ex; repl.focus();
+      closeDrawer();
+      setTermCollapsed(false);
+      repl.value = ex;
+      if (!isTouch()) repl.focus();
     }
   }
   refList.addEventListener('click', e => { const el = e.target.closest('.ref-item'); if (el) useRef(el); });
@@ -295,7 +313,8 @@
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      document.querySelector('.act[data-panel="reference"]').click();
+      const ra = document.querySelector('.act[data-panel="reference"]');
+      if (!(ra.classList.contains('active') && app.classList.contains('side-open'))) ra.click();
       refSearch.focus(); refSearch.select();
     }
   });
@@ -319,6 +338,83 @@
     const r = wb.getBoundingClientRect();
     const h = Math.min(Math.max(r.bottom - e.clientY, 80), r.height - 150);
     wb.style.setProperty('--panel-h', h + 'px');
+  });
+
+  // ---------- Layout helpers (drawer, terminal, keyboard) ----------
+  const app = document.querySelector('.app');
+  const mqDrawer = matchMedia('(max-width: 1100px)');
+  const mqStacked = matchMedia('(max-width: 900px), (max-width: 1100px) and (orientation: portrait)');
+  const mqTouch = matchMedia('(pointer: coarse)');
+  const drawerMode = () => mqDrawer.matches;
+  const isTouch = () => mqTouch.matches;
+  const lineHeight = () => parseFloat(getComputedStyle(src).lineHeight) || 20;
+  function setSide(open) {
+    app.classList.toggle('side-open', open);
+    document.querySelectorAll('.act').forEach(b => b.setAttribute('aria-pressed', String(open && b.classList.contains('active'))));
+  }
+  function closeDrawer() { if (drawerMode()) setSide(false); }
+  $('#scrim').addEventListener('click', () => setSide(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerMode()) setSide(false); });
+  mqDrawer.addEventListener('change', () => setSide(!drawerMode()));
+  setSide(!drawerMode());
+
+  const wbEl = document.querySelector('.workbench');
+  function setTermCollapsed(c) {
+    wbEl.classList.toggle('term-collapsed', c);
+    $('#termToggle').setAttribute('aria-expanded', String(!c));
+    if (!c) term.scrollTop = term.scrollHeight;
+  }
+  $('#termToggle').addEventListener('click', () => setTermCollapsed(!wbEl.classList.contains('term-collapsed')));
+  $('#termToggle').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#termToggle').click(); }
+  });
+  setTermCollapsed(mqStacked.matches);
+
+  // Keep the app exactly as tall as the visible area, so the on-screen keyboard never covers the editor.
+  const vv = window.visualViewport;
+  function fitViewport() {
+    const h = vv ? vv.height : window.innerHeight;
+    app.style.height = h + 'px';
+    app.style.top = (vv ? vv.offsetTop : 0) + 'px';
+    const typing = isTouch() && document.activeElement === src && h < 520 + (mqStacked.matches ? 120 : 0);
+    app.classList.toggle('kb', typing);
+    if (window.scrollY) window.scrollTo(0, 0);
+  }
+  if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); }
+  window.addEventListener('resize', fitViewport);
+  window.addEventListener('orientationchange', () => setTimeout(fitViewport, 200));
+  src.addEventListener('focus', () => setTimeout(fitViewport, 300));
+  src.addEventListener('blur', () => setTimeout(fitViewport, 100));
+  fitViewport();
+
+  // ---------- Typing helper bar (symbols and common commands) ----------
+  const KEYS = [
+    { l: '⇥', t: '  ', tip: 'Indent' }, { l: '↶', undo: true, tip: 'Undo' },
+    { l: '[ ]', t: '[]', back: 1 }, { l: '"', t: '"' }, { l: ':', t: ':' }, { l: '( )', t: '()', back: 1 },
+    { l: '+', t: ' + ' }, { l: '−', t: ' - ' }, { l: '×', t: ' * ' }, { l: '÷', t: ' / ' },
+    { l: '=', t: ' = ' }, { l: '<', t: ' < ' }, { l: '>', t: ' > ' }, { l: ';', t: '; ', tip: 'Comment' },
+    { sep: true },
+    { l: 'fd', t: 'fd ', cmd: 1 }, { l: 'bk', t: 'bk ', cmd: 1 }, { l: 'rt', t: 'rt ', cmd: 1 }, { l: 'lt', t: 'lt ', cmd: 1 },
+    { l: 'repeat', t: 'repeat 4 []', back: 1, cmd: 1 }, { l: 'pu', t: 'pu ', cmd: 1 }, { l: 'pd', t: 'pd ', cmd: 1 },
+    { l: 'setpc', t: 'setpc "', cmd: 1 }, { l: 'to', t: 'to name\n  \nend', back: 4, cmd: 1, tip: 'Make a new command' },
+  ];
+  function insertAt(text, back) {
+    src.focus();
+    document.execCommand('insertText', false, text);
+    if (back) src.selectionStart = src.selectionEnd = src.selectionStart - back;
+    renderEditor(); updatePos();
+  }
+  const keybar = $('#keybar');
+  KEYS.forEach(k => {
+    if (k.sep) { const d = document.createElement('div'); d.className = 'key-sep'; keybar.appendChild(d); return; }
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'key' + (k.cmd ? ' cmd' : ''); b.textContent = k.l;
+    if (k.tip) { b.title = k.tip; b.setAttribute('aria-label', k.tip); }
+    b.addEventListener('pointerdown', e => e.preventDefault());   // keep the editor focused
+    b.addEventListener('click', () => {
+      if (k.undo) { src.focus(); document.execCommand('undo'); renderEditor(); } else insertAt(k.t, k.back || 0);
+    });
+    keybar.appendChild(b);
   });
 
   // ---------- Boot ----------
