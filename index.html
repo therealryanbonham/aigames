@@ -4,38 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Games</title>
+<meta name="description" content="Fun browser games for kids: spot the cat, dig for gold with friends, and draw with a turtle.">
 <style>
+  :root {
+    --ink: #1b2a41;          /* body text on light: ~13:1 on white */
+    --ink-soft: #3d4f66;     /* secondary text: ~8:1 on white */
+    --sky: #d6efff;
+    --sun: #ffd23f;
+    --white: #fff;
+    --radius: 28px;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family:"Trebuchet MS", system-ui, sans-serif; background:#cfe8d5; color:#2b3a42; min-height:100vh; }
-  main { max-width:900px; margin:0 auto; padding:32px 16px; }
-  h1 { text-align:center; margin:0 0 6px; font-size:2rem; }
-  .sub { text-align:center; margin:0 0 28px; }
-  #games { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px; }
-  a.card { display:block; background:#fff; border-radius:14px; padding:20px; text-decoration:none; color:inherit;
-           box-shadow:0 3px 10px #0003; transition:transform .15s; }
-  a.card:hover, a.card:focus-visible { transform:translateY(-3px); }
-  .icon { font-size:3rem; }
-  .card h2 { margin:8px 0 4px; }
-  .card p { margin:0; font-size:.95rem; }
-  footer { text-align:center; margin-top:32px; font-size:.85rem; opacity:.75; }
+  html { font-size: 112.5%; }  /* 18px base: easier for young readers; still scales with user settings */
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    font-family: ui-rounded, "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    line-height: 1.5;
+    background:
+      radial-gradient(circle at 12% 8%, #fff 0 60px, transparent 61px),
+      radial-gradient(circle at 18% 8%, #fff 0 44px, transparent 45px),
+      radial-gradient(circle at 86% 14%, #fff 0 52px, transparent 53px),
+      radial-gradient(circle at 92% 14%, #fff 0 38px, transparent 39px),
+      linear-gradient(#a9dcff 0, var(--sky) 380px, #effae6 380px 100%);
+    background-repeat: no-repeat;
+  }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; z-index: 10; }
+  .skip:focus { left: 8px; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 20px 24px; }
+
+  header { text-align: center; margin-bottom: 36px; }
+  h1 { margin: 0; font-size: clamp(2.4rem, 8vw, 4rem); line-height: 1.1; letter-spacing: .01em; }
+  h1 .hl { background: linear-gradient(transparent 58%, var(--sun) 58% 92%, transparent 92%); padding: 0 .15em; }
+  .sub { margin: 14px 0 0; font-size: clamp(1.2rem, 3.5vw, 1.6rem); color: var(--ink-soft); }
+
+  #games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px; padding: 0; margin: 0; list-style: none; }
+
+  a.card {
+    --accent: #c2410c; --tint: #fff1e8;
+    display: flex; flex-direction: column; height: 100%;
+    background: var(--white); color: inherit; text-decoration: none;
+    border: 4px solid var(--ink); border-radius: var(--radius); overflow: hidden;
+    box-shadow: 0 8px 0 var(--ink);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  a.card:hover { transform: translateY(-4px); box-shadow: 0 12px 0 var(--ink); }
+  a.card:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--ink); }
+  a.card:focus-visible, .credits a:focus-visible { outline: 5px solid #1d4ed8; outline-offset: 4px; }
+
+  .shot { position: relative; aspect-ratio: 4 / 3; background: var(--tint); border-bottom: 4px solid var(--ink); }
+  .shot { overflow: hidden; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge {
+    position: absolute; left: 14px; top: 14px; width: 3.4rem; height: 3.4rem; display: grid; place-items: center;
+    font-size: 2rem; background: var(--white); border: 3px solid var(--ink); border-radius: 50%;
+  }
+
+  .body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; background: var(--tint); }
+  .card h2 { margin: 0; font-size: 1.75rem; line-height: 1.15; }
+  .card p { margin: 0; font-size: 1.1rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .tags li { background: var(--white); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 12px; font-size: .95rem; font-weight: bold; }
+  .play {
+    margin-top: auto; align-self: flex-start;
+    background: var(--accent); color: #fff; font-weight: bold; font-size: 1.35rem;
+    padding: 12px 28px; border-radius: 999px; border: 3px solid var(--ink);
+  }
+  a.card:hover .play { filter: brightness(1.1); }
+
+  a.card.c-orange { --accent: #c2410c; --tint: #ffeedd; }  /* white on accent >= 5:1 */
+  a.card.c-blue   { --accent: #1d4ed8; --tint: #e3edff; }
+  a.card.c-green  { --accent: #15803d; --tint: #dff7e6; }
+
+  footer { max-width: 760px; margin: 48px auto 8px; text-align: center; font-size: 1rem; color: var(--ink-soft); }
+  footer p { margin: 0 0 8px; }
+  .credits a { color: #1d4ed8; font-weight: bold; }
+
+  @media (prefers-reduced-motion: reduce) { a.card { transition: none; } a.card:hover, a.card:active { transform: none; } }
+  @media (prefers-contrast: more) { :root { --ink-soft: var(--ink); } }
 </style>
 </head>
 <body>
+<a class="skip" href="#games">Skip to the games</a>
 <main>
-  <h1>🎮 AI Games</h1>
-  <p class="sub">Pick a game to play.</p>
-  <div id="games"></div>
-  <footer>These games were generated with AI for my kids to play with, inspired by games we have enjoyed.<br>MIT licensed. Built with three.js, PeerJS and JSLogo. <a href="THIRD_PARTY_NOTICES.md">Credits</a></footer>
+  <header>
+    <h1>🎮 <span class="hl">AI Games</span></h1>
+    <p class="sub">Pick a game and play!</p>
+  </header>
+  <ul id="games"></ul>
+  <footer>
+    <p>These games were made with AI for my kids to play with, inspired by games we have enjoyed.</p>
+    <p class="credits">MIT licensed. Built with three.js, PeerJS and JSLogo. <a href="THIRD_PARTY_NOTICES.md">Credits</a></p>
+  </footer>
 </main>
 <script>
-  // To add a game: put it in its own folder with an index.html, then add an entry here.
+  // To add a game: put it in its own folder with an index.html, add a screenshot to assets/, then add an entry here.
+  // color: c-orange | c-blue | c-green
   const GAMES = [
-    { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', description: 'One sneaky cat is hiding in a flock of geese. Can you spot it? Every level gets trickier!' },
-    { title: 'Vault Diggers', icon: '⛏️', path: 'vault-diggers/', description: 'Team up with up to 3 friends to dig tunnels, sneak past the guards, grab the gold and escape! 25 levels to beat.' },
-    { title: 'Turtle Drawing', icon: '🐢', path: 'turtle-ide/', description: 'Tell a turtle where to walk and watch it draw! Learn to code by making squares, stars, flowers and trees.' },
+    { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', color: 'c-orange', image: 'assets/geese-cat.jpg',
+      alt: 'A big flock of white, grey and brown geese with one small white cat hiding in the middle.',
+      tags: ['1 player', 'Spot it!'],
+      description: 'One sneaky cat is hiding in a flock of geese. Can you find it? Every level gets trickier!' },
+    { title: 'Vault Diggers', icon: '⛏️', path: 'vault-diggers/', color: 'c-blue', image: 'assets/vault-diggers.jpg',
+      alt: 'A 3D tower of brick floors and ladders with gold nuggets to collect and a little digger character.',
+      tags: ['1 to 4 players', '25 levels'],
+      description: 'Team up with friends to dig tunnels, sneak past the guards, grab the gold and escape!' },
+    { title: 'Turtle Drawing', icon: '🐢', path: 'turtle-ide/', color: 'c-green', image: 'assets/turtle-drawing.jpg',
+      alt: 'A colorful spinning pattern of squares drawn by a turtle.',
+      tags: ['1 player', 'Learn to code'],
+      description: 'Tell a turtle where to walk and watch it draw! Make squares, stars, flowers and trees.' },
   ];
-  document.getElementById('games').innerHTML = GAMES.map(g =>
-    `<a class="card" href="${g.path}"><div class="icon">${g.icon}</div><h2>${g.title}</h2><p>${g.description}</p></a>`).join('');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  document.getElementById('games').innerHTML = GAMES.map(g => `
+    <li><a class="card ${esc(g.color)}" href="${esc(g.path)}">
+      <div class="shot"><img src="${esc(g.image)}" alt="${esc(g.alt)}" loading="lazy" width="800" height="600"><span class="badge" aria-hidden="true">${g.icon}</span></div>
+      <div class="body">
+        <h2>${esc(g.title)}</h2>
+        <ul class="tags">${g.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p>${esc(g.description)}</p>
+        <span class="play">▶ Play <span class="sr">${esc(g.title)}</span></span>
+      </div>
+    </a></li>`).join('');
 </script>
+<style>.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }</style>
 </body>
 </html>
