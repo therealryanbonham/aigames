@@ -1,0 +1,11 @@
+{
+  "task_id": "task-geese-cat-expansion",
+  "task_description": "Expand Geese Cat (single-file geese-cat/index.html) with new goose/cat variants, themed scenes, mechanics, timer/stars, hints, hard mode, daily challenge, backward-compatible progress. See plan.md for all decisions.",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003"
+  ],
+  "blocked_reason": null
+}

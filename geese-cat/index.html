@@ -49,6 +49,7 @@
     <span>Geese <b id="cnt">0</b></span>
     <span>Time <b id="time">0.0</b>s</span>
     <span>Misses <b id="miss">0</b></span>
+    <span id="catsStat" hidden>Cats left <b id="catsLeft">1</b></span>
   </div>
   <div>
     <button class="alt" id="levels">Levels</button>
@@ -122,16 +123,157 @@
       <path d="M40 98 V84 M60 98 V84" stroke="${p.line}" stroke-width="1" fill="none"/>`;
   }
 
-  function sceneBackground(r) {
+  // ---- Cat poses, disguises and decoys (all drawn in a 100x100 box, feet at y=100) ----
+  const SCARF_COLORS = ['#c0392b', '#2e7d9a', '#d4a017', '#6a4c93'];
+
+  // Cat head in the same coordinates as the sitting cat (centre 50,36); closed eyes for sleeping.
+  function catHead(p, closed) {
+    const eyes = closed
+      ? `<path d="M39 34 Q43 38 47 34 M53 34 Q57 38 61 34" fill="none" stroke="#2d2d2d" stroke-width="1.8" stroke-linecap="round"/>`
+      : `<ellipse cx="43" cy="34" rx="2.6" ry="3.6" fill="#2d2d2d"/><ellipse cx="57" cy="34" rx="2.6" ry="3.6" fill="#2d2d2d"/>`;
+    return `
+      <path d="M34 28 L36 6 L48 20 Z M66 28 L64 6 L52 20 Z" fill="${p.body}" stroke="${p.line}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M38 24 L38.5 12 L45 20 Z M62 24 L61.5 12 L55 20 Z" fill="#f2b6b6"/>
+      <ellipse cx="50" cy="36" rx="19" ry="17" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      ${eyes}
+      <path d="M48 41 L52 41 L50 44 Z" fill="#e58a8a"/>
+      <path d="M50 44 Q46 48 43 46 M50 44 Q54 48 57 46" fill="none" stroke="${p.line}" stroke-width="1"/>
+      <path d="M30 40 L40 42 M30 46 L40 45 M70 40 L60 42 M70 46 L60 45" stroke="${p.line}" stroke-width="1"/>`;
+  }
+  const headAt = (hx, hy, k, inner) => `<g transform="translate(${hx} ${hy}) scale(${k}) translate(-50 -36)">${inner}</g>`;
+  const CAT_HAT = `<path d="M33 24 C32 4 68 4 67 24 Z" fill="#fdfdfb" stroke="#9a9a90" stroke-width="1.5"/><path d="M60 15 L80 20 L60 25 Z" fill="#f08a1c" stroke="#b5600c" stroke-width="1"/><circle cx="55" cy="14" r="1.8" fill="#222"/>`;
+  const catScarf = col => `<path d="M32 49 Q50 59 68 49 L67 56 Q50 66 33 56 Z" fill="${col}" stroke="#0003" stroke-width="1"/><path d="M58 60 L63 76 L54 73 Z" fill="${col}" stroke="#0003" stroke-width="1"/>`;
+  const catExtras = c => (c.scarf ? catScarf(c.scol) : '') + (c.dis === 'hat' ? CAT_HAT : '');
+
+  function catLoaf(c) {
+    const p = c.pal;
+    return `
+      <path d="M88 96 C102 96 102 80 92 78" fill="none" stroke="${p.line}" stroke-width="12" stroke-linecap="round"/>
+      <path d="M88 96 C102 96 102 80 92 78" fill="none" stroke="${p.body}" stroke-width="9" stroke-linecap="round"/>
+      <path d="M8 98 C4 72 28 60 50 60 C78 60 94 74 90 98 Z" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <path d="M44 98 V88 M60 98 V88" stroke="${p.line}" stroke-width="1" fill="none"/>` +
+      headAt(64, 60, 0.8, catHead(p, false) + catExtras(c));
+  }
+  function catSleep(c) {
+    const p = c.pal;
+    return `
+      <path d="M86 92 C104 92 102 66 80 68" fill="none" stroke="${p.line}" stroke-width="12" stroke-linecap="round"/>
+      <path d="M86 92 C104 92 102 66 80 68" fill="none" stroke="${p.body}" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="52" cy="80" rx="38" ry="20" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>` +
+      headAt(34, 76, 0.8, catHead(p, true) + catExtras(c));
+  }
+  // Cat in a goose costume: goose body, cat face peeking out under a goose bill.
+  function catCostume(c) {
+    return goose(c.pal) + headAt(80, 22, 0.62, catHead(c.pal, false) + (c.scarf ? catScarf(c.scol) : '')) +
+      `<path d="M90 17 L104 22 L90 26 Z" fill="#f08a1c" stroke="#b5600c" stroke-width="1"/>`;
+  }
+  function catSvg(c) {
+    if (c.pose === 'loaf') return catLoaf(c);
+    if (c.pose === 'sleep') return catSleep(c);
+    if (c.pose === 'costume') return catCostume(c);
+    return cat(c.pal) + catExtras(c);   // sit: identical to cat(p) when no scarf/hat
+  }
+
+  // Toy cats: stone statue and plush. They look like cats but cost a miss.
+  const STONE = { body:'#b4b9bb', wing:'#9aa0a3', line:'#6c7173' };
+  const PLUSH = { body:'#e9a3bf', wing:'#d487a6', line:'#9c4f70' };
+  function toySvg(t) {
+    if (t.kind === 'statue') return cat(STONE) + `<rect x="20" y="96" width="60" height="6" rx="1" fill="#8f979a" stroke="#6c7173" stroke-width="1"/>`;
+    return cat(PLUSH) + `<circle cx="43" cy="34" r="3.4" fill="#222"/><circle cx="57" cy="34" r="3.4" fill="#222"/><path d="M50 44 V50 M46 50 H54" stroke="#7a3d57" stroke-width="1.2" stroke-dasharray="2 2" fill="none"/>`;
+  }
+
+  // Goose variants
+  const CANADA_BODY = { body:'#a39078', wing:'#7d6c56', line:'#4b4033' };
+  const CANADA_HEAD = `<path d="M64 54 C84 54 80 36 80 26" fill="none" stroke="#1d1d1d" stroke-width="13" stroke-linecap="round"/><circle cx="82" cy="20" r="9" fill="#1d1d1d"/><path d="M90 17 L104 22 L90 26 Z" fill="#1d1d1d"/><ellipse cx="85" cy="25" rx="5" ry="3" fill="#fff"/><circle cx="84" cy="18" r="1.6" fill="#fff"/>`;
+  function swan() {
+    const b = '#fdfdfb', l = '#a9a9a0', neck = 'M64 64 C96 64 84 36 76 28 C70 20 80 8 90 12';
+    return `
+      <path d="M22 70 L4 60 L10 78 Z" fill="${b}" stroke="${l}" stroke-width="1.5"/>
+      <path d="${neck}" fill="none" stroke="${l}" stroke-width="11" stroke-linecap="round"/>
+      <path d="${neck}" fill="none" stroke="${b}" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="46" cy="74" rx="36" ry="20" fill="${b}" stroke="${l}" stroke-width="1.5"/>
+      <circle cx="90" cy="12" r="6.5" fill="${b}" stroke="${l}" stroke-width="1.5"/>
+      <path d="M95 10 L106 14 L95 17 Z" fill="#f08a1c" stroke="#b5600c" stroke-width="1"/>
+      <circle cx="91" cy="10" r="1.4" fill="#222"/>
+      <path d="M20 70 Q44 92 68 66 Q48 56 20 70 Z" fill="#ececE4" stroke="${l}" stroke-width="1"/>
+      <path d="M40 92 V100 M54 92 V100" stroke="#333" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+  function duck() {
+    return `
+      <path d="M62 70 C66 64 68 60 68 58" fill="none" stroke="#2f7a52" stroke-width="14" stroke-linecap="round"/>
+      <path d="M18 76 L4 62 L12 82 Z" fill="#8c6a43" stroke="#6e5435" stroke-width="1.2"/>
+      <ellipse cx="44" cy="78" rx="28" ry="17" fill="#a8835a" stroke="#6e5435" stroke-width="1.5"/>
+      <path d="M22 76 Q44 94 62 74 Q44 66 22 76 Z" fill="#8c6a43" stroke="#6e5435" stroke-width="1"/>
+      <path d="M60 66 Q68 70 72 64" fill="none" stroke="#fff" stroke-width="3"/>
+      <circle cx="70" cy="52" r="11" fill="#2f7a52" stroke="#1d4f33" stroke-width="1.5"/>
+      <path d="M79 50 L96 55 L79 59 Z" fill="#e8c21a" stroke="#a8900f" stroke-width="1"/>
+      <circle cx="73" cy="48" r="1.8" fill="#111"/>
+      <path d="M38 94 V100 M52 94 V100" stroke="#f08a1c" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+  function sleeper(p) {
+    return `
+      <path d="M12 74 L0 68 L6 82 Z" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <ellipse cx="46" cy="76" rx="36" ry="21" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <circle cx="62" cy="58" r="9" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <path d="M58 56 Q61 59 64 56" fill="none" stroke="#333" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M68 59 L77 62 L68 64 Z" fill="#f08a1c" stroke="#b5600c" stroke-width="1"/>
+      <path d="M24 74 Q46 92 72 72 Q50 62 24 74 Z" fill="${p.wing}" stroke="${p.line}" stroke-width="1"/>`;
+  }
+  function flyer(p) {
+    return `
+      <ellipse cx="50" cy="97" rx="24" ry="4" fill="#0002"/>
+      <path d="M28 48 L8 46 L14 58 Z" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <path d="M42 40 Q28 8 2 4 Q18 22 24 46 Z" fill="${p.wing}" stroke="${p.line}" stroke-width="1.2"/>
+      <path d="M70 42 C84 38 88 32 92 28" fill="none" stroke="${p.line}" stroke-width="10" stroke-linecap="round"/>
+      <path d="M70 42 C84 38 88 32 92 28" fill="none" stroke="${p.body}" stroke-width="7.5" stroke-linecap="round"/>
+      <ellipse cx="50" cy="46" rx="25" ry="11" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <circle cx="94" cy="26" r="7" fill="${p.body}" stroke="${p.line}" stroke-width="1.5"/>
+      <path d="M100 24 L110 28 L100 31 Z" fill="#f08a1c" stroke="#b5600c" stroke-width="1"/>
+      <circle cx="96" cy="24" r="1.4" fill="#222"/>
+      <path d="M48 46 Q60 82 90 90 Q70 64 62 44 Z" fill="${p.wing}" stroke="${p.line}" stroke-width="1.2"/>`;
+  }
+  function gosling() {
+    return `
+      <path d="M12 66 L0 60 L8 74 Z" fill="#f7da4a" stroke="#c9a519" stroke-width="2"/>
+      <ellipse cx="42" cy="72" rx="30" ry="22" fill="#f7da4a" stroke="#c9a519" stroke-width="2"/>
+      <circle cx="72" cy="46" r="15" fill="#f7da4a" stroke="#c9a519" stroke-width="2"/>
+      <path d="M84 44 L98 49 L84 53 Z" fill="#f08a1c"/>
+      <circle cx="76" cy="42" r="2.6" fill="#222"/>
+      <path d="M36 92 V100 M50 92 V100" stroke="#f08a1c" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  // Cat-feature decoys and accessories, added on top of goose(p)
+  const DECOYS = {
+    ears: p => `<path d="M76 14 L77 2 L84 11 Z M84 11 L90 2 L91 14 Z" fill="${p.body}" stroke="${p.line}" stroke-width="1.2" stroke-linejoin="round"/>`,
+    hat: () => `<path d="M72 14 L74 1 L81 8 L85 8 L91 1 L92 14 Z" fill="#c0392b" stroke="#7b241c" stroke-width="1" stroke-linejoin="round"/>`,
+    whiskers: () => `<path d="M89 22 L99 19 M89 24 L100 25 M88 26 L98 31" stroke="#333" stroke-width="1" fill="none"/>`,
+    tail: p => `<path d="M26 62 C6 64 -2 40 12 38 C22 37 22 48 15 48" fill="none" stroke="${p.line}" stroke-width="8" stroke-linecap="round"/><path d="M26 62 C6 64 -2 40 12 38 C22 37 22 48 15 48" fill="none" stroke="${p.body}" stroke-width="5.5" stroke-linecap="round"/>`,
+  };
+  const gooseScarf = col => `<path d="M72 41 Q80 46 87 42 L88 49 Q80 53 71 48 Z" fill="${col}" stroke="#0003" stroke-width="1"/><path d="M74 49 L72 62 L80 56 Z" fill="${col}" stroke="#0003" stroke-width="1"/>`;
+  const GOOSE_TUX = `<path d="M20 64 Q44 90 66 62 Q48 52 20 64 Z" fill="#2a2a2e" stroke="#111" stroke-width="1"/><path d="M71 40 L79 44 L71 49 Z M87 40 L79 44 L87 49 Z" fill="#111"/><circle cx="79" cy="44" r="2" fill="#444"/>`;
+
+  function gooseSvg(g) {
+    if (g.pose === 'sleep') return sleeper(g.pal);
+    if (g.pose === 'fly') return flyer(g.pal);
+    if (g.species === 'canada') return goose(CANADA_BODY) + CANADA_HEAD;
+    if (g.species === 'swan') return swan();
+    if (g.species === 'duck') return duck();
+    let s = goose(g.pal);
+    if (g.decoy) for (const d of g.decoy) s += DECOYS[d](g.pal);
+    if (g.acc === 'scarf') s += gooseScarf(g.col);
+    else if (g.acc === 'tux') s += GOOSE_TUX;
+    return s;
+  }
+
+  function sceneBackground(r, w, h) {
     let s = `<defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#bfe4f3"/><stop offset="1" stop-color="#e9f6e6"/>
       </linearGradient></defs>
-      <rect width="${W}" height="${H}" fill="url(#sky)"/>
-      <rect y="150" width="${W}" height="${H-150}" fill="#9fd0a4"/>
-      <ellipse cx="${200 + r()*600}" cy="360" rx="330" ry="120" fill="#8ec5bd" opacity=".55"/>`;
-    for (let i = 0; i < 90; i++) {
-      const x = r()*W, y = 160 + r()*(H-160);
+      <rect width="${w}" height="${h}" fill="url(#sky)"/>
+      <rect y="150" width="${w}" height="${h-150}" fill="#9fd0a4"/>
+      <ellipse cx="${200 + r()*(w-400)}" cy="360" rx="330" ry="120" fill="#8ec5bd" opacity=".55"/>`;
+    for (let i = 0, blades = Math.round(90 * w * h / (W * H)); i < blades; i++) {
+      const x = r()*w, y = 160 + r()*(h-160);
       s += `<path d="M${x} ${y} l-3 -9 M${x} ${y} l1 -11 M${x} ${y} l4 -8" stroke="#6faa76" stroke-width="2" fill="none"/>`;
     }
     return s;
@@ -161,28 +303,100 @@
     return { geese, catScale };
   }
 
+  // Which features are active at level n. Cumulative from the level they appear; only the twist cycles.
+  function features(n) {
+    const f = {
+      n, theme: ['meadow', 'farm', 'snow', 'city'][Math.floor((n - 1) / 3) % 4],
+      clutter: n >= 4, accessories: n >= 4, goslings: n >= 5, catLoaf: n >= 5, species: n >= 6, decoys: n >= 6,
+      sleeping: n >= 7, catSleep: n >= 7, flying: n >= 8, timed: n >= 8 && n % 4 === 0,
+      toys: n >= 9, moving: n >= 9, honk: n >= 10, catScarf: n >= 10, hat: n >= 12, costume: n >= 16,
+      twist: n >= 11 ? ['multi', 'fog', 'zoom', null][(n - 11) % 4] : null, cats: 1,
+    };
+    if (f.twist === 'multi') f.cats = n <= 18 ? 2 : n <= 26 ? 3 : 4;
+    f.fog = f.twist === 'fog';
+    f.zoom = f.twist === 'zoom';
+    f.world = f.zoom ? { w: 1500, h: 960 } : { w: W, h: H };
+    f.accShare = f.accessories ? Math.min(0.1 + (n - 4) * 0.03, 0.4) : 0;
+    f.speciesShare = f.species ? Math.min(0.15 + (n - 6) * 0.03, 0.45) : 0;
+    f.decoyShare = f.decoys ? Math.min(0.04 + (n - 6) * 0.015, 0.2) : 0;
+    f.sleepShare = f.sleeping ? Math.min(0.06 + (n - 7) * 0.015, 0.2) : 0;
+    f.flyShare = f.flying ? Math.min(0.04 + (n - 8) * 0.01, 0.15) : 0;
+    f.goslingGroups = f.goslings ? Math.min(2 + Math.floor((n - 5) / 3), 8) : 0;
+    f.toyCount = f.toys ? Math.min(1 + Math.floor((n - 9) / 5), 4) : 0;
+    f.movingCount = f.moving ? Math.min(6 + (n - 9) * 2, 25) : 0;
+    f.honkCount = f.honk ? Math.min(1 + Math.floor((n - 10) / 4), 4) : 0;
+    return f;
+  }
+
+  // Head box (the part no animal may cover) and click target for each cat pose.
+  function headBox(c, size) {
+    const left = c.x - size / 2, top = c.y - size;
+    if (c.pose === 'loaf') return { x1: left + 0.44 * size, x2: left + 0.84 * size, y1: top + 0.34 * size, y2: top + 0.75 * size };
+    if (c.pose === 'sleep') return { x1: left + 0.16 * size, x2: left + 0.52 * size, y1: top + 0.5 * size, y2: top + 0.9 * size };
+    if (c.pose === 'costume') return { x1: left + 0.6 * size, x2: left + 1.05 * size, y1: top + 0.08 * size, y2: top + 0.62 * size };
+    return { x1: c.x - size * 0.25, x2: c.x + size * 0.25, y1: c.y - size * 0.95, y2: c.y - size * 0.5 };
+  }
+  function catTarget(c, size) {
+    if (c.pose === 'loaf') return { x: c.x + 0.1 * size, y: c.y - 0.42 * size, r: 0.4 * size };
+    if (c.pose === 'sleep') return { x: c.x - 0.16 * size, y: c.y - 0.3 * size, r: 0.36 * size };
+    if (c.pose === 'costume') return { x: c.x + 0.25 * size, y: c.y - 0.6 * size, r: 0.4 * size };
+    return { x: c.x, y: c.y - size * 0.45, r: size * 0.42 };
+  }
+
   function build(n, seed) {
     const r = rng(seed);
+    // Everything new draws from rng2 so r()'s call sequence (and levels 1-3 pictures) is unchanged.
+    const rng2 = rng((seed ^ 0x9E3779B9) >>> 0);
+    const pick = a => a[Math.floor(rng2() * a.length)];
+    const f = features(n);
+    const WW = f.world.w, HH = f.world.h;
     const { geese, catScale } = level(n);
     const items = [];
 
     // Cat position (kept clear of the edges), then geese scattered all over.
-    const cx = 110 + r() * (W - 220);
-    const cy = 200 + r() * (H - 260);
+    const cx = 110 + r() * (WW - 220);
+    const cy = 200 + r() * (HH - 260);
     const catPal = PALETTES[Math.floor(r() * PALETTES.length)];
-    items.push({ type:'cat', x:cx, y:cy, s:catScale * 1.0, pal:catPal });
-
-    // The cat's head (and ears) must never be covered by a goose drawn in front of it.
     const csize = 100 * catScale;
-    const head = { x1: cx - csize * 0.25, x2: cx + csize * 0.25, y1: cy - csize * 0.95, y2: cy - csize * 0.5 };
-    const hit = (ax1, ay1, ax2, ay2) => ax1 < head.x2 && ax2 > head.x1 && ay1 < head.y2 && ay2 > head.y1;
-    function coversHead(g) {
-      if (g.y < cy) return false;            // drawn behind the cat
+
+    function catSpec(x, y) {
+      const poses = ['sit'];
+      if (f.catLoaf) poses.push('loaf');
+      if (f.catSleep) poses.push('sleep');
+      let pose = pick(poses), dis = null;
+      if (f.hat) {
+        const u = rng2();
+        if (f.costume) dis = u < 0.5 ? 'costume' : 'hat';
+        else if (u < 0.75) dis = 'hat';
+      }
+      if (dis === 'costume') pose = 'costume';
+      return { type: 'cat', x, y, s: catScale * 1.0, pal: catPal, pose, dis, scarf: f.catScarf, scol: pick(SCARF_COLORS) };
+    }
+    const cats = [catSpec(cx, cy)];
+    for (let k = 1; k < f.cats; k++) {
+      let x = 0, y = 0;
+      for (let t = 0; t < 50; t++) {
+        x = 110 + rng2() * (WW - 220); y = 200 + rng2() * (HH - 260);
+        if (cats.every(c => Math.hypot(c.x - x, c.y - y) > 170)) break;
+      }
+      cats.push(catSpec(x, y));
+    }
+    cats.forEach(c => items.push(c));
+
+    // The cat's head (and ears) must never be covered by anything drawn in front of it.
+    const heads = cats.map(c => Object.assign(headBox(c, csize), { cy: c.y }));
+    const hit = (ax1, ay1, ax2, ay2, h) => ax1 < h.x2 && ax2 > h.x1 && ay1 < h.y2 && ay2 > h.y1;
+    // strict: whole sprite box (variants, goslings, toys); otherwise the plain goose body/neck shapes
+    function coversHead(g, strict) {
       const gs = 100 * g.s, left = g.x - gs / 2, top = g.y - gs;
-      // body + feet, and neck + head (neck side depends on flip)
-      const bx1 = g.flip ? left + gs * 0.2 : left, bx2 = g.flip ? left + gs : left + gs * 0.8;
-      const nx1 = g.flip ? left - gs * 0.05 : left + gs * 0.6, nx2 = g.flip ? left + gs * 0.4 : left + gs * 1.05;
-      return hit(bx1, top + gs * 0.47, bx2, top + gs) || hit(nx1, top + gs * 0.08, nx2, top + gs * 0.62);
+      for (const h of heads) {
+        if (g.y < h.cy) continue;            // drawn behind the cat
+        if (strict) { if (hit(left, top, left + gs, top + gs, h)) return true; continue; }
+        const bx1 = g.flip ? left + gs * 0.2 : left, bx2 = g.flip ? left + gs : left + gs * 0.8;
+        const nx1 = g.flip ? left - gs * 0.05 : left + gs * 0.6, nx2 = g.flip ? left + gs * 0.4 : left + gs * 1.05;
+        if (hit(bx1, top + gs * 0.47, bx2, top + gs, h) || hit(nx1, top + gs * 0.08, nx2, top + gs * 0.62, h)) return true;
+      }
+      return false;
     }
     function place(make) {
       for (let k = 0; k < 40; k++) {
@@ -192,9 +406,10 @@
     }
     // Higher levels: more geese share the cat's color, so it blends in
     const camo = Math.min(0.15 + n * 0.07, 0.8);
-    const rg = () => ({ type: 'goose', s: Math.max(0.8 - n * 0.03, 0.5) + r() * 0.55, flip: r() < 0.5, pal: r() < camo ? catPal : PALETTES[Math.floor(r() * PALETTES.length)] });
+    const gsize = Math.max(0.8 - n * 0.03, 0.5);
+    const rg = () => ({ type: 'goose', s: gsize + r() * 0.55, flip: r() < 0.5, pal: r() < camo ? catPal : PALETTES[Math.floor(r() * PALETTES.length)] });
     for (let i = 0; i < geese; i++) {
-      place(() => Object.assign(rg(), { x: 20 + r() * (W - 40), y: 150 + r() * (H - 150) }));
+      place(() => Object.assign(rg(), { x: 20 + r() * (WW - 40), y: 150 + r() * (HH - 150) }));
     }
     // A few geese overlap the cat's lower body so it is partly hidden, never its head
     const overlap = 3 + Math.min(n * 2, 12);
@@ -204,38 +419,102 @@
         return Object.assign(rg(), { x: cx + Math.cos(a) * d, y: cy + 8 + Math.abs(Math.sin(a)) * 25 + r() * 15 });
       });
     }
+
+    // ---- New content (rng2 only) ----
+    const rg2 = () => ({ type: 'goose', s: gsize + rng2() * 0.55, flip: rng2() < 0.5, pal: rng2() < camo ? catPal : pick(PALETTES) });
+    for (let k = 1; k < cats.length; k++) {
+      const c = cats[k];
+      for (let i = 0; i < overlap; i++) {
+        place(() => {
+          const a = rng2() * Math.PI * 2, d = 20 + rng2() * 40;
+          return Object.assign(rg2(), { x: c.x + Math.cos(a) * d, y: c.y + 8 + Math.abs(Math.sin(a)) * 25 + rng2() * 15 });
+        });
+      }
+    }
+    // Variants on existing geese; reverted to a plain goose if the bigger sprite would cover a head.
+    if (f.accessories) {
+      const base = items.filter(i => i.type === 'goose');
+      for (const g of base) {
+        const u = rng2();
+        if (u < f.sleepShare) g.pose = 'sleep';
+        else if (u < f.sleepShare + f.flyShare) g.pose = 'fly';
+        else if (rng2() < f.speciesShare) g.species = pick(['canada', 'swan', 'duck']);
+        else {
+          if (rng2() < f.decoyShare) {
+            const all = ['ears', 'hat', 'whiskers', 'tail'];
+            const d = [all.splice(Math.floor(rng2() * all.length), 1)[0]];
+            if (rng2() < 0.5) d.push(all[Math.floor(rng2() * all.length)]);
+            g.decoy = d;
+          }
+          if (rng2() < f.accShare) { g.acc = rng2() < 0.5 ? 'scarf' : 'tux'; g.col = pick(SCARF_COLORS); }
+        }
+        if ((g.pose || g.species || g.decoy || g.acc) && coversHead(g, true)) {
+          delete g.pose; delete g.species; delete g.decoy; delete g.acc; delete g.col;
+        }
+      }
+    }
+    // Goslings: small yellow clusters
+    for (let c = 0; c < f.goslingGroups; c++) {
+      const gx = 40 + rng2() * (WW - 80), gy = 170 + rng2() * (HH - 190), k = 3 + Math.floor(rng2() * 3);
+      for (let i = 0; i < k; i++) {
+        const g = { type: 'gosling', x: gx + (rng2() - 0.5) * 60, y: gy + (rng2() - 0.5) * 30, s: 0.26 + rng2() * 0.1, flip: rng2() < 0.5 };
+        if (!coversHead(g, true)) items.push(g);
+      }
+    }
+    // Toy cats and statues: decoys that cost a miss
+    const toys = [];
+    for (let k = 0; k < f.toyCount; k++) {
+      for (let t = 0; t < 30; t++) {
+        const x = 60 + rng2() * (WW - 120), y = 200 + rng2() * (HH - 240);
+        const kind = rng2() < 0.5 ? 'statue' : 'plush', s = catScale * (0.9 + rng2() * 0.2);
+        if (cats.some(c => Math.hypot(c.x - x, c.y - y) < 140) || toys.some(o => Math.hypot(o.x - x, o.y - y) < 100)) continue;
+        const toy = { type: 'toy', kind, x, y, s };
+        if (coversHead(toy, true)) continue;
+        toys.push(toy); items.push(toy);
+        break;
+      }
+    }
     items.sort((a, b) => a.y - b.y);
 
-    let out = sceneBackground(r);
+    let out = sceneBackground(r, WW, HH);
     for (const it of items) {
       const size = 100 * it.s;
       const tx = it.x - size / 2, ty = it.y - size;
-      const flip = it.flip ? `translate(${size} 0) scale(-1 1)` : '';
+      const inner = it.type === 'cat' ? catSvg(it) : it.type === 'goose' ? gooseSvg(it)
+        : it.type === 'gosling' ? gosling() : toySvg(it);
       out += `<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${it.s.toFixed(3)})">` +
-             `<g ${it.flip ? 'transform="translate(100 0) scale(-1 1)"' : ''}>` +
-             (it.type === 'cat' ? cat(it.pal) : goose(it.pal)) + `</g></g>`;
+             `<g ${it.flip ? 'transform="translate(100 0) scale(-1 1)"' : ''}>` + inner + `</g></g>`;
     }
     out += `<g id="overlay"></g>`;
 
-    const catItem = items.find(i => i.type === 'cat');
-    const size = 100 * catItem.s;
+    const targets = cats.map(c => Object.assign(catTarget(c, csize), { found: false }));
     return {
       svg: out,
-      geese: items.filter(i => i.type === 'goose').length,
-      // click target: the cat's head/body centre
-      target: { x: catItem.x, y: catItem.y - size * 0.45, r: size * 0.42 },
+      w: WW, h: HH,
+      geese: items.filter(i => i.type === 'goose' || i.type === 'gosling').length,
+      cats: cats.length,
+      catInfo: cats.map(c => ({ x: c.x, y: c.y, pose: c.pose, dis: c.dis })),
+      // click targets: each cat's head/body centre
+      targets,
+      target: targets[0],
+      toys: toys.map(t => ({ x: t.x, y: t.y - 100 * t.s * 0.45, r: 100 * t.s * 0.42 })),
     };
   }
 
   function start(n, seed) {
     const built = build(n, seed);
+    svg.setAttribute('viewBox', `0 0 ${built.w} ${built.h}`);
     svg.innerHTML = built.svg;
-    state = { n, seed, target: built.target, misses: 0, found: false, t0: performance.now() };
+    state = { n, seed, targets: built.targets, toys: built.toys, cats: built.cats, left: built.cats,
+              misses: 0, found: false, t0: performance.now() };
     $('lvl').textContent = n;
     $('cnt').textContent = built.geese;
     $('miss').textContent = 0;
     $('time').textContent = '0.0';
-    $('msg').textContent = 'Find the one cat hiding among the geese. Click it!';
+    $('catsStat').hidden = built.cats < 2;
+    $('catsLeft').textContent = built.cats;
+    $('msg').textContent = built.cats > 1 ? `Find all ${built.cats} cats hiding among the geese!`
+      : 'Find the one cat hiding among the geese. Click it!';
     clearInterval(timer);
     timer = setInterval(() => {
       if (!state.found) $('time').textContent = ((performance.now() - state.t0) / 1000).toFixed(1);
@@ -255,12 +534,30 @@
     return pt.matrixTransform(svg.getScreenCTM().inverse());
   }
 
+  const inside = (p, t) => Math.hypot(p.x - t.x, p.y - t.y) <= t.r;
+  function miss(overlay, p, text) {
+    state.misses++;
+    $('miss').textContent = state.misses;
+    overlay.insertAdjacentHTML('beforeend',
+      `<circle class="miss" cx="${p.x}" cy="${p.y}" r="14" fill="none" stroke="#c0392b" stroke-width="4"/>`);
+    $('msg').textContent = text;
+  }
+
   svg.addEventListener('click', ev => {
     if (!state || state.found) return;
     const p = toSvgPoint(ev);
-    const t = state.target;
     const overlay = svg.querySelector('#overlay');
-    if (Math.hypot(p.x - t.x, p.y - t.y) <= t.r) {
+    const t = state.targets.find(c => !c.found && inside(p, c));
+    if (t) {
+      t.found = true;
+      state.left--;
+      $('catsLeft').textContent = state.left;
+      overlay.insertAdjacentHTML('beforeend',
+        `<circle class="found-ring" cx="${t.x}" cy="${t.y}" r="60" fill="none" stroke="#e8743b" stroke-width="6"/>`);
+      if (state.left > 0) {
+        $('msg').textContent = `Found a cat! ${state.left} more to go.`;
+        return;
+      }
       state.found = true;
       const secs = ((performance.now() - state.t0) / 1000).toFixed(1);
       const rec = progress.levels[state.n];
@@ -272,15 +569,21 @@
       progress.unlocked = Math.max(progress.unlocked, state.n + 1);
       saveProgress();
       $('time').textContent = secs;
-      overlay.innerHTML = `<circle class="found-ring" cx="${t.x}" cy="${t.y}" r="60" fill="none" stroke="#e8743b" stroke-width="6"/>`;
-      $('msg').textContent = `Found the cat in ${secs}s with ${state.misses} miss${state.misses === 1 ? '' : 'es'}! Press "New picture" for the next level.`;
+      const what = state.cats > 1 ? `all ${state.cats} cats` : 'the cat';
+      $('msg').textContent = `Found ${what} in ${secs}s with ${state.misses} miss${state.misses === 1 ? '' : 'es'}! Press "New picture" for the next level.`;
       $('next').textContent = 'Next level';
+    } else if (state.targets.some(c => c.found && inside(p, c))) {
+      return;   // clicking an already-found cat does nothing
     } else {
-      state.misses++;
-      $('miss').textContent = state.misses;
-      overlay.insertAdjacentHTML('beforeend',
-        `<circle class="miss" cx="${p.x}" cy="${p.y}" r="14" fill="none" stroke="#c0392b" stroke-width="4"/>`);
-      $('msg').textContent = 'Honk! Just a goose.';
+      const toy = state.toys.find(o => inside(p, o));
+      if (toy) {
+        miss(overlay, p, "That's a toy cat, not the real one! (costs a miss)");
+        if (!toy.marked) {
+          toy.marked = true;
+          overlay.insertAdjacentHTML('beforeend',
+            `<circle cx="${toy.x}" cy="${toy.y}" r="${toy.r}" fill="none" stroke="#8e44ad" stroke-width="4" stroke-dasharray="8 6"/>`);
+        }
+      } else miss(overlay, p, 'Honk! Just a goose.');
     }
   });
 
@@ -294,7 +597,7 @@
     if (state.found) return;
     state.misses++;
     $('miss').textContent = state.misses;
-    const t = state.target;
+    const t = state.targets.find(c => !c.found);
     // Hint: a wide circle that is offset so it does not give the exact spot
     const ox = (Math.random() - 0.5) * 120, oy = (Math.random() - 0.5) * 120;
     const overlay = svg.querySelector('#overlay');
@@ -328,6 +631,8 @@
   $('levels').addEventListener('click', openPicker);
   $('closePicker').addEventListener('click', () => $('picker').classList.remove('open'));
   $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').classList.remove('open'); });
+
+  window.GC_TEST = { build, features, level };
 
   const resumed = progress.unlocked;
   const savedStart = progress.levels[resumed];

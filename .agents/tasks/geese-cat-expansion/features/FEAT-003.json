@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Rules, meta, progress: stars/par, time limits, hint cost/cap, hard mode, daily challenge, backward-compatible progress format, picker updates. Depends on FEAT-001 and FEAT-002.",
+  "status": "pending",
+  "steps": [
+    "Implement stars/par/limit and timed failure with Try again",
+    "Hint cost 1+floor(n/5) (n<=4 stays 1), cap per plan.md",
+    "Hard mode toggle persisted in settings.hard: no hints, 4th miss fails",
+    "Daily: date hash seed, level 6+(hash%9), header button + picker tile, progress.daily",
+    "Extend loadProgress/saveProgress per plan.md without dropping fields; keep migration from geesieCat.level",
+    "Picker tiles show stars, timed marker; keep locked tile and replay behaviour"
+  ],
+  "acceptance_criteria": [
+    "Old-format save and legacy geesieCat.level both load",
+    "Saved JSON retains old fields after a win",
+    "Daily record separate from levels/unlocked",
+    "Timer expiry fails round and retry reuses seed"
+  ],
+  "verification": [
+    "node --check",
+    "playwright-cli with seeded localStorage scenarios from plan.md item 3"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

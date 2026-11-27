@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Scenes and mechanics: themes with clutter, moving geese, honk popups, fog spotlight, zoom/pan with correct click mapping. Depends on FEAT-001.",
+  "status": "pending",
+  "steps": [
+    "THEMES meadow/farm/snow/city rotating per 3-level block; clutter from rng2",
+    "Moving geese with CSS animation, max 25, cat static",
+    "Honk popups from rng2 schedule, pointer-events none",
+    "Fog overlay following pointer/touch",
+    "Zoom levels: 1500x960 world, viewBox pan/pinch/wheel, 6px drag threshold, touch-action none only there"
+  ],
+  "acceptance_criteria": [
+    "Clutter never covers a cat head",
+    "Click on cat registers after pan/zoom",
+    "Spotlight follows pointer",
+    "Node count at level 30 reported, under ~2500"
+  ],
+  "verification": [
+    "node --check",
+    "playwright-cli checks at levels 4, 9, 10, 11-14, 20 incl. pan then click"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

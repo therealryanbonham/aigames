@@ -1,0 +1,19 @@
+{
+  "project_type": "Static single-file browser game (vanilla JS + SVG) in a small multi-game repo",
+  "language": "JavaScript (inline in HTML)",
+  "build_system": "none; open geese-cat/index.html",
+  "test_framework": "none; verify with node --check on extracted <script> and browser checks via the playwright-cli skill",
+  "build_command": "none",
+  "test_command": "python3 -c \"import re;s=open('geese-cat/index.html').read();open('/tmp/gc.js','w').write(re.search(r'<script>(.*)</script>',s,re.S).group(1))\" && node --check /tmp/gc.js",
+  "verification_instructions": "Extract the script and node --check it; then load file:///Users/ryan.bonham/Projects/aigames/geese-cat/index.html via playwright-cli and check console errors and the behaviours in each FEAT's verification.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Edit in place in /Users/ryan.bonham/Projects/aigames (no worktree); never push; keep single file, no dependencies.",
+  "contribution_requirements": "README: games are folders with index.html. MIT repo. Keep single self-contained file.",
+  "key_patterns": "rng(seed) mulberry-style seeded RNG; build(n,seed) returns {svg,geese,target}; items y-sorted then drawn as <g transform>; click mapped with svg.getScreenCTM().inverse(); progress in localStorage 'geesieCat.progress' with migration from 'geesieCat.level'. Keep the existing r() call order in build unchanged and draw all new randomness from a second rng2 derived from the seed so levels 1-3 render the same as before.",
+  "relevant_files": [
+    "geese-cat/index.html",
+    "README.md",
+    ".agents/tasks/geese-cat-expansion/plan.md"
+  ],
+  "directory_structure": "geese-cat/index.html (the game); root index.html (game menu); README.md; other games in turtle-ide/, vault-diggers/"
+}

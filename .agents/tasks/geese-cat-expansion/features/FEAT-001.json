@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Entities: features(n) table, rng2, goose variants (species, sleeping/flying, scarf/tuxedo, cat-feature decoys, goslings), cat poses/scarf/disguises, toy cat decoys, multi-cat targets with Cats-left counter, generalised click handling. Follow plan.md decisions table.",
+  "status": "completed",
+  "steps": [
+    "Add features(n) per plan.md table; keep level(n) unchanged",
+    "Add rng2 in build; keep r() sequence unchanged",
+    "Add drawing variants next to goose()/cat() in geese-cat/index.html",
+    "Return targets/toys/cats from build; update click handler and stats (Cats left)",
+    "Keep head-never-covered rule for every cat",
+    "Add window.GC_TEST hook"
+  ],
+  "acceptance_criteria": [
+    "Levels 1-3 build identical svg for the same seed as before the change",
+    "build(n,seed) deterministic for n=1..30",
+    "Toy click = +1 miss; found cat click = no-op; multi-cat ends round when all found"
+  ],
+  "verification": [
+    "node --check on extracted script",
+    "playwright-cli smoke: no console errors, levels 1-30 build"
+  ],
+  "blocked_reason": null,
+  "findings": "Base sha f6d7ccb. Ran: node --check on extracted script OK; playwright-cli on file:// page: no console errors; GC_TEST.build(n,s).svg for n=1..3 x seeds 123,7,99999,424242 byte-identical to the original build (12/12); build(n,123) deterministic for n=1..30; targets.length==features(n).cats for 1..30; level 11 seed 123 click test: toy +1 miss (own message), empty +1 miss, cat1 -> Cats left 1, repeat click on found cat no-op, cat2 ends round and saves progress in old format; screenshots of levels 8,10,11,16 look right. For later steps: build(n,seed) returns {svg,w,h,geese,cats,catInfo[{x,y,pose,dis}],targets[{x,y,r,found}],target,toys[{x,y,r}]}. features(n) holds theme, clutter, moving, honk, timed, twist, fog, zoom, world{w,h}, cats, movingCount, honkCount, toyCount etc. (FEAT-002/003 read these). Zoom levels already build a 1500x960 world and start() sets viewBox from built.w/h; no pan/zoom yet. sceneBackground(r,w,h) still the meadow only (theme not applied). rng2 is local to build; items are plain objects pre-render (type cat/goose/gosling/toy), sorted by y. Variant geese are reverted to plain if their full sprite box would cover a cat head (coversHead(g,true)). Hint targets first unfound cat. state = {n,seed,targets,toys,cats,left,misses,found,t0}; #catsStat/#catsLeft show for cats>1. Node count: #scene * at level 30 seed 123 is about 4160 (level 1 is 893; base goose is ~12 nodes each x 300), so FEAT-002's <2500 target needs <use>/<symbol> reuse of goose sprites. Welcome-back message still says 'Find the cat!' on multi-cat levels. Unrelated pre-existing uncommitted changes in root index.html and .DS_Store were left alone."
+}
