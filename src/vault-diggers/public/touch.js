@@ -14,21 +14,24 @@ export const isTouchDevice = () =>
 export function initTouch(root, handlers) {
   const el = document.createElement('div');
   el.id = 'touch';
-  el.innerHTML = `
-    <div class="pad" aria-label="Move">
-      <div class="ring"></div>
-      <span class="arrow up">▲</span><span class="arrow down">▼</span><span class="arrow left">◀</span><span class="arrow right">▶</span>
-      <div class="knob"></div>
-    </div>
-    <div class="actions">
-      <button type="button" class="dig left" aria-label="Dig left">⛏<small>◀ dig</small></button>
-      <button type="button" class="dig right" aria-label="Dig right">⛏<small>dig ▶</small></button>
-    </div>
-    <div class="system">
-      <button type="button" class="sys pause" aria-label="Pause">❚❚</button>
-      <button type="button" class="sys camera" aria-label="Camera">🎥</button>
-      <button type="button" class="sys mute" aria-label="Sound">🔊</button>
-    </div>`;
+  // Built with DOM calls (no innerHTML). h(tag, class, text, attrs, children)
+  const h = (tag, cls, text, attrs = {}, kids = []) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  };
+  const dig = (side, label, small) => { const b = h('button', `dig ${side}`, '⛏', { type: 'button', 'aria-label': label }); b.append(h('small', '', small)); return b; };
+  const sys = (cls, label, icon) => h('button', `sys ${cls}`, icon, { type: 'button', 'aria-label': label });
+  el.append(
+    h('div', 'pad', '', { 'aria-label': 'Move' }, [
+      h('div', 'ring'), h('span', 'arrow up', '▲'), h('span', 'arrow down', '▼'), h('span', 'arrow left', '◀'), h('span', 'arrow right', '▶'), h('div', 'knob'),
+    ]),
+    h('div', 'actions', '', {}, [dig('left', 'Dig left', '◀ dig'), dig('right', 'Dig right', 'dig ▶')]),
+    h('div', 'system', '', {}, [sys('pause', 'Pause', '❚❚'), sys('camera', 'Camera', '🎥'), sys('mute', 'Sound', '🔊')]),
+  );
   root.appendChild(el);
 
   // ---- direction pad: one pointer drives it; direction comes from the angle to the centre

@@ -188,8 +188,7 @@ test('server sends hardening headers on static files', async () => {
     const res = await fetch(`http://localhost:${port}/`);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(res.headers.get('x-frame-options'), 'DENY');
-    assert.equal((await fetch(`http://localhost:${port}/vendor/peerjs/peerjs.min.js`)).status, 200);
-    assert.equal((await fetch(`http://localhost:${port}/vendor/peerjs/LICENSE`)).status, 404);
+    assert.equal((await fetch(`http://localhost:${port}/vendor/peerjs/peerjs.min.js`)).status, 404);
   });
 });
 

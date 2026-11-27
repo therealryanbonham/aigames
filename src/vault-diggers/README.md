@@ -22,12 +22,12 @@ repo's `docs/` folder (Pages source: branch, `/docs`). To update it:
 `npm run build` writes straight into `docs/vault-diggers/` at the repo root. Commit and push.
 The static build needs no server:
 - **Play solo** runs the simulation in a Web Worker in your tab and works offline.
-- **Host online game** gives you a 5-letter room code. Friends open the link or enter the code and
-  connect straight to your browser over WebRTC. The host's tab runs the game, so it must stay open.
-  The free public PeerJS service (0.peerjs.com) is used only to introduce browsers to each other.
-  A few strict corporate or mobile networks block direct WebRTC connections. Those players need
-  a TURN relay, or the Node server instead.
-
+- **Host a game** starts the game in your tab. Press "Add a friend" to get a code, send it to a
+  friend on the same Wi-Fi, then paste the reply code they send back. Each friend needs their own
+  code (up to 3 friends). The host's tab runs the game, so it must stay open.
+  No server is used: WebRTC runs with no STUN, TURN or signaling server, so nothing leaves your
+  network and the game works only between devices on the same network. Pasted codes are checked
+  (`public/signal.js`): only local-network addresses are accepted, and size and format are capped.
 When the page is served by `npm start`, the same buttons use the Node server's WebSocket rooms instead.
 
 ## Rules
@@ -107,7 +107,7 @@ level solo and as a four-player team within the life pool.
 - **Free lives:** extra lives are granted only when the team reaches a new size in a level, so
   leaving and rejoining can't farm lives.
 - **Content Security Policy** (in `index.html`): scripts load only from the site itself plus the
-  hashed import map. Network access is limited to the site and the PeerJS service. After editing
+  hashed import map. Network access is limited to the site itself (`connect-src 'self'`); WebRTC is not covered by CSP, so `net.js` passes no ICE servers. After editing
   the import map, update the hash (a test checks it).
 - **Node server limits**, set by environment variables:
   - `MAX_ROOMS` (200), `MAX_CONNECTIONS` (800) and `MAX_CONN_PER_IP` (8);
@@ -117,7 +117,7 @@ level solo and as a four-player team within the life pool.
 
   It also rate-limits messages per socket, drops sockets that don't join within 10 s, pings
   every 30 s to remove dead connections, and sends `nosniff`/`DENY` headers.
-- **Inherent to peer-to-peer:** players see each other's IP addresses (the lobby says so), and a
+- **Inherent to peer-to-peer:** players see each other's IP addresses (the lobby says so; they are on the same network), and a
   host can cheat because the host runs the game. Use the Node server for untrusted public games.
 
 `test/security.test.js` covers each of these.

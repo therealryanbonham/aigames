@@ -1,5 +1,5 @@
 // Builds a fully static copy of the game into docs/vault-diggers/ for GitHub Pages (or any static host).
-// Online play in the static build is peer-to-peer (WebRTC via PeerJS); solo play works offline.
+// Online play in the static build is peer-to-peer (WebRTC, codes pasted by hand, no servers); solo play works offline.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,6 @@ const three = path.join(ROOT, 'node_modules', 'three');
 for (const f of ['three.module.js', 'three.core.js']) copy(path.join(three, 'build', f), path.join(OUT, 'vendor/three/build', f));
 copy(path.join(three, 'examples/jsm/controls/OrbitControls.js'), path.join(OUT, 'vendor/three/examples/jsm/controls/OrbitControls.js'));
 copy(path.join(three, 'LICENSE'), path.join(OUT, 'vendor/three/LICENSE'));
-copy(path.join(ROOT, 'node_modules/peerjs/dist/peerjs.min.js'), path.join(OUT, 'vendor/peerjs/peerjs.min.js'));
-copy(path.join(ROOT, 'node_modules/peerjs/LICENSE'), path.join(OUT, 'vendor/peerjs/LICENSE'));
 
 let bytes = 0, files = 0;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {

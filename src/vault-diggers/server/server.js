@@ -10,7 +10,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const GAME = path.join(ROOT, 'game');
 const THREE = path.join(ROOT, 'node_modules', 'three');
-const PEERJS = path.join(ROOT, 'node_modules', 'peerjs', 'dist');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -25,10 +24,6 @@ function resolveStatic(urlPath) {
     rel = p.slice('/vendor/three/'.length);
     if (!/^(build|examples\/jsm)\//.test(rel)) return null;
     base = THREE;
-  } else if (p.startsWith('/vendor/peerjs/')) {
-    rel = p.slice('/vendor/peerjs/'.length);
-    if (rel !== 'peerjs.min.js') return null;
-    base = PEERJS;
   } else if (p.startsWith('/game/')) {
     rel = p.slice('/game/'.length);
     base = GAME;

@@ -16,4 +16,4 @@ A small collection of browser games. The published site lives in `docs/` (served
 
 ## License and credits
 - Code written for this repo is MIT licensed. See [`LICENSE`](LICENSE).
-- Bundled third-party libraries keep their own licenses: three.js (MIT), PeerJS (MIT) and JSLogo (Apache-2.0). Details are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- Bundled third-party libraries keep their own licenses: three.js (MIT) and JSLogo (Apache-2.0). Details are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

@@ -9,6 +9,7 @@ Browser games made with AI, for kids. Published as a static site on GitHub Pages
 - Complex games keep raw source in `src/<game>/` and build into `docs/<game>/`. Never hand-edit build output.
   - `src/vault-diggers/`: `npm ci`, `npm test`, `npm run build` (writes `docs/vault-diggers/`), `npm run preview`.
 - Commit the built output in `docs/` along with the source change.
+- Every page under `docs/` has a strict Content Security Policy (meta tag). After editing an inline `<script>`, run `node scripts/csp.mjs --write` and commit. `node scripts/csp.mjs` checks all pages. Vault Diggers' policy is hand-maintained in `src/vault-diggers/public/index.html`.
 - Links must be relative. The site is served from the `/aigames/` subpath.
 - `LICENSE` and `THIRD_PARTY_NOTICES.md` stay at the root. Update the notices when you add a library.
 
@@ -20,7 +21,7 @@ Browser games made with AI, for kids. Published as a static site on GitHub Pages
 
 ## Safety and privacy (top priority)
 - No chat, free-text messaging, usernames shown to others, voice, or any user-generated content shared between players.
-- Multiplayer may use only fixed, safe interactions, such as preset emotes or room codes.
+- Multiplayer may use only fixed, safe interactions, such as preset emotes. Vault Diggers pairs players on the same network by copy-and-paste codes, with no STUN, TURN or signaling server. Do not add one.
 - No accounts, no personal data collection, no analytics, no ads, no tracking, and no cookies beyond what a game needs locally. Keep saves in `localStorage` only.
 - Load nothing from third parties at runtime: no CDNs, remote fonts, scripts, images, or iframes. Vendor libraries into the repo and record them in `THIRD_PARTY_NOTICES.md`.
 - Multiplayer must be secure. Validate and rate-limit all incoming messages, cap sizes and counts, never trust the client, and never render peer data as HTML (use `textContent`). Avoid exposing IP addresses or other identifying details where possible.

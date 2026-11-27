@@ -1,11 +1,11 @@
 // Transports. Every transport exposes send(obj), close() and calls onMessage(obj) / onClose(reason).
 //  - solo:   simulation runs in a Web Worker in this tab (works offline and on GitHub Pages)
-//  - host:   same worker, plus guests connect browser-to-browser over WebRTC (PeerJS)
-//  - guest:  connects to a host over WebRTC
+//  - host:   same worker, plus friends on the same network connect browser-to-browser over WebRTC
+//  - guest:  connects to a host over WebRTC (codes are copied by hand, no outside servers)
 //  - server: connects to the optional Node server over WebSocket (npm start)
 import { makeLimiter } from './ratelimit.js';
 
-const PEER_PREFIX = 'vaultdiggers-v1-';
+import { encodeCode, decodeCode } from './signal.js';
 const MAX_GUEST_MSG_BYTES = 512;   // inputs are ~40 bytes
 const MAX_GUEST_DROPS = 600;       // close a guest that floods this many messages in 10 s
 const MAX_GUESTS = 3;
@@ -45,61 +45,61 @@ export function soloTransport(name, handlers) {
   };
 }
 
-function loadPeerJs() {
-  if (window.Peer) return Promise.resolve(window.Peer);
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = new URL('./vendor/peerjs/peerjs.min.js', import.meta.url).href;
-    s.onload = () => resolve(window.Peer);
-    s.onerror = () => reject(new Error('Could not load PeerJS.'));
-    document.head.appendChild(s);
+// WebRTC with NO ICE servers: no STUN, no TURN, no signaling server. Players on the same
+// network trade short codes by hand (see signal.js). Nothing is sent to any outside service.
+const RTC_CONFIG = { iceServers: [], iceCandidatePoolSize: 0 };
+const PAIR_WAIT_MS = 180000;   // how long an unused invite stays open
+const CONNECT_WAIT_MS = 20000; // after the reply code is entered
+const newPc = () => new RTCPeerConnection(RTC_CONFIG);
+function gathered(pc) {
+  return new Promise((resolve) => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const done = () => { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', check); resolve(); };
+    const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+    const t = setTimeout(done, 4000);
+    pc.addEventListener('icegatheringstatechange', check);
   });
 }
-
-const peerError = (err) => {
-  const t = err?.type;
-  if (t === 'peer-unavailable') return 'No game with that code. Check the code, or ask the host to keep their tab open.';
-  if (t === 'unavailable-id') return 'That room code is already in use. Try again.';
-  if (t === 'network' || t === 'server-error' || t === 'socket-error') return 'Could not reach the matchmaking service. Check your connection.';
-  if (t === 'browser-incompatible') return 'This browser does not support peer-to-peer play.';
-  return err?.message || String(err);
-};
+export const p2pSupported = () => typeof RTCPeerConnection === 'function';
 
 export async function hostTransport(name, code, handlers) {
-  const Peer = await loadPeerJs();
   const worker = startWorker(code);
-  const guests = new Map(); // cid -> DataConnection
+  const guests = new Map();  // cid -> RTCDataChannel
+  const pending = new Set(); // invites that are not connected yet
   let n = 0;
-  const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
-
   worker.onmessage = (ev) => {
     const { cid, data } = ev.data;
     if (cid === 'me') handlers.onMessage(parse(data));
-    else { const c = guests.get(cid); if (c?.open) c.send(data); }
+    else { const c = guests.get(cid); if (c?.readyState === 'open') c.send(data); }
   };
   worker.onerror = (e) => handlers.onClose(`Simulation error: ${e.message}`);
 
-  await new Promise((resolve, reject) => {
-    peer.on('open', resolve);
-    peer.on('error', (err) => reject(new Error(peerError(err))));
-  });
-  peer.on('error', (err) => handlers.onStatus?.(peerError(err)));
-  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
-  peer.on('connection', (conn) => {
-    const cid = 'g' + (++n);
+  function attachGuest(dc, pc, cid, forget) {
     const limiter = makeLimiter(60, 120);
-    let joined = false, flood = 0;
+    let joined = false, flood = 0, gone = false;
     const floodTimer = setInterval(() => { flood = 0; }, 10000);
-    const kick = (msg) => {
-      try { conn.send(JSON.stringify({ type: 'error', message: msg })); } catch { /* closed */ }
-      setTimeout(() => conn.close(), 300);
+    const drop = () => {
+      if (gone) return;
+      gone = true;
+      clearInterval(floodTimer);
+      forget();
+      guests.delete(cid);
+      if (joined) worker.postMessage({ op: 'leave', cid });
+      try { pc.close(); } catch { /* closed */ }
     };
-    conn.on('open', () => {
+    const kick = (msg) => {
+      try { dc.send(JSON.stringify({ type: 'error', message: msg })); } catch { /* closed */ }
+      setTimeout(drop, 300);
+    };
+    dc.onopen = () => {
       if (guests.size >= MAX_GUESTS) { kick('Game is full (4 players max).'); return; }
-      guests.set(cid, conn);
-    });
-    conn.on('data', (d) => {
-      if (!guests.has(cid)) return;
+      pending.delete(pc);
+      guests.set(cid, dc);
+      handlers.onStatus?.('A friend connected. Waiting for them to join...');
+    };
+    dc.onmessage = (ev) => {
+      const d = ev.data;
+      if (!guests.has(cid) || typeof d !== 'string' || d.length > MAX_GUEST_MSG_BYTES) return;
       if (!limiter.take()) {
         if (++flood > MAX_GUEST_DROPS) kick('Disconnected: too many messages.');
         return;
@@ -107,7 +107,6 @@ export async function hostTransport(name, code, handlers) {
       let m;
       try { m = parse(d); } catch { return; }
       if (!m || typeof m !== 'object' || Array.isArray(m)) return;
-      if (JSON.stringify(m).length > MAX_GUEST_MSG_BYTES) return;
       if (m.type === 'join') {
         if (joined) return; // one runner per connection
         joined = true;
@@ -116,47 +115,87 @@ export async function hostTransport(name, code, handlers) {
       } else if (joined && (m.type === 'input' || m.type === 'dig' || m.type === 'pause')) {
         worker.postMessage({ op: 'msg', cid, data: { type: m.type, dx: m.dx, dy: m.dy, dir: m.dir } });
       }
-    });
-    conn.on('close', () => {
-      clearInterval(floodTimer);
-      guests.delete(cid);
-      if (joined) worker.postMessage({ op: 'leave', cid });
-    });
-    conn.on('error', () => conn.close());
-  });
+    };
+    dc.onclose = drop;
+    dc.onerror = drop;
+    pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) drop(); };
+    return drop;
+  }
+
+  /** Step 1 for the host: make a code for one friend. Then call accept(replyCode). */
+  async function createInvite() {
+    if (guests.size + pending.size >= MAX_GUESTS) throw new Error('Game is full (4 players max).');
+    const pc = newPc();
+    pending.add(pc);
+    const cid = 'g' + (++n);
+    let timer = 0;
+    const drop = attachGuest(pc.createDataChannel('vd', { ordered: true }), pc, cid, () => { clearTimeout(timer); pending.delete(pc); });
+    const cancel = () => drop();
+    try {
+      await pc.setLocalDescription(await pc.createOffer());
+      await gathered(pc);
+      const offerCode = await encodeCode(pc.localDescription.sdp);
+      timer = setTimeout(cancel, PAIR_WAIT_MS);
+      let used = false;
+      return {
+        code: offerCode,
+        cancel,
+        async accept(replyCode) {
+          if (used) throw new Error('This code was already used. Make a new one.');
+          const sdp = await decodeCode(replyCode);
+          used = true;
+          clearTimeout(timer);
+          timer = setTimeout(cancel, CONNECT_WAIT_MS);
+          await pc.setRemoteDescription({ type: 'answer', sdp });
+        },
+      };
+    } catch (err) { cancel(); throw err; }
+  }
 
   worker.postMessage({ op: 'join', cid: 'me', name });
   return {
-    mode: 'host', code,
+    mode: 'host', code, createInvite,
     send: (data) => worker.postMessage({ op: 'msg', cid: 'me', data }),
-    close: () => { peer.destroy(); worker.terminate(); },
+    close: () => { for (const pc of pending) pc.close(); for (const c of guests.values()) c.close(); worker.terminate(); },
   };
 }
 
-export async function guestTransport(name, code, handlers) {
-  const Peer = await loadPeerJs();
-  const peer = new Peer({ debug: 0 });
-  await new Promise((resolve, reject) => {
-    peer.on('open', resolve);
-    peer.on('error', (err) => reject(new Error(peerError(err))));
-  });
-  const conn = peer.connect(PEER_PREFIX + code.toUpperCase(), { reliable: true, serialization: 'json' });
-  await new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('Timed out connecting to the host.')), 15000);
-    conn.on('open', () => { clearTimeout(t); resolve(); });
-    peer.on('error', (err) => { clearTimeout(t); reject(new Error(peerError(err))); });
-  });
-  let closed = false;
-  conn.on('data', (d) => handlers.onMessage(parse(d)));
-  conn.on('close', () => { if (!closed) handlers.onClose('The host left the game.'); });
-  conn.send({ type: 'join', name });
-  return {
-    mode: 'guest', code,
-    send: (data) => { if (conn.open) conn.send(data); },
-    close: () => { closed = true; peer.destroy(); },
-  };
+/** Guest: paste the host's code. Returns a reply code to send back, and a promise for the transport. */
+export async function guestPair(name, hostCode, handlers) {
+  const sdp = await decodeCode(hostCode);
+  const pc = newPc();
+  let timer = 0;
+  const fail = (msg) => { clearTimeout(timer); try { pc.close(); } catch { /* closed */ } return new Error(msg); };
+  try {
+    await pc.setRemoteDescription({ type: 'offer', sdp });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await gathered(pc);
+    const replyCode = await encodeCode(pc.localDescription.sdp);
+    const ready = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(fail('Could not connect. Check that you are on the same Wi-Fi as the host.')), PAIR_WAIT_MS);
+      let closed = false;
+      pc.ondatachannel = (ev) => {
+        const dc = ev.channel;
+        if (dc.label !== 'vd') { dc.close(); return; }
+        dc.onopen = () => {
+          clearTimeout(timer);
+          dc.send(JSON.stringify({ type: 'join', name }));
+          resolve({
+            mode: 'guest', code: '',
+            send: (data) => { if (dc.readyState === 'open') dc.send(JSON.stringify(data)); },
+            close: () => { closed = true; pc.close(); },
+          });
+        };
+        dc.onmessage = (e) => { try { handlers.onMessage(parse(e.data)); } catch { /* bad message */ } };
+        dc.onclose = () => { if (!closed) { closed = true; handlers.onClose('The host left the game.'); } };
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') reject(fail('Could not connect. Check that you are on the same Wi-Fi as the host.'));
+      };
+    });
+    return { replyCode, ready, cancel: () => { clearTimeout(timer); pc.close(); } };
+  } catch (err) { throw fail(err.message || 'That code does not work.'); }
 }
-
 export function serverTransport(name, room, handlers) {
   return new Promise((resolve, reject) => {
     const url = new URL('./ws', location.href);

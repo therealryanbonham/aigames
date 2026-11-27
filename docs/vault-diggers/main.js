@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { validateMessage } from './validate.js';
 import { initTouch, isTouchDevice } from './touch.js';
-import { soloTransport, hostTransport, guestTransport, serverTransport, serverAvailable, randomCode } from './net.js';
+import { soloTransport, hostTransport, guestPair, serverTransport, serverAvailable, randomCode, p2pSupported } from './net.js';
 
 // ---------------------------------------------------------------- DOM / state
 const $ = (id) => document.getElementById(id);
@@ -13,6 +13,7 @@ $('name').value = localStorage.getItem('vd_name') || '';
 $('code').value = params.get('room') || '';
 
 let net = null, myId = null, level = null, lastState = null, muted = false;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let followCam = false, alarm = false, useServer = false;
 
 // ---------------------------------------------------------------- three.js setup
@@ -453,13 +454,92 @@ function leave(reason) {
 }
 
 function showRoom(mode, code) {
-  const share = new URL(location.href);
-  share.search = code ? `?room=${encodeURIComponent(code)}` : '';
-  if (code) history.replaceState(null, '', share);
-  $('roomInfo').innerHTML = mode === 'solo' ? 'Solo game' :
-    `Room <b>${esc(code)}</b> &nbsp; share: ${esc(share.href)}` + (mode === 'host' ? ' &nbsp; (you are hosting: keep this tab open)' : '');
+  const el = $('roomInfo');
+  el.textContent = '';
+  if (mode === 'solo') { el.textContent = 'Solo game'; return; }
+  if (mode === 'server') {
+    const share = new URL(location.href);
+    share.search = `?room=${encodeURIComponent(code)}`;
+    history.replaceState(null, '', share);
+    el.textContent = `Room ${code}   share: ${share.href}`;
+    return;
+  }
+  if (mode === 'guest') { el.textContent = 'Playing on a friend\'s game'; return; }
+  el.append('You are the host. Keep this tab open. ');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'addPlayerBtn'; btn.textContent = 'Add a friend';
+  btn.addEventListener('click', openHostPair);
+  el.append(btn);
 }
-
+// ---- Copy-and-paste pairing (no servers) ----
+const pairEl = $('pair');
+const pairStatus = (msg, error = false) => { const el = $('pairStatus'); el.textContent = msg; el.classList.toggle('error', error); };
+let pairCancel = null;
+function closePair() {
+  pairEl.hidden = true;
+  if (pairCancel) { pairCancel(); pairCancel = null; }
+  for (const id of ['pairHostOut', 'pairHostIn', 'pairGuestIn', 'pairGuestOut']) $(id).value = '';
+  $('pairGuestReply').hidden = true; $('pairGuestGo').disabled = false;
+  pairStatus('');
+  if (!net) lobbyButtons.forEach((b) => { b.disabled = false; });
+}
+async function copyText(id, label) {
+  const el = $(id); el.select();
+  try { await navigator.clipboard.writeText(el.value); pairStatus('Copied! Now send it to your friend.'); }
+  catch { pairStatus('Select the code and copy it by hand.', true); }
+}
+async function openHostPair() {
+  if (!net?.createInvite) return;
+  closePair();
+  $('pairTitle').textContent = 'Add a friend';
+  $('pairHostSteps').hidden = false; $('pairGuestSteps').hidden = true;
+  pairEl.hidden = false;
+  pairStatus('Making your code...');
+  try {
+    const invite = await net.createInvite();
+    pairCancel = invite.cancel;
+    $('pairHostOut').value = invite.code;
+    pairStatus('');
+    $('pairHostGo').onclick = async () => {
+      pairStatus('Connecting...');
+      try { await invite.accept($('pairHostIn').value); pairCancel = null; pairStatus('Almost there! Your friend will appear soon.'); setTimeout(closePair, 2500); }
+      catch (err) { pairStatus(err.message || 'That code does not work.', true); }
+    };
+  } catch (err) { pairStatus(err.message || 'Could not make a code.', true); }
+}
+function openGuestPair() {
+  closePair();
+  const name = $('name').value.trim() || 'Digger';
+  $('pairTitle').textContent = 'Join a friend';
+  $('pairHostSteps').hidden = true; $('pairGuestSteps').hidden = false;
+  pairEl.hidden = false;
+  lobbyButtons.forEach((b) => { b.disabled = true; });
+  $('pairGuestGo').onclick = async () => {
+    $('pairGuestGo').disabled = true;
+    pairStatus('Making your reply code...');
+    try {
+      const handlers = { onMessage: handleMessage, onClose: (r) => leave(r), onStatus: (r) => toast(r) };
+      const pair = await guestPair(name, $('pairGuestIn').value, handlers);
+      pairCancel = pair.cancel;
+      $('pairGuestOut').value = pair.replyCode;
+      $('pairGuestReply').hidden = false;
+      pairStatus('Send the reply code to your host. Keep this page open.');
+      const transport = await pair.ready;
+      pairCancel = null;
+      localStorage.setItem('vd_name', name);
+      net = transport;
+      pairEl.hidden = true;
+      closePair();
+      showRoom('guest');
+    } catch (err) {
+      $('pairGuestGo').disabled = false;
+      pairStatus(err.message || 'That code does not work.', true);
+    }
+  };
+}
+$('pairHostCopy').addEventListener('click', () => copyText('pairHostOut'));
+$('pairGuestCopy').addEventListener('click', () => copyText('pairGuestOut'));
+$('pairClose').addEventListener('click', closePair);
 async function start(mode) {
   const name = $('name').value.trim() || 'Digger';
   localStorage.setItem('vd_name', name);
@@ -473,15 +553,17 @@ async function start(mode) {
       showRoom('solo');
     } else if (mode === 'host') {
       const code = randomCode();
+      if (!useServer && !p2pSupported()) throw new Error('This browser can not play with friends. Try a newer browser.');
       status('Creating room...');
       net = useServer ? await serverTransport(name, code, handlers) : await hostTransport(name, code, handlers);
       showRoom(useServer ? 'server' : 'host', code);
+      if (!useServer) { status(''); busy(false); openHostPair(); }
     } else {
       const code = $('code').value.trim().toUpperCase();
       if (!/^[A-Z0-9_-]{1,16}$/.test(code)) { busy(false); status('Enter the room code from your host.', true); return; }
       status('Connecting...');
-      net = useServer ? await serverTransport(name, code, handlers) : await guestTransport(name, code, handlers);
-      showRoom(useServer ? 'server' : 'guest', code);
+      net = await serverTransport(name, code, handlers);
+      showRoom('server', code);
     }
     status('');
   } catch (err) {
@@ -491,14 +573,19 @@ async function start(mode) {
 
 $('soloBtn').addEventListener('click', () => start('solo'));
 $('hostBtn').addEventListener('click', () => start('host'));
-$('joinForm').addEventListener('submit', (e) => { e.preventDefault(); start('join'); });
+$('joinForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (useServer) start('join');
+  else if (p2pSupported()) openGuestPair();
+  else status('This browser can not play with friends. Try a newer browser.', true);
+});
+$('modeNote').textContent = 'Play with a friend on the same Wi-Fi. You trade short codes by hand, so nothing goes through any outside server. Only play with people you know.';
 serverAvailable().then((ok) => {
   useServer = ok;
-  $('modeNote').textContent = ok
-    ? 'Online games run on this server.'
-    : 'Online games connect browsers directly (WebRTC), so players in a game can see each other\'s IP address. Only play with people you trust. The host\'s tab runs the game; the free PeerJS service is used only to introduce players.';
+  $('code').hidden = !ok;
+  $('joinBtn').textContent = ok ? 'Join' : "Join a friend's game";
+  $('modeNote').textContent = ok ? 'Online games run on this server.' : $('modeNote').textContent;
 });
-
 let toastTimer = 0;
 function toast(msg, ms = 3000) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -506,8 +593,19 @@ function toast(msg, ms = 3000) {
 }
 
 let bannerTimer = 0;
-function flash(html, ms = 2200) {
-  banner.innerHTML = html; banner.classList.add('show');
+// Big banner text. All text goes in with textContent, never as HTML. rows: [{ color, cells: [..] }]
+function flash(title, lines = [], ms = 2200, rows = null) {
+  banner.replaceChildren(document.createTextNode(title));
+  for (const line of lines) { const sm = document.createElement('small'); sm.textContent = line; banner.append(sm); }
+  if (rows) {
+    const table = document.createElement('table');
+    for (const r of rows) {
+      const tr = table.insertRow();
+      r.cells.forEach((text, i) => { const td = tr.insertCell(); td.textContent = text; if (i === 0) td.style.color = r.color; else td.className = 'n'; });
+    }
+    banner.append(table);
+  }
+  banner.classList.add('show');
   clearTimeout(bannerTimer);
   if (ms) bannerTimer = setTimeout(() => banner.classList.remove('show'), ms);
 }
@@ -520,11 +618,11 @@ function showHold(s) {
   if (key === lastHold) return;
   lastHold = key;
   if (s.hold === 'ready') {
-    flash(`${esc(level?.name ?? '').toUpperCase()}<small>${esc(level?.tip ?? '')}</small><small>${touchMode ? 'Tap to start' : 'Press any key to start'}${solo ? '' : ' (anyone can start)'}</small>`, 0);
+    flash(String(level?.name ?? '').toUpperCase(), [String(level?.tip ?? ''), (touchMode ? 'Tap to start' : 'Press any key to start') + (solo ? '' : ' (anyone can start)')], 0);
   } else if (s.hold === 'paused') {
-    flash(`PAUSED<small>${solo ? '' : `paused by ${esc(s.holdBy)}. `}${touchMode ? 'Tap ▶ (top right) to resume' : 'Press P or Esc to resume'}</small>`, 0);
+    flash('PAUSED', [(solo ? '' : `paused by ${s.holdBy}. `) + (touchMode ? 'Tap ▶ (top right) to resume' : 'Press P or Esc to resume')], 0);
   } else if (s.hold === 'countdown') {
-    flash(`${s.holdT}<small>${solo ? 'get ready' : `${esc(s.holdBy)} started the clock`}</small>`, 0);
+    flash(String(s.holdT), [solo ? 'get ready' : `${s.holdBy} started the clock`], 0);
     beep(440 + (3 - s.holdT) * 110, 0.12, 'square', 0.05);
   } else if (key.startsWith('null') && lastState && banner.classList.contains('show') && !/CLEAR|GAME OVER|CAUGHT|CRUSHED|GO!/.test(banner.textContent)) {
     banner.classList.remove('show');
@@ -556,15 +654,15 @@ function onState(s) {
     else if (ev.e === 'die') {
       burst(ev.x, ev.y, 0xff4040, 24, 5); beep(300, 0.4, 'sawtooth', 0.07, -240);
       const who = s.players.find((p) => p.id === ev.id);
-      if (ev.id === myId) flash(`${ev.cause === 'crushed' ? 'CRUSHED!' : 'CAUGHT!'}<small>${s.lives > 0 || who?.alive ? 'respawning...' : 'no lives left: spectating until the level ends'}</small>`, 2000);
+      if (ev.id === myId) flash(ev.cause === 'crushed' ? 'CRUSHED!' : 'CAUGHT!', [s.lives > 0 || who?.alive ? 'respawning...' : 'no lives left: spectating until the level ends'], 2000);
       else if (who) toast(`${who.name} was ${ev.cause === 'crushed' ? 'crushed' : 'caught'}`);
     }
-    else if (ev.e === 'exit') { flash('ESCAPE LADDERS OPEN!<small>alarm! guards are faster, climb to the top</small>', 2800); beep(520, 0.4, 'triangle', 0.08, 520); }
+    else if (ev.e === 'exit') { flash('ESCAPE LADDERS OPEN!', ['alarm! guards are faster, climb to the top'], 2800); beep(520, 0.4, 'triangle', 0.08, 520); }
     else if (ev.e === 'complete') {
       const w = runners.get('p' + ev.id);
       const rows = [...s.players].sort((a, b) => b.score - a.score)
-        .map((p) => `<tr><td style="color:${p.color}">${esc(p.name)}</td><td class="n">${p.gold} gold</td><td class="n">${p.deaths} deaths</td><td class="n">${p.score}</td></tr>`).join('');
-      flash(`LEVEL CLEAR<small>${esc(s.players.find((p) => p.id === ev.id)?.name ?? '')} escaped in ${ev.time}s</small><table>${rows}</table>`, 4800);
+        .map((p) => ({ color: /^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : '#fff', cells: [p.name, `${p.gold} gold`, `${p.deaths} deaths`, String(p.score)] }));
+      flash('LEVEL CLEAR', [`${s.players.find((p) => p.id === ev.id)?.name ?? ''} escaped in ${ev.time}s`], 4800, rows);
       beep(660, 0.5, 'triangle', 0.08, 660); if (w) burst(w.x, w.y, 0x7dffb0, 30, 6);
     }
     else if (ev.e === 'key') { burst(ev.x, ev.y, 0x7fd7ff, 14, 3); beep(1040, 0.15, 'triangle', 0.06, 300); }
@@ -583,24 +681,29 @@ function onState(s) {
     }
     else if (ev.e === 'pause' && ev.id !== myId) toast(`${s.players.find((p) => p.id === ev.id)?.name ?? 'Someone'} paused the game`);
     else if (ev.e === 'nopause' && ev.id === myId) toast('No pauses left this level (3 per player in multiplayer)');
-    else if (ev.e === 'go') { beep(880, 0.2, 'square', 0.06); flash('GO!', 700); }
+    else if (ev.e === 'go') { beep(880, 0.2, 'square', 0.06); flash('GO!', [], 700); }
     else if (ev.e === 'gameover') beep(200, 0.8, 'sawtooth', 0.08, -150);
     void e;
   }
   showHold(s);
-  if (s.status === 'gameover') flash('GAME OVER<small>the team retries this level with fresh lives</small>', 0);
+  if (s.status === 'gameover') flash('GAME OVER', ['the team retries this level with fresh lives'], 0);
   else if (s.status === 'playing' && banner.classList.contains('show') && banner.textContent.startsWith('GAME OVER')) banner.classList.remove('show');
 
   const sig = JSON.stringify([s.players.map((p) => [p.id, p.score, p.alive, p.out]), s.lives, s.gold.length, s.keys]);
   if (sig !== lastHud) {
     lastHud = sig;
-    $('players').innerHTML = s.players.map((p) =>
-      `<li class="${p.id === myId ? 'me' : ''} ${p.alive ? '' : 'dead'}" style="border-left-color:${p.color}">` +
-      `<span>${esc(p.name)}${p.id === myId ? ' (you)' : ''}${p.out ? ' (out)' : ''}</span><span class="score">${p.score}</span></li>`).join('');
+    $('players').replaceChildren(...s.players.map((p) => {
+      const li = document.createElement('li');
+      li.className = `${p.id === myId ? 'me' : ''} ${p.alive ? '' : 'dead'}`.trim();
+      if (/^#[0-9a-f]{3,8}$/i.test(p.color)) li.style.borderLeftColor = p.color;
+      const nm = document.createElement('span'); nm.textContent = `${p.name}${p.id === myId ? ' (you)' : ''}${p.out ? ' (out)' : ''}`;
+      const sc = document.createElement('span'); sc.className = 'score'; sc.textContent = String(p.score);
+      li.append(nm, sc);
+      return li;
+    }));
     $('stats').textContent = `Lives ${s.lives}   Gold left ${s.gold.length}` + (s.keys ? `   Keys ${s.keys}` : '');
   }
 }
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------------------------------------------------------------- input
 const down = new Set();
@@ -653,7 +756,7 @@ const unlockAudio = () => {
 addEventListener('pointerdown', unlockAudio, { capture: true });
 addEventListener('keydown', unlockAudio, { capture: true });
 addEventListener('keydown', (e) => {
-  if (lobby.hidden === false || e.target instanceof HTMLInputElement) return;
+  if (lobby.hidden === false || !pairEl.hidden || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { pause(); e.preventDefault(); return; }
   // While a level waits to start, any other key (except camera/mute) starts it.
   if (lastState?.hold === 'ready' && !e.repeat && !['KeyC', 'KeyM'].includes(e.code) && !KEYS[e.code]) { pause(); e.preventDefault(); return; }
@@ -691,7 +794,7 @@ function frame() {
   for (const d of doorMeshes.values()) {
     if (d.userData.open && d.position.z > -2) { d.position.z -= dt * 2; d.scale.y = Math.max(0.01, d.scale.y - dt * 1.2); if (d.scale.y <= 0.02) d.visible = false; }
   }
-  if (alarm) { glow.color.setHSL(0, 1, 0.5); glow.intensity = 40 + Math.sin(time * 8) * 30; }
+  if (alarm) { glow.color.setHSL(0, 1, 0.5); glow.intensity = reduceMotion ? 40 : 40 + Math.sin(time * 8) * 30; }
   else { glow.color.set(0xffb040); glow.intensity = 40; }
   for (const m of goldMeshes.values()) { m.rotation.y = time * 2.2; m.position.y += Math.sin(time * 3 + m.position.x) * 0.0015; }
   for (let i = particles.length - 1; i >= 0; i--) {
