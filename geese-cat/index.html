@@ -975,7 +975,7 @@
   const resumed = progress.unlocked;
   const savedStart = progress.levels[resumed];
   start(resumed, savedStart ? savedStart.seed : newSeed());
-  if (resumed > 1) $('msg').textContent = `Welcome back! Picking up at level ${resumed}. Find the cat!`;
+  if (resumed > 1) $('msg').textContent = `Welcome back! Picking up at level ${resumed}. ` + $('msg').textContent;
 })();
 </script>
 </body>
