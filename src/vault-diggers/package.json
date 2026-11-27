@@ -1,0 +1,22 @@
+{
+  "name": "vault-diggers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Co-op 3D dig-and-dash heist game for 1-4 players in the browser",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.js",
+    "balance": "node test/balance.js",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5",
+    "three": "^0.187.0",
+    "ws": "^8.23.0"
+  }
+}

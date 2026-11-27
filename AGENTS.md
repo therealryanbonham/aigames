@@ -1,0 +1,32 @@
+# AGENTS.md
+
+Browser games made with AI, for kids. Published as a static site on GitHub Pages.
+
+## Layout and publishing
+- `docs/` is the published site. GitHub Pages serves it from branch `main`, folder `/docs`. There is no build step on GitHub.
+- `docs/index.html` is the landing page. Its `GAMES` list needs an entry (image, alt text, color, tags) for each game. Screenshots go in `docs/assets/`.
+- Simple games are plain HTML/JS/CSS, edited directly in `docs/<game>/`.
+- Complex games keep raw source in `src/<game>/` and build into `docs/<game>/`. Never hand-edit build output.
+  - `src/vault-diggers/`: `npm ci`, `npm test`, `npm run build` (writes `docs/vault-diggers/`), `npm run preview`.
+- Commit the built output in `docs/` along with the source change.
+- Links must be relative. The site is served from the `/aigames/` subpath.
+- `LICENSE` and `THIRD_PARTY_NOTICES.md` stay at the root. Update the notices when you add a library.
+
+## Audience: kids
+- Write all text at a 4th grade reading level. Use short sentences and plain words.
+- Use color themes with strong contrast (WCAG AA or better). Never use color as the only signal.
+- Use large, readable fonts (body text 18px or more), big tap targets, visible focus states, and keyboard and touch support.
+- Respect `prefers-reduced-motion`. Avoid flashing.
+
+## Safety and privacy (top priority)
+- No chat, free-text messaging, usernames shown to others, voice, or any user-generated content shared between players.
+- Multiplayer may use only fixed, safe interactions, such as preset emotes or room codes.
+- No accounts, no personal data collection, no analytics, no ads, no tracking, and no cookies beyond what a game needs locally. Keep saves in `localStorage` only.
+- Load nothing from third parties at runtime: no CDNs, remote fonts, scripts, images, or iframes. Vendor libraries into the repo and record them in `THIRD_PARTY_NOTICES.md`.
+- Multiplayer must be secure. Validate and rate-limit all incoming messages, cap sizes and counts, never trust the client, and never render peer data as HTML (use `textContent`). Avoid exposing IP addresses or other identifying details where possible.
+- Never use `eval`, `innerHTML` with untrusted data, or `postMessage` without checking the origin.
+- Content must be age-appropriate. Avoid violence beyond cartoon slapstick, and avoid anything scary or mature.
+
+## Before finishing
+- Run the game's tests and build, and confirm the built output works under a static server.
+- Check for any external URL in the code or output (`grep -rn "https\?://" docs/<game>`). The only allowed links are ones the user clicks on purpose.

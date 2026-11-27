@@ -1,18 +1,18 @@
 # AI Games
 
-A small collection of browser games. Open `index.html` to pick one.
+A small collection of browser games. The published site lives in `docs/` (served by GitHub Pages from `/docs`). Open `docs/index.html` to pick one. Raw source for the more complex games lives in `src/`.
 
 > **Made with AI, for my kids.** These games were generated with AI tools for my kids to play with. They are inspired by games that I or my kids have enjoyed in the past. They are hobby projects and may have bugs, and they are not affiliated with or endorsed by the creators of any game that inspired them.
 
 ## Adding a game
-1. Create a folder with an `index.html` (for example `my-game/`).
-2. Add a screenshot to `assets/` (about 800px wide, JPEG).
-3. Add an entry to the `GAMES` list in the root `index.html`, with its `image`, `alt` text, `color` and `tags`.
+1. Create a folder in `docs/` with an `index.html` (for example `docs/my-game/`). If the game needs a build step, keep its source in `src/my-game/` and have the build write into `docs/my-game/`.
+2. Add a screenshot to `docs/assets/` (about 800px wide, JPEG).
+3. Add an entry to the `GAMES` list in `docs/index.html`, with its `image`, `alt` text, `color` and `tags`.
 
 ## Games
-- **Geese Cat** (`geese-cat/`): find the hidden cat among the geese.
-- **Vault Diggers** (`vault-diggers/`): co-op 3D dig-and-dash heist for 1 to 4 players. This folder is build output only; the source lives in a separate project (`npm run build`, then copy `dist/`).
-- **Turtle Drawing** (`turtle-ide/`): Logo turtle-graphics editor with an IDE-style UI, tutorial lessons and a searchable reference. Vendors JSLogo (Apache-2.0, Joshua Bell) in `vendor/`.
+- **Geese Cat** (`docs/geese-cat/`): find the hidden cat among the geese.
+- **Vault Diggers** (`docs/vault-diggers/`): co-op 3D dig-and-dash heist for 1 to 4 players. `docs/vault-diggers/` is build output only. Source is in `src/vault-diggers/`; run `npm install && npm run build` there to regenerate it.
+- **Turtle Drawing** (`docs/turtle-ide/`): Logo turtle-graphics editor with an IDE-style UI, tutorial lessons and a searchable reference. Vendors JSLogo (Apache-2.0, Joshua Bell) in `docs/turtle-ide/vendor/`.
 
 ## License and credits
 - Code written for this repo is MIT licensed. See [`LICENSE`](LICENSE).
