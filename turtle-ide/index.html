@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turtle Drawing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <div class="brand"><span class="logo">🐢</span> Turtle Drawing</div>
+    <div class="title-center">turtle-drawing — <span id="titleFile">untitled.logo</span></div>
+    <div class="actions">
+      <button id="runBtn" class="btn primary" title="Run your program (Ctrl+Enter)">▶ Run</button>
+      <button id="stopBtn" class="btn" title="Stop the program">■ Stop</button>
+      <button id="clearBtn" class="btn" title="Clear the canvas and the terminal">⌫ Clear</button>
+    </div>
+  </header>
+
+  <nav class="activitybar" aria-label="Activity bar">
+    <button class="act active" data-panel="explorer" title="Explorer">🗂</button>
+    <button class="act" data-panel="reference" title="Quick Reference">📖</button>
+  </nav>
+
+  <aside class="sidebar">
+    <section id="panel-explorer" class="side-panel active">
+      <h2>EXPLORER</h2>
+      <details open><summary>Lessons</summary><ul id="examples" class="tree"></ul></details>
+      <details open><summary>My Commands</summary><ul id="procs" class="tree"></ul></details>
+    </section>
+    <section id="panel-reference" class="side-panel">
+      <h2>QUICK REFERENCE</h2>
+      <div class="ref-search">
+        <input id="refSearch" type="search" placeholder="Search for a command…" autocomplete="off" spellcheck="false" aria-label="Search the quick reference">
+        <div id="refCount" class="muted small"></div>
+      </div>
+      <div id="refList" class="ref"></div>
+      <p class="muted ref-foot">Click an entry to try its example. The ADVANCED parts are for when you are ready for more.<br>Powered by <a href="https://www.calormen.com/jslogo/" target="_blank" rel="noopener">JSLogo</a> (Apache-2.0) by Joshua Bell.</p>
+    </section>
+  </aside>
+
+  <main class="workbench">
+    <section class="editor-group">
+      <div class="tabs"><div class="tab active"><span class="dot">◆</span> <span id="tabName">untitled.logo</span></div></div>
+      <div class="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <div class="splitter-v" id="splitV" title="Drag to resize"></div>
+
+    <section class="preview-group">
+      <div class="tabs">
+        <div class="tab active">Canvas</div>
+        <div class="tab-spacer"></div>
+        <button id="shotBtn" class="icon-btn" title="Save your drawing as a picture">⭳ PNG</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="sandbox" width="800" height="800"></canvas>
+          <canvas id="turtle" width="800" height="800"></canvas>
+          <div id="overlay"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="splitter-h" id="splitH" title="Drag to resize"></div>
+
+    <section class="panel">
+      <div class="tabs">
+        <div class="tab active">Terminal</div>
+        <div class="tab-spacer"></div>
+        <button id="termClear" class="icon-btn" title="Clear the terminal">⌫</button>
+      </div>
+      <div id="terminal" class="terminal" aria-live="polite"></div>
+      <form id="replForm" class="repl">
+        <span class="prompt">❯</span>
+        <input id="repl" type="text" placeholder="Type a command and press Enter. Try: repeat 36 [fd 10 rt 10]" autocomplete="off" spellcheck="false">
+      </form>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusState" class="status-item state">● Ready</span>
+    <span id="statusPos" class="status-item">Ln 1, Col 1</span>
+    <span class="status-item" id="statusTurtle">Turtle: (0, 0) 0°</span>
+    <span class="spacer"></span>
+    <span class="status-item">Logo</span>
+    <span class="status-item">UTF-8</span>
+  </footer>
+</div>
+
+<script src="vendor/floodfill.js"></script>
+<script src="vendor/logo.js"></script>
+<script src="vendor/turtle.js"></script>
+<script src="examples.js"></script>
+<script src="reference.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -28,8 +28,9 @@
 <script>
   // To add a game: put it in its own folder with an index.html, then add an entry here.
   const GAMES = [
-    { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', description: 'Find the one cat hiding in a flock of geese. Gets harder every level.' },
-    { title: 'Vault Diggers', icon: '⛏️', path: 'vault-diggers/', description: 'Co-op 3D heist for 1-4 players. Dig traps, dodge guards, grab the gold and escape.' },
+    { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', description: 'One sneaky cat is hiding in a flock of geese. Can you spot it? Every level gets trickier!' },
+    { title: 'Vault Diggers', icon: '⛏️', path: 'vault-diggers/', description: 'Team up with up to 3 friends to dig tunnels, sneak past the guards, grab the gold and escape! 25 levels to beat.' },
+    { title: 'Turtle Drawing', icon: '🐢', path: 'turtle-ide/', description: 'Tell a turtle where to walk and watch it draw! Learn to code by making squares, stars, flowers and trees.' },
   ];
   document.getElementById('games').innerHTML = GAMES.map(g =>
     `<a class="card" href="${g.path}"><div class="icon">${g.icon}</div><h2>${g.title}</h2><p>${g.description}</p></a>`).join('');

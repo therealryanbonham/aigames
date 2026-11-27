@@ -9,3 +9,4 @@ A small collection of browser games. Open `index.html` to pick one.
 ## Games
 - **Geese Cat** (`geese-cat/`): find the hidden cat among the geese.
 - **Vault Diggers** (`vault-diggers/`): co-op 3D dig-and-dash heist for 1 to 4 players. This folder is build output only; the source lives in a separate project (`npm run build`, then copy `dist/`).
+- **Turtle Drawing** (`turtle-ide/`): Logo turtle-graphics editor with an IDE-style UI, tutorial lessons and a searchable reference. Vendors JSLogo (Apache-2.0, Joshua Bell) in `vendor/`.

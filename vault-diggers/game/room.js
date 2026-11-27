@@ -16,10 +16,21 @@ const GUARD_SPAWN_TIME = 1.2; // seconds a (re)spawning guard is harmless and fa
 const GUARD_TRAP_TIME = 3.5;
 const ALARM_SPEED = 1.15;
 const FAST_GUARD = 1.3;
+const MAX_GUARD_SPEED = 4.6; // always slower than a runner (5 tiles/s)
 const MAX_LIVES = 20;
+const COUNTDOWN = 3;          // seconds of "3, 2, 1" before play starts or resumes
+const PAUSE_COOLDOWN = 1;     // per-player: ignore pause toggles faster than this
+export const MP_PAUSES = 3;   // multiplayer: pauses each runner may start per level (resuming is unlimited)
 
 /** Shared life pool: 2 + 4 per runner (6 solo, 10 duo, 14 trio, 18 quad). */
 export const livesFor = (players) => Math.min(MAX_LIVES, 2 + 4 * Math.max(1, players));
+/** Guard speed by campaign position: +0.08 per level to level 10, then +0.02 per level. */
+export const guardSpeedFor = (index) => 2.4 + Math.min(index, 9) * 0.08 + Math.max(0, index - 9) * 0.02;
+
+/** Bigger maps take longer, so each level guarantees a larger minimum life pool: +1 per 400 cells over 600. */
+export const sizeBonus = (def) => Math.max(0, Math.floor((def.w * def.h - 600) / 400));
+export const minLivesFor = (def, players) => Math.min(MAX_LIVES, livesFor(players) + sizeBonus(def));
+
 /** Guards in play: every base guard plus one extra ('E') guard per runner beyond the second. */
 export const activeGuardCount = (world, players) =>
   world.guardSpawns.filter((s) => !s.extra).length +
@@ -28,9 +39,16 @@ export const activeGuardCount = (world, players) =>
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
 export class Room {
-  constructor(code, { startLevel = 0, levels = LEVELS } = {}) {
+  /**
+   * waitForStart: new levels begin held ('ready') until a runner presses a key. Tests turn it off.
+   */
+  constructor(code, { startLevel = 0, levels = LEVELS, waitForStart = true } = {}) {
     this.code = code;
     this.levels = levels;
+    this.waitForStart = waitForStart;
+    this.hold = null;     // null (running) | 'ready' | 'paused' | 'countdown'
+    this.holdBy = '';
+    this.holdT = 0;
     this.players = new Map();
     this.nextId = 1;
     this.lives = livesFor(1);
@@ -90,15 +108,20 @@ export class Room {
     this.levelIndex = ((i % n) + n) % n;
     this.def = this.levels[this.levelIndex];
     this.world = new World(this.def);
+    // Lives carried over are kept; the team never starts a level below this level's minimum.
+    this.lives = Math.max(this.lives ?? 0, minLivesFor(this.def, Math.max(1, this.players.size)));
     this.status = 'playing';
+    this.hold = this.waitForStart ? 'ready' : null;
+    this.holdBy = '';
+    this.holdT = 0;
     this.keys = 0;
     this.levelTime = 0;
     this.peakPlayers = this.players.size;
-    this.baseSpeed = 2.4 + Math.min(this.levelIndex, 9) * 0.08;
+    this.baseSpeed = guardSpeedFor(this.def.index ?? this.levelIndex);
     this.guards = [];
     this.syncGuardCount();
     this.players.forEach((p) => {
-      p.fall = false; p.out = false; p.gold = 0; p.deaths = 0;
+      p.fall = false; p.out = false; p.gold = 0; p.deaths = 0; p.pausesUsed = 0;
       this.spawn(p);
     });
     if (this.players.size) this.broadcast(this.levelMessage());
@@ -155,10 +178,39 @@ export class Room {
   setInput(p, dx, dy) {
     p.input.dx = Math.max(-1, Math.min(1, Math.trunc(Number(dx) || 0)));
     p.input.dy = Math.max(-1, Math.min(1, Math.trunc(Number(dy) || 0)));
+    if (this.hold === 'ready' && (p.input.dx || p.input.dy)) this.beginCountdown(p);
+  }
+
+  /** Any runner can pause or resume for everyone. During 'ready' it starts the level. */
+  togglePause(p) {
+    if (this.status !== 'playing') return;
+    const now = this.clock || 0;
+    if (p.pauseAt !== undefined && now - p.pauseAt < PAUSE_COOLDOWN) return;
+    p.pauseAt = now;
+    const wantsPause = this.hold === null || this.hold === 'countdown';
+    if (wantsPause && this.players.size > 1) {
+      if ((p.pausesUsed || 0) >= MP_PAUSES) { this.events.push({ e: 'nopause', id: p.id }); return; }
+      p.pausesUsed = (p.pausesUsed || 0) + 1;
+    }
+    if (this.hold === null) {
+      this.hold = 'paused'; this.holdBy = p.name;
+      this.events.push({ e: 'pause', id: p.id });
+    } else if (this.hold === 'ready' || this.hold === 'paused') {
+      this.beginCountdown(p);
+    } else if (this.hold === 'countdown') {
+      this.hold = 'paused'; this.holdBy = p.name; // re-pause during the countdown
+      this.events.push({ e: 'pause', id: p.id });
+    }
+  }
+
+  beginCountdown(p) {
+    this.hold = 'countdown'; this.holdBy = p.name; this.holdT = COUNTDOWN;
+    this.events.push({ e: 'resume', id: p.id });
   }
 
   digRequest(p, dir) {
-    if (!p.alive || this.status !== 'playing' || p.digCd > 0) return;
+    if (this.hold === 'ready') { this.beginCountdown(p); return; }
+    if (!p.alive || this.status !== 'playing' || this.hold || p.digCd > 0) return;
     const d = dir < 0 ? -1 : 1;
     const hole = this.world.dig(p, d);
     if (hole) {
@@ -171,14 +223,20 @@ export class Room {
   // ---- simulation -------------------------------------------------------
   tick(dt) {
     this.events = [];
-    if (this.status === 'playing') this.simulate(dt);
+    this.clock = (this.clock || 0) + dt;
+    if (this.status === 'playing' && this.hold === 'countdown') {
+      this.holdT -= dt;
+      if (this.holdT <= 0) { this.hold = null; this.holdBy = ''; this.events.push({ e: 'go' }); }
+    }
+    if (this.status === 'playing' && !this.hold) this.simulate(dt);
+    else if (this.status === 'playing') { /* held: the world is frozen */ }
     else {
       this.statusT -= dt;
       if (this.statusT <= 0) {
         if (this.status === 'complete') this.loadLevel(this.levelIndex + 1);
         else {
           // Game over: the team retries the same level with a fresh life pool.
-          this.lives = livesFor(this.players.size);
+          this.lives = 0; // loadLevel refills to this level's minimum
           this.players.forEach((p) => { p.score = Math.floor(p.score / 2); });
           this.loadLevel(this.levelIndex);
         }
@@ -359,7 +417,7 @@ export class Room {
     }
 
     const { dx, dy } = w.steer(g, g.next);
-    const sp = g.speed * (w.exitOn ? ALARM_SPEED : 1);
+    const sp = Math.min(MAX_GUARD_SPEED, g.speed * (w.exitOn ? ALARM_SPEED : 1));
     w.step(g, { dx, dy }, dt, { h: sp, v: sp * 0.85 });
     this.tryPad(g, 'g');
 
@@ -374,7 +432,8 @@ export class Room {
     const w = this.world;
     return {
       type: 'state',
-      lvl: this.levelIndex, status: this.status, lives: this.lives, exit: w.exitOn, t: Math.round(this.levelTime),
+      lvl: this.levelIndex, status: this.status,
+      hold: this.hold, holdBy: this.holdBy, holdT: Math.ceil(this.holdT), lives: this.lives, exit: w.exitOn, t: Math.round(this.levelTime),
       gold: [...w.gold.values()].map((g) => [g.x, g.y]),
       keyItems: [...w.keys.values()].map((k) => [k.x, k.y]),
       keys: this.keys,

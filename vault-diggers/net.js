@@ -113,7 +113,7 @@ export async function hostTransport(name, code, handlers) {
         joined = true;
         const nm = String(m.name ?? '').replace(/[^\w \-.]/g, '').trim().slice(0, 12) || 'Digger';
         worker.postMessage({ op: 'join', cid, name: nm });
-      } else if (joined && (m.type === 'input' || m.type === 'dig')) {
+      } else if (joined && (m.type === 'input' || m.type === 'dig' || m.type === 'pause')) {
         worker.postMessage({ op: 'msg', cid, data: { type: m.type, dx: m.dx, dy: m.dy, dir: m.dir } });
       }
     });

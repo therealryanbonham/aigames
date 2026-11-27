@@ -8,6 +8,7 @@
 //
 // Floors sit every 3 rows: ground is row h-1, then h-4, h-7, ... Runners stand on the row above a floor.
 // Design rules are enforced by test/levels.test.js and test/balance.test.js.
+import { generate } from './levelgen.js';
 
 function build(name, w, h, tip, fn) {
   const g = Array.from({ length: h }, () => Array(w).fill(' '));
@@ -40,8 +41,43 @@ function build(name, w, h, tip, fn) {
     exit: (x) => { for (let y = 0; y < top; y++) g[y][x] = 'S'; },
   };
   fn(api);
-  return { name, tip, w, h, tiles: g.map((r) => r.join('')) };
+  return { name, tip, w, h, tiles: g.map((r) => r.join('')), requires: api.requires || {} };
 }
+
+// Levels 11-25: larger generated maps. `seed` values were picked by scripts/find-seeds.mjs.
+// Difficulty climbs through size, guard count, fast guards, vaults, strongrooms and split maps.
+export const GENERATED = [
+  { name: 'Long Haul', w: 52, h: 28, seed: 1, guards: 3, extras: 2, vaults: 1, gaps: 6, gold: 26,
+    tip: 'Bigger vaults ahead. Use C to toggle the overview camera and plan a route.' },
+  { name: 'Strongroom', w: 52, h: 28, seed: 2, guards: 3, extras: 2, rooms: 1, gaps: 6, gold: 26,
+    tip: 'A steel strongroom: nobody can dig in. Find the key.' },
+  { name: 'Crossing', w: 52, h: 30, seed: 1, guards: 3, extras: 2, split: true, pads: 2, gaps: 4, gold: 26,
+    tip: 'Two halves joined only by teleporters. Guards follow you through when the pads recharge.' },
+  { name: 'Twin Vaults', w: 56, h: 30, seed: 1, guards: 3, fast: 1, extras: 2, vaults: 2, gaps: 6, gold: 28,
+    tip: 'Two sealed vaults. Trap the fast guard before you dig in.' },
+  { name: 'Key Ring', w: 56, h: 30, seed: 1, guards: 3, fast: 1, extras: 2, rooms: 2, gaps: 8, gold: 28,
+    tip: 'Two strongrooms, two keys. Split up and share the keys.' },
+  { name: 'Rift', w: 56, h: 32, seed: 1, guards: 3, fast: 1, extras: 2, split: true, vaults: 1, pads: 2, gaps: 6, gold: 30,
+    tip: 'A rift splits the mine, and one side hides a vault.' },
+  { name: 'Hanging Gardens', w: 56, h: 32, seed: 2, guards: 3, fast: 1, extras: 2, gaps: 14, ropes: 0.85, gold: 30,
+    tip: 'Ropes everywhere. Drop through gaps to shake off pursuers.' },
+  { name: 'Deep Store', w: 60, h: 32, seed: 1, guards: 3, fast: 1, extras: 2, vaults: 2, rooms: 1, gaps: 8, gold: 30,
+    tip: 'Vaults and a strongroom. Plan who digs and who fetches the key.' },
+  { name: 'Labyrinth', w: 60, h: 34, seed: 3, guards: 3, fast: 1, extras: 2, ladders: 0.75, pads: 2, gaps: 8, gold: 32,
+    tip: 'Fewer ladders mean longer routes. The pads are your shortcuts.' },
+  { name: 'Fortress', w: 60, h: 34, seed: 2, guards: 3, fast: 1, extras: 2, vaults: 1, rooms: 2, gaps: 8, gold: 32,
+    tip: 'Two strongrooms and a vault guard the gold.' },
+  { name: 'Shattered', w: 60, h: 36, seed: 8, guards: 3, fast: 1, extras: 2, split: true, vaults: 2, pads: 3, gaps: 10, gold: 34,
+    tip: 'A split map with vaults on both sides. Watch the pad lights.' },
+  { name: 'The Pit', w: 64, h: 36, seed: 1, guards: 3, fast: 1, extras: 2, vaults: 3, gaps: 10, gold: 34,
+    tip: 'Three vaults and two fast guards. Keep moving.' },
+  { name: 'Clockwork', w: 64, h: 38, seed: 2, guards: 3, fast: 2, extras: 2, vaults: 2, rooms: 1, pads: 3, gaps: 10, gold: 36,
+    tip: 'Pads, vaults and a strongroom. Time the pad recharges.' },
+  { name: 'Gauntlet', w: 64, h: 40, seed: 2, guards: 4, fast: 1, extras: 2, vaults: 2, rooms: 2, gaps: 12, gold: 38,
+    tip: 'The longest climb yet. Lives are precious.' },
+  { name: 'Crown Jewels', w: 64, h: 40, seed: 15, guards: 4, fast: 1, extras: 2, split: true, vaults: 3, rooms: 1, pads: 3, gaps: 12, gold: 40,
+    tip: 'The final heist. Every trick at once. Work as a team.' },
+];
 
 export const LEVELS = [
   // ---------------------------------------------------------------- 32 x 18
@@ -73,6 +109,7 @@ export const LEVELS = [
     l.spawns();
   }),
   build('Dig Site', 32, 18, 'Sealed gold! Dig (Z / X) through the vault roof, then dig through its floor to get out.', (l) => {
+    l.requires = { dig: true };
     l.floorsAll();
     l.lad(4, 17); l.lad(26, 17);
     l.lad(10, 14); l.lad(23, 14);
@@ -106,6 +143,7 @@ export const LEVELS = [
     l.spawns();
   }),
   build('Locked Up', 40, 22, 'Keys open blue doors. Keys are shared by the whole team, so split up.', (l) => {
+    l.requires = { key: true };
     l.floorsAll();
     l.lad(5, 21); l.lad(33, 21);
     l.lad(11, 18); l.lad(27, 18);
@@ -146,6 +184,7 @@ export const LEVELS = [
     l.spawns();
   }),
   build('Deep Mine', 40, 22, 'Two vaults to crack. Orange guards are fast.', (l) => {
+    l.requires = { dig: true };
     l.floorsAll();
     l.lad(3, 21); l.lad(22, 21); l.lad(36, 21);
     l.lad(14, 18); l.lad(31, 18);
@@ -186,6 +225,7 @@ export const LEVELS = [
     l.spawns();
   }),
   build('Grand Vault', 48, 26, 'When the exit opens the alarm sounds and every guard speeds up.', (l) => {
+    l.requires = { dig: true };
     l.floorsAll();
     l.lad(4, 25); l.lad(19, 25); l.lad(33, 25); l.lad(44, 25);
     l.lad(10, 22); l.lad(24, 22); l.lad(39, 22);
@@ -207,6 +247,7 @@ export const LEVELS = [
     l.spawns();
   }),
   build('Master Heist', 48, 26, 'Everything at once: vaults, doors, pads and fast guards. Work as a team.', (l) => {
+    l.requires = { dig: true, key: true };
     l.floorsAll();
     l.col(23, 0, 25, '='); l.col(24, 0, 25, '=');
     // west half
@@ -241,4 +282,12 @@ export const LEVELS = [
     l.many('E', [[20, 3], [11, 6], [33, 3]]);
     l.spawns();
   }),
+  ...GENERATED.map((spec) => {
+    const def = generate(spec);
+    if (!def) throw new Error(`Level "${spec.name}" cannot be generated from seed ${spec.seed}`);
+    return def;
+  }),
 ];
+
+// Campaign position drives guard speed, so a level plays the same when tested on its own.
+LEVELS.forEach((def, i) => { def.index = i; });

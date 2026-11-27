@@ -218,7 +218,7 @@ function buildLevel(msg) {
   glow.position.set(cx, cy, 6);
 
   $('levelName').textContent = `Level ${(msg.index % (msg.total || 99)) + 1}/${msg.total || '?'}: ${msg.name}`;
-  if (msg.tip) flash(`${esc(msg.name).toUpperCase()}<small>${esc(msg.tip)}</small>`, 4500);
+
   fitCamera(true);
 }
 
@@ -229,8 +229,11 @@ function fitCamera(reset) {
   const dW = (level.w / 2 + 1.5) / (Math.tan(vf / 2) * camera.aspect);
   const dist = Math.max(dH, dW);
   controls.target.set(cx, cy, 0);
-  if (reset) {
-    followCam = level.w > 34; // big levels: follow your digger, C toggles the overview
+  // Fog starts beyond the whole level, so the overview of a big map is never hidden.
+  scene.fog.near = dist * 1.1; scene.fog.far = dist * 2.4;
+  camera.far = Math.max(200, dist * 4); camera.updateProjectionMatrix();
+  if (reset || reset === 'overview') {
+    if (reset === true) followCam = level.w > 34; // big levels: follow your digger, C toggles the overview
     camera.position.set(cx + dist * 0.12, cy + dist * 0.28, dist * 0.95);
   } else {
     const dir = camera.position.clone().sub(controls.target).normalize();
@@ -501,7 +504,23 @@ function flash(html, ms = 2200) {
   if (ms) bannerTimer = setTimeout(() => banner.classList.remove('show'), ms);
 }
 
-let lastHud = '';
+let lastHud = '', lastHold = '';
+function showHold(s) {
+  const solo = net?.mode === 'solo';
+  const key = `${s.hold}|${s.holdBy}|${s.holdT}`;
+  if (key === lastHold) return;
+  lastHold = key;
+  if (s.hold === 'ready') {
+    flash(`${esc(level?.name ?? '').toUpperCase()}<small>${esc(level?.tip ?? '')}</small><small>Press any key to start${solo ? '' : ' (anyone can start)'}</small>`, 0);
+  } else if (s.hold === 'paused') {
+    flash(`PAUSED<small>${solo ? '' : `paused by ${esc(s.holdBy)}. `}Press P or Esc to resume</small>`, 0);
+  } else if (s.hold === 'countdown') {
+    flash(`${s.holdT}<small>${solo ? 'get ready' : `${esc(s.holdBy)} started the clock`}</small>`, 0);
+    beep(440 + (3 - s.holdT) * 110, 0.12, 'square', 0.05);
+  } else if (key.startsWith('null') && lastState && banner.classList.contains('show') && !/CLEAR|GAME OVER|CAUGHT|CRUSHED|GO!/.test(banner.textContent)) {
+    banner.classList.remove('show');
+  }
+}
 function onState(s) {
   if (!level) return;
   lastState = s;
@@ -553,9 +572,13 @@ function onState(s) {
       const r = runners.get('g' + ev.id);
       if (r) { r.x = r.tx = ev.x; r.y = r.ty = ev.y; }
     }
+    else if (ev.e === 'pause' && ev.id !== myId) toast(`${s.players.find((p) => p.id === ev.id)?.name ?? 'Someone'} paused the game`);
+    else if (ev.e === 'nopause' && ev.id === myId) toast('No pauses left this level (3 per player in multiplayer)');
+    else if (ev.e === 'go') { beep(880, 0.2, 'square', 0.06); flash('GO!', 700); }
     else if (ev.e === 'gameover') beep(200, 0.8, 'sawtooth', 0.08, -150);
     void e;
   }
+  showHold(s);
   if (s.status === 'gameover') flash('GAME OVER<small>the team retries this level with fresh lives</small>', 0);
   else if (s.status === 'playing' && banner.classList.contains('show') && banner.textContent.startsWith('GAME OVER')) banner.classList.remove('show');
 
@@ -586,16 +609,24 @@ function sendInput() {
 }
 const dig = (dir) => net?.send({ type: 'dig', dir });
 
+const pause = () => net?.send({ type: 'pause' });
 addEventListener('keydown', (e) => {
   if (lobby.hidden === false || e.target instanceof HTMLInputElement) return;
+  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { pause(); e.preventDefault(); return; }
+  // While a level waits to start, any other key (except camera/mute) starts it.
+  if (lastState?.hold === 'ready' && !e.repeat && !['KeyC', 'KeyM'].includes(e.code) && !KEYS[e.code]) { pause(); e.preventDefault(); return; }
   if (KEYS[e.code]) { down.add(KEYS[e.code]); sendInput(); e.preventDefault(); }
   else if (['KeyZ', 'KeyQ', 'Comma'].includes(e.code)) { dig(-1); e.preventDefault(); }
   else if (['KeyX', 'KeyE', 'Period'].includes(e.code)) { dig(1); e.preventDefault(); }
-  else if (e.code === 'KeyC' && !e.repeat) { followCam = !followCam; if (!followCam && level) fitCamera(false); toast(followCam ? 'Follow camera' : 'Overview camera', 1200); }
+  else if (e.code === 'KeyC' && !e.repeat) { followCam = !followCam; if (!followCam && level) fitCamera('overview'); toast(followCam ? 'Follow camera' : 'Overview camera', 1200); }
   else if (e.code === 'KeyM' && !e.repeat) { muted = !muted; }
 });
 addEventListener('keyup', (e) => { if (KEYS[e.code]) { down.delete(KEYS[e.code]); sendInput(); } });
 addEventListener('blur', () => { down.clear(); sendInput(); });
+// Solo: pause automatically when the tab is hidden. In multiplayer the others keep playing.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && net?.mode === 'solo' && lastState && !lastState.hold && lastState.status === 'playing') pause();
+});
 
 // ---------------------------------------------------------------- main loop
 let prevT = performance.now(), elapsed = 0;

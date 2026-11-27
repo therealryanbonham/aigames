@@ -25,5 +25,6 @@ self.onmessage = (ev) => {
     const d = m.data;
     if (d.type === 'input') room.setInput(p, d.dx, d.dy);
     else if (d.type === 'dig') room.digRequest(p, d.dir);
+    else if (d.type === 'pause') room.togglePause(p);
   }
 };

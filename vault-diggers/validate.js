@@ -8,7 +8,8 @@ export const LIMITS = { maxW: 64, maxH: 40, maxPlayers: 4, maxGuards: 32, maxEve
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const TILE_RE = /^[ #=H\-S$%&PGFEkD1-4]*$/;
 const ANIMS = new Set(['idle', 'walk', 'climb', 'rope', 'ropeidle', 'fall']);
-const EVENTS = new Set(['gold', 'dig', 'die', 'exit', 'complete', 'key', 'door', 'tp', 'gspawn', 'gameover']);
+const EVENTS = new Set(['gold', 'dig', 'die', 'exit', 'complete', 'key', 'door', 'tp', 'gspawn', 'gameover', 'pause', 'resume', 'go', 'nopause']);
+const HOLDS = new Set(['ready', 'paused', 'countdown']);
 const STATUS = new Set(['playing', 'complete', 'gameover']);
 
 const num = (v, min = -1e6, max = 1e6, dflt = 0) => {
@@ -65,6 +66,7 @@ export function validateMessage(m) {
       });
       return {
         type: 'state', lvl: int(m.lvl, 0, 999), status: STATUS.has(m.status) ? m.status : 'playing',
+        hold: HOLDS.has(m.hold) ? m.hold : null, holdBy: name(m.holdBy), holdT: int(m.holdT, 0, 9),
         lives: int(m.lives, 0, 99), exit: !!m.exit, t: int(m.t, 0, 1e6), keys: int(m.keys, 0, 99),
         gold: cells(m.gold, LIMITS.maxW * LIMITS.maxH), keyItems: cells(m.keyItems, 64), doors: cells(m.doors, 64),
         padsOff: arr(m.padsOff, 8).map((v) => str(v, 1)).filter((v) => /^[1-4]$/.test(v)),
