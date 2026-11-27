@@ -2,7 +2,7 @@
   "id": "FEAT-003",
   "type": "feat",
   "description": "Rules, meta, progress: stars/par, time limits, hint cost/cap, hard mode, daily challenge, backward-compatible progress format, picker updates. Depends on FEAT-001 and FEAT-002.",
-  "status": "pending",
+  "status": "completed",
   "steps": [
     "Implement stars/par/limit and timed failure with Try again",
     "Hint cost 1+floor(n/5) (n<=4 stays 1), cap per plan.md",
@@ -22,5 +22,5 @@
     "playwright-cli with seeded localStorage scenarios from plan.md item 3"
   ],
   "blocked_reason": null,
-  "findings": ""
+  "findings": "Ran: node --check on extracted script OK; playwright-cli run-code scenario on file:// page, 0 console/page errors. Old save {unlocked:5,levels:{1:..}} loads (level 5, v/daily/settings filled, old fields kept, picker: Daily, 1 with 3 stars, 2-5 New, locked 6); win keeps seed/other fields; legacy geesieCat.level=4 loads at level 4; timed L8 expiry (t0 shifted) -> failed, 'Try again', clicks ignored, retry reuses seed and no record saved; hard mode toggle persists settings.hard, Hint disabled, 4th miss fails, retry resets, persists after reload; hints L10 cost 3 / cap 2 (2nd hint disables button), L3 cost 1; daily: two builds identical, date 2026-11-27 -> n12, win saved only under progress.daily (levels and unlocked unchanged), New picture then returns to highest unlocked level. For later steps: helpers par(n)=8+2.5n, timeLimit(n), stars(n,best,minMisses), hintCost, hintCap, dailyInfo(); start(n,seed,daily) where daily is the date string; state gained daily,hard,timed,limit,hints,failed; fail(text) sets 'Try again' on #next; header has #daily and #hard buttons; Time stat shows 'elapsed / limit' on timed levels; picker has Daily tile first, stars + clock mark (timed) + 'H' when rec.hard. Decisions: hard win updates both base record and rec.hard; toggling Hard restarts the same picture; leaving a daily via New picture goes to the highest unlocked level; progress now saved with v:2. GC_TEST also exposes progress,stars,dailyInfo,timeLimit,par. README untouched (still accurate). Not tested: touch gestures unchanged from FEAT-002."
 }

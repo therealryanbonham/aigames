@@ -49,6 +49,9 @@
   .tile.current { border-color:#e8743b; background:#fff1e8; }
   .tile.next { border-style:dashed; }
   .tile.locked { opacity:.45; cursor:not-allowed; }
+  .tile .stars { color:#d4a017; letter-spacing:1px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #hard.on { background:#c0392b; box-shadow:0 2px 0 #7f2219; }
 </style>
 </head>
 <body>
@@ -63,6 +66,8 @@
   </div>
   <div>
     <button class="alt" id="levels">Levels</button>
+    <button class="alt" id="daily">Daily</button>
+    <button class="alt" id="hard" aria-pressed="false">Hard: off</button>
     <button class="alt" id="hint">Hint</button>
     <button id="next">New picture</button>
   </div>
@@ -340,19 +345,46 @@
     return s;
   }
 
-  // Progress: { unlocked: highest playable level, levels: { n: { seed, best, minMisses } } }
+  // Progress: { v:2, unlocked, levels:{ n:{ seed, best, minMisses, hard?:{best,minMisses} } },
+  //             daily:{ 'YYYY-MM-DD':{ best, minMisses, hard? } }, settings:{ hard } }
+  // Old saves (no v, no daily/settings) load unchanged; unknown keys are kept.
   const OLD_KEY = 'geesieCat.level', KEY = 'geesieCat.progress';
   function loadProgress() {
     try {
       const p = JSON.parse(localStorage.getItem(KEY));
-      if (p && p.unlocked >= 1) return { unlocked: p.unlocked, levels: p.levels || {} };
+      if (p && typeof p === 'object' && p.unlocked >= 1) {
+        p.v = 2;
+        if (!p.levels || typeof p.levels !== 'object') p.levels = {};
+        if (!p.daily || typeof p.daily !== 'object') p.daily = {};
+        p.settings = Object.assign({ hard: false }, p.settings);
+        return p;
+      }
     } catch (e) {}
     let old = 1;   // migrate the old single-number save
     try { const n = parseInt(localStorage.getItem(OLD_KEY), 10); if (n >= 1) old = n; } catch (e) {}
-    return { unlocked: old, levels: {} };
+    return { v: 2, unlocked: old, levels: {}, daily: {}, settings: { hard: false } };
   }
   const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) {} };
   const progress = loadProgress();
+  // ---- Rules: par, time limit, stars, daily ----
+  const par = n => 8 + 2.5 * n;
+  const timeLimit = n => Math.max(40, 100 - 3 * (n - 8));
+  function stars(n, best, minMisses) {
+    const t = features(n).timed;
+    const a = t ? timeLimit(n) * 0.4 : par(n), b = t ? timeLimit(n) * 0.7 : par(n) * 2;
+    return minMisses === 0 && best <= a ? 3 : minMisses <= 2 && best <= b ? 2 : 1;
+  }
+  const starText = k => '★'.repeat(k) + '☆'.repeat(3 - k);
+  const hintCost = n => 1 + Math.floor(n / 5);
+  const hintCap = n => n < 7 ? Infinity : Math.max(1, 4 - Math.floor(n / 4));
+  const HARD_MISSES = 3;
+  function dailyInfo() {
+    const d = new Date(), pad = x => String(x).padStart(2, '0');
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    let h = 2166136261;   // FNV-1a over the date string
+    for (let i = 0; i < date.length; i++) { h ^= date.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return { date, seed: h, n: 6 + (h % 9) };
+  }
   const newSeed = () => Math.floor(Math.random() * 1e9);
 
   let state = null;
@@ -658,10 +690,10 @@
     const k = view.w / svg.getBoundingClientRect().width;
     view.x -= dxPx * k; view.y -= dyPx * k;
   }
-  const syncPaused = () => svg.classList.toggle('paused', document.hidden || !!(state && state.found));
+  const syncPaused = () => svg.classList.toggle('paused', document.hidden || !!(state && (state.found || state.failed)));
   document.addEventListener('visibilitychange', syncPaused);
 
-  function start(n, seed) {
+  function start(n, seed, daily) {
     const built = build(n, seed);
     ptrs.clear(); suppressClick = false;
     view.ww = built.w; view.wh = built.h;
@@ -672,7 +704,10 @@
     svg.classList.toggle('fog', built.fog);
     svg.innerHTML = built.svg;
     state = { n, seed, targets: built.targets, toys: built.toys, cats: built.cats, left: built.cats,
-              fog: built.fog, zoom: built.zoom, misses: 0, found: false, t0: performance.now() };
+              fog: built.fog, zoom: built.zoom, misses: 0, found: false, failed: false, t0: performance.now(),
+              daily: daily || null, hard: !!progress.settings.hard, timed: features(n).timed, limit: timeLimit(n), hints: 0 };
+    $('next').textContent = 'New picture';
+    updateHard(); updateHint();
     syncPaused();
     $('lvl').textContent = n;
     $('cnt').textContent = built.geese;
@@ -684,13 +719,57 @@
       : 'Find the one cat hiding among the geese. Click it!';
     if (built.fog) $('msg').textContent += ' It is foggy: move the pointer to light your way.';
     if (built.zoom) $('msg').textContent += ' Drag to pan, scroll or pinch to zoom.';
+    if (daily) $('msg').textContent = `Daily challenge ${daily}! ` + $('msg').textContent;
+    if (state.timed) $('msg').textContent += ` Time limit ${state.limit}s.`;
+    if (state.hard) $('msg').textContent += ` Hard mode: no hints, ${HARD_MISSES} misses allowed.`;
     clearInterval(timer);
-    timer = setInterval(() => {
-      if (!state.found) $('time').textContent = ((performance.now() - state.t0) / 1000).toFixed(1);
-    }, 100);
+    const tick = () => {
+      if (state.found || state.failed) return;
+      const el = (performance.now() - state.t0) / 1000;
+      $('time').textContent = state.timed ? `${el.toFixed(1)} / ${state.limit}` : el.toFixed(1);
+      if (state.timed && el >= state.limit) fail(`Time's up after ${state.limit}s!`);
+    };
+    tick();
+    timer = setInterval(tick, 100);
   }
+  function fail(text) {
+    state.failed = true;
+    syncPaused();
+    $('msg').textContent = `${text} Press "Try again" to replay this picture.`;
+    $('next').textContent = 'Try again';
+    updateHint();
+  }
+  function updateHard() {
+    const on = !!progress.settings.hard;
+    $('hard').textContent = on ? 'Hard: on' : 'Hard: off';
+    $('hard').classList.toggle('on', on);
+    $('hard').setAttribute('aria-pressed', on);
+  }
+  function updateHint() {
+    const n = state.n, left = hintCap(n) - state.hints;
+    $('hint').textContent = state.hard ? 'Hint (off)' : `Hint (-${hintCost(n)})`;
+    $('hint').disabled = state.hard || state.found || state.failed || left <= 0;
+    $('hint').title = state.hard ? 'No hints in hard mode' : left === Infinity ? '' : `${Math.max(left, 0)} hint${left === 1 ? '' : 's'} left on this level`;
+  }
+  $('hard').addEventListener('click', () => {
+    progress.settings.hard = !progress.settings.hard;
+    saveProgress();
+    start(state.n, state.seed, state.daily);   // same picture, new rules
+  });
+  function startDaily() {
+    const d = dailyInfo();
+    $('picker').classList.remove('open');
+    start(d.n, d.seed, d.date);
+  }
+  $('daily').addEventListener('click', startDaily);
 
   function nextPicture(advance) {
+    if (state.failed) { start(state.n, state.seed, state.daily); return; }   // Try again
+    if (state.daily) {   // leave the daily: back to the highest unlocked level
+      const r = progress.levels[progress.unlocked];
+      start(progress.unlocked, r ? r.seed : newSeed());
+      return;
+    }
     const n = advance ? state.n + 1 : (state ? state.n : 1);
     // Moving to a level you've beaten replays its saved picture; "New picture" always reshuffles.
     const saved = advance && progress.levels[n];
@@ -707,6 +786,12 @@
   function miss(overlay, p, text) {
     state.misses++;
     $('miss').textContent = state.misses;
+    if (state.hard && state.misses > HARD_MISSES) {
+      overlay.insertAdjacentHTML('beforeend',
+        `<circle class="miss" cx="${p.x}" cy="${p.y}" r="14" fill="none" stroke="#c0392b" stroke-width="4"/>`);
+      fail(`Hard mode: too many misses (${HARD_MISSES} allowed).`);
+      return;
+    }
     overlay.insertAdjacentHTML('beforeend',
       `<circle class="miss" cx="${p.x}" cy="${p.y}" r="14" fill="none" stroke="#c0392b" stroke-width="4"/>`);
     $('msg').textContent = text;
@@ -773,7 +858,7 @@
   }, { passive: false });
 
   svg.addEventListener('click', ev => {
-    if (!state || state.found) return;
+    if (!state || state.found || state.failed) return;
     if (suppressClick) { suppressClick = false; return; }
     const p = toSvgPoint(ev);
     const overlay = svg.querySelector('#overlay');
@@ -791,17 +876,25 @@
       state.found = true;
       syncPaused();
       const secs = ((performance.now() - state.t0) / 1000).toFixed(1);
-      const rec = progress.levels[state.n];
-      if (!rec) progress.levels[state.n] = { seed: state.seed, best: +secs, minMisses: state.misses };
-      else {
-        if (+secs < rec.best) rec.best = +secs;
-        if (state.misses < rec.minMisses) rec.minMisses = state.misses;
+      const m = +secs;
+      const upd = (o) => { if (o.best == null || m < o.best) o.best = m; if (o.minMisses == null || state.misses < o.minMisses) o.minMisses = state.misses; };
+      if (state.daily) {
+        const rec = progress.daily[state.daily] || (progress.daily[state.daily] = {});
+        upd(rec);
+        if (state.hard) upd(rec.hard || (rec.hard = {}));
+      } else {
+        const rec = progress.levels[state.n] || (progress.levels[state.n] = { seed: state.seed });
+        upd(rec);
+        if (state.hard) upd(rec.hard || (rec.hard = {}));
+        progress.unlocked = Math.max(progress.unlocked, state.n + 1);
       }
-      progress.unlocked = Math.max(progress.unlocked, state.n + 1);
       saveProgress();
+      updateHint();
       $('time').textContent = secs;
       const what = state.cats > 1 ? `all ${state.cats} cats` : 'the cat';
-      $('msg').textContent = `Found ${what} in ${secs}s with ${state.misses} miss${state.misses === 1 ? '' : 'es'}! Press "New picture" for the next level.`;
+      const k = stars(state.n, m, state.misses);
+      $('msg').textContent = `Found ${what} in ${secs}s with ${state.misses} miss${state.misses === 1 ? '' : 'es'}! ${starText(k)} ` +
+        (state.daily ? 'Press "New picture" to go back to your levels.' : 'Press "New picture" for the next level.');
       $('next').textContent = 'Next level';
     } else if (state.targets.some(c => c.found && inside(p, c))) {
       return;   // clicking an already-found cat does nothing
@@ -825,8 +918,9 @@
   });
 
   $('hint').addEventListener('click', () => {
-    if (state.found) return;
-    state.misses++;
+    if (state.found || state.failed || state.hard || state.hints >= hintCap(state.n)) return;
+    state.hints++;
+    state.misses += hintCost(state.n);
     $('miss').textContent = state.misses;
     const t = state.targets.find(c => !c.found);
     // Hint: a wide circle that is offset so it does not give the exact spot
@@ -834,22 +928,34 @@
     const overlay = svg.querySelector('#overlay');
     overlay.insertAdjacentHTML('beforeend',
       `<circle class="hint" cx="${t.x + ox}" cy="${t.y + oy}" r="170" fill="none" stroke="#4a7c8c" stroke-width="5" stroke-dasharray="14 10"/>`);
-    $('msg').textContent = 'The cat is somewhere inside that circle (costs a miss).';
+    $('msg').textContent = `The cat is somewhere inside that circle (costs ${hintCost(state.n)} miss${hintCost(state.n) === 1 ? '' : 'es'}).`;
+    updateHint();
     if (state.zoom) { view.x = t.x + ox - view.w / 2; view.y = t.y + oy - view.h / 2; applyView(); }   // bring the circle into view
   });
 
   // ---- Level picker ----
+  function tileText(n, rec) {
+    const clock = features(n).timed ? ' ⏱' : '';
+    if (!rec || rec.best == null) return `<b>${n}${clock}</b><small>New</small>`;
+    return `<b>${n}${clock}</b><small class="stars">${starText(stars(n, rec.best, rec.minMisses))}${rec.hard ? ' H' : ''}</small>` +
+      `<small>${rec.best.toFixed(1)}s · ${rec.minMisses} miss${rec.minMisses === 1 ? '' : 'es'}</small>`;
+  }
   function openPicker() {
     const grid = $('grid');
     grid.innerHTML = '';
+    const d = dailyInfo(), drec = progress.daily[d.date];
+    const db = document.createElement('button');
+    db.className = 'tile' + (state.daily ? ' current' : '') + (drec ? '' : ' next');
+    db.innerHTML = tileText(d.n, drec).replace(/<b>[^<]*<\/b>/, '<b>Daily</b>');
+    db.addEventListener('click', startDaily);
+    grid.appendChild(db);
     for (let n = 1; n <= progress.unlocked; n++) {
       const rec = progress.levels[n];
       const b = document.createElement('button');
-      b.className = 'tile' + (n === state.n ? ' current' : '') + (rec ? '' : ' next');
-      b.innerHTML = `<b>${n}</b><small>${rec ? rec.best.toFixed(1) + 's · ' + rec.minMisses + ' miss' + (rec.minMisses === 1 ? '' : 'es') : 'New'}</small>`;
+      b.className = 'tile' + (!state.daily && n === state.n ? ' current' : '') + (rec ? '' : ' next');
+      b.innerHTML = tileText(n, rec);
       b.addEventListener('click', () => {
         $('picker').classList.remove('open');
-        $('next').textContent = 'New picture';
         start(n, rec ? rec.seed : newSeed());
       });
       grid.appendChild(b);
@@ -864,7 +970,7 @@
   $('closePicker').addEventListener('click', () => $('picker').classList.remove('open'));
   $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').classList.remove('open'); });
 
-  window.GC_TEST = { build, features, level, start, state: () => state, view };
+  window.GC_TEST = { build, features, level, start, state: () => state, view, progress, stars, dailyInfo, timeLimit, par };
 
   const resumed = progress.unlocked;
   const savedStart = progress.levels[resumed];
