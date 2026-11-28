@@ -1,0 +1,13 @@
+/* Shared game footer. Colors come from the page around it, so it works on light and dark games. */
+.gf { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px;
+  padding: 8px 12px; color: inherit; font: 16px/1.4 ui-rounded, "Trebuchet MS", system-ui, sans-serif; }
+.gf a { color: inherit; font-weight: bold; text-decoration: underline; padding: 8px 10px; min-height: 44px;
+  display: inline-flex; align-items: center; border-radius: 10px; }
+.gf a.gf-home { text-decoration: none; border: 2px solid currentColor; border-radius: 999px; padding: 6px 14px; min-height: 44px; }
+.gf a:focus-visible { outline: 3px solid #1d4ed8; box-shadow: 0 0 0 6px #fff; }
+.gf-version { font-weight: bold; }
+/* Small one-line version for a status bar */
+.gf.gf-bar { flex-wrap: nowrap; gap: 0 4px; padding: 0; font: inherit; justify-content: flex-end; }
+.gf-bar a, .gf-bar a.gf-home { min-height: 0; padding: 0 8px; border: 0; border-radius: 0; text-decoration: underline; align-self: stretch; }
+.gf-bar .gf-version { padding: 0 8px; white-space: nowrap; }
+@media (max-width: 640px) { .gf-bar .gf-version, .gf-bar .gf-log { display: none; } }

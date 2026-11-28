@@ -10,6 +10,9 @@ Browser games made with AI, for kids. Published as a static site on GitHub Pages
   - `src/vault-diggers/`: `npm ci`, `npm test`, `npm run build` (writes `docs/vault-diggers/`), `npm run preview`.
 - Commit the built output in `docs/` along with the source change.
 - Every page under `docs/` has a strict Content Security Policy (meta tag). After editing an inline `<script>`, run `node scripts/csp.mjs --write` and commit. `node scripts/csp.mjs` checks all pages. Vault Diggers' policy is hand-maintained in `src/vault-diggers/public/index.html`.
+- Every game has a version and a changelog in `docs/changelog/data.js` (newest first). When you publish a change to a game, bump its version and add an entry. The index page shows the latest version and date for each game from that file, and links to `docs/changelog/`. Use the first number for big new content, the middle for new levels or features, the last for small fixes.
+- Every game page uses the shared footer in `docs/shared/` (a link back to the index, the game name and version, and a "What's new" link). Add `<div data-game-footer="game-id"></div>` where it fits, then load `../changelog/data.js` and `../shared/gamefooter.js`. The id must match the key in `data.js`. New games must include it.
+- Write changelog entries for kids: 4th grade reading level, short sentences, plain words, 2 to 5 bullets that say what changed for the player (not code details).
 - Links must be relative. The site is served from the `/aigames/` subpath.
 - `LICENSE` and `THIRD_PARTY_NOTICES.md` stay at the root. Update the notices when you add a library.
 

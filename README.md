@@ -8,6 +8,8 @@ A small collection of browser games. The published site lives in `docs/` (served
 1. Create a folder in `docs/` with an `index.html` (for example `docs/my-game/`). If the game needs a build step, keep its source in `src/my-game/` and have the build write into `docs/my-game/`.
 2. Add a screenshot to `docs/assets/` (about 800px wide, JPEG).
 3. Add an entry to the `GAMES` list in `docs/index.html`, with its `image`, `alt` text, `color` and `tags`.
+4. Add the shared footer to the game page (see `docs/shared/gamefooter.js` for how). It shows a link back to the index and the version.
+5. Add its first version to `docs/changelog/data.js`. The index page shows the latest version from there. Add a new entry each time you publish a change, in simple words kids can read.
 
 ## Games
 - **Geese Cat** (`docs/geese-cat/`): find the hidden cat among the geese.

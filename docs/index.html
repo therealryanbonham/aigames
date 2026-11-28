@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ztva/3fVhBd8sxwzHQWVPWornQqu1UBp1NIc9qTNsiw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Q+Uf022N7iSlvcft4tLO3GzEI7AWaxBSD65RRQmlx1c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Games</title>
@@ -42,9 +42,10 @@
 
   #games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px; padding: 0; margin: 0; list-style: none; }
 
+  #games > li { display: flex; flex-direction: column; gap: 14px; }
   a.card {
     --accent: #c2410c; --tint: #fff1e8;
-    display: flex; flex-direction: column; height: 100%;
+    display: flex; flex-direction: column; flex: 1;
     background: var(--white); color: inherit; text-decoration: none;
     border: 4px solid var(--ink); border-radius: var(--radius); overflow: hidden;
     box-shadow: 0 8px 0 var(--ink);
@@ -78,6 +79,11 @@
   a.card.c-blue   { --accent: #1d4ed8; --tint: #e3edff; }
   a.card.c-green  { --accent: #15803d; --tint: #dff7e6; }
 
+  .ver { margin: 0; padding: 0 6px; font-size: 1.05rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .ver b { color: var(--ink); }
+  .ver a { color: #1d4ed8; font-weight: bold; }
+  .ver a:focus-visible { outline: 5px solid #1d4ed8; outline-offset: 3px; }
+  .new { background: var(--sun); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 0 10px; font-weight: bold; font-size: .95rem; }
   footer { max-width: 760px; margin: 48px auto 8px; text-align: center; font-size: 1rem; color: var(--ink-soft); }
   footer p { margin: 0 0 8px; }
   .credits a { color: #1d4ed8; font-weight: bold; }
@@ -99,8 +105,10 @@
     <p class="credits">MIT licensed. Built with three.js and JSLogo. <a href="https://github.com/therealryanbonham/aigames/blob/main/THIRD_PARTY_NOTICES.md">Credits</a></p>
   </footer>
 </main>
+<script src="changelog/data.js"></script>
 <script>
   // To add a game: put it in its own folder with an index.html, add a screenshot to assets/, then add an entry here.
+  // Also add its first version to changelog/data.js. The version on each card comes from there.
   // color: c-orange | c-blue | c-green
   const GAMES = [
     { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', color: 'c-orange', image: 'assets/geese-cat.jpg',
@@ -117,6 +125,14 @@
       description: 'Tell a turtle where to walk and watch it draw! Make squares, stars, flowers and trees.' },
   ];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // Latest version, publish date and a link to the change list for each game (data is in changelog/data.js)
+  function versionLine(g) {
+    const id = g.path.replace(/\/$/, ''), entry = ((window.GAME_LOG || {})[id] || {}).versions;
+    if (!entry || !entry.length) return '';
+    const v = entry[0], fresh = (Date.now() - Date.parse(v.date + 'T00:00:00Z')) / 864e5 <= 7;
+    return `<p class="ver"><b>Version ${esc(v.version)}</b><span>Updated ${esc(window.fmtLogDate(v.date))}</span>` +
+      `${fresh ? '<span class="new">New!</span>' : ''}<a href="changelog/?game=${encodeURIComponent(id)}">What's new<span class="sr"> in ${esc(g.title)}</span></a></p>`;
+  }
   document.getElementById('games').innerHTML = GAMES.map(g => `
     <li><a class="card ${esc(g.color)}" href="${esc(g.path)}">
       <div class="shot"><img src="${esc(g.image)}" alt="${esc(g.alt)}" loading="lazy" width="800" height="600"><span class="badge" aria-hidden="true">${g.icon}</span></div>
@@ -126,7 +142,7 @@
         <p>${esc(g.description)}</p>
         <span class="play">▶ Play <span class="sr">${esc(g.title)}</span></span>
       </div>
-    </a></li>`).join('');
+    </a>${versionLine(g)}</li>`).join('');
 </script>
 <style>.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }</style>
 </body>
