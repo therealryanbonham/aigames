@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-N1oVWiiOuzT+Zry03VLZfXgjvA6IDl7EU+rQ+QlyPBg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5ITgP9y7Y4LQG8KqSsnWfFE8XVsrlYzkcehoqMXeigU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geese Cat: Find the Cat in the Geese</title>
@@ -54,6 +54,13 @@
   .tile.next { border-style:dashed; }
   .tile.locked { opacity:.45; cursor:not-allowed; }
   .tile .stars { color:#d4a017; letter-spacing:1px; }
+  #confirm { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:20; }
+  #confirm.open { display:flex; }
+  #confirm .panel { background:#fff; color:#222; border-radius:12px; padding:20px; width:min(420px,92vw); font-size:1.1rem; }
+  #confirm h2 { margin:0 0 8px; font-size:1.3rem; }
+  #confirm .row { display:flex; gap:10px; flex-wrap:wrap; }
+  button.danger { background:#c0392b; box-shadow:0 2px 0 #7f2219; }
+  button:focus-visible { outline:3px solid #1b4fd8; outline-offset:2px; }
   button:disabled { opacity:.5; cursor:not-allowed; }
   #hard.on { background:#c0392b; box-shadow:0 2px 0 #7f2219; }
 </style>
@@ -74,6 +81,7 @@
     <button class="alt" id="hard" aria-pressed="false">Hard: off</button>
     <button class="alt" id="hint">Hint</button>
     <button id="next">New picture</button>
+    <button class="alt" id="reset">Reset game</button>
   </div>
 </header>
 <div id="stage">
@@ -83,6 +91,12 @@
 <div id="picker"><div class="panel">
   <h2>Choose a level <button class="alt" id="closePicker">Close</button></h2>
   <div id="grid"></div>
+</div></div>
+
+<div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="panel">
+  <h2 id="confirmTitle">Reset the game?</h2>
+  <p>This erases all your saved levels, stars and best times. You cannot undo it.</p>
+  <div class="row"><button class="alt" id="resetNo">No, keep my game</button><button id="resetYes" class="danger">Yes, erase it</button></div>
 </div></div>
 
 <script>
@@ -1225,6 +1239,22 @@
   $('levels').addEventListener('click', openPicker);
   $('closePicker').addEventListener('click', () => $('picker').classList.remove('open'));
   $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').classList.remove('open'); });
+
+  // ---- Reset game (asks first) ----
+  const openConfirm = () => { $('confirm').classList.add('open'); $('resetNo').focus(); };
+  const closeConfirm = () => { $('confirm').classList.remove('open'); $('reset').focus(); };
+  $('reset').addEventListener('click', openConfirm);
+  $('resetNo').addEventListener('click', closeConfirm);
+  $('confirm').addEventListener('click', e => { if (e.target === $('confirm')) closeConfirm(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('confirm').classList.contains('open')) closeConfirm(); });
+  $('resetYes').addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); } catch (e) {}
+    progress.unlocked = 1; progress.levels = {}; progress.daily = {}; progress.settings = { hard: false };
+    $('confirm').classList.remove('open');
+    $('picker').classList.remove('open');
+    start(1, newSeed());
+    $('msg').textContent = 'Your game was reset. ' + $('msg').textContent;
+  });
 
   window.GC_TEST = { build, features, level, start, state: () => state, view, progress, stars, dailyInfo, timeLimit, par };
 
