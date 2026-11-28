@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zoH5jOfgoO53LIGZBIJuR1gClInvbTlQdjmDTCrHi64='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-N1oVWiiOuzT+Zry03VLZfXgjvA6IDl7EU+rQ+QlyPBg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geese Cat: Find the Cat in the Geese</title>
@@ -38,8 +38,10 @@
   .honk { opacity:0; animation: honk 10s linear infinite both; transform-box:fill-box; transform-origin:center; }
   @keyframes honk { 0% { opacity:0; transform:translateY(8px) scale(.8); } 3% { opacity:1; transform:none; }
                     14% { opacity:1; transform:none; } 18%,100% { opacity:0; } }
-  svg.paused .mv, svg.paused .honk { animation-play-state:paused; }
-  @media (prefers-reduced-motion: reduce) { .mv { animation:none; } }
+  .ff { animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity:.25; } 50% { opacity:1; } }
+  svg.paused .mv, svg.paused .honk, svg.paused .ff { animation-play-state:paused; }
+  @media (prefers-reduced-motion: reduce) { .mv, .ff { animation:none; } }
   #picker { position:fixed; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:10; }
   #picker.open { display:flex; }
   #picker .panel { background:#fff; color:#222; border-radius:12px; padding:16px; width:min(560px,92vw); max-height:80vh; overflow:auto; }
@@ -160,7 +162,21 @@
   const headAt = (hx, hy, k, inner) => `<g transform="translate(${hx} ${hy}) scale(${k}) translate(-50 -36)">${inner}</g>`;
   const CAT_HAT = `<path d="M33 24 C32 4 68 4 67 24 Z" fill="#fdfdfb" stroke="#9a9a90" stroke-width="1.5"/><path d="M60 15 L80 20 L60 25 Z" fill="#f08a1c" stroke="#b5600c" stroke-width="1"/><circle cx="55" cy="14" r="1.8" fill="#222"/>`;
   const catScarf = col => `<path d="M32 49 Q50 59 68 49 L67 56 Q50 66 33 56 Z" fill="${col}" stroke="#0003" stroke-width="1"/><path d="M58 60 L63 76 L54 73 Z" fill="${col}" stroke="#0003" stroke-width="1"/>`;
-  const catExtras = c => (c.scarf ? catScarf(c.scol) : '') + (c.dis === 'hat' ? CAT_HAT : '');
+  // Costumes (pirate hat, party hat, sunglasses, rain boots). Cat versions use head coordinates (centre 50,36).
+  const COS_KINDS = ['pirate', 'party', 'sunglasses', 'boots'];
+  const CAT_COS = {
+    pirate: `<path d="M30 20 Q50 -8 70 20 Q50 14 30 20 Z" fill="#1d1d22" stroke="#000" stroke-width="1"/><circle cx="50" cy="8" r="3" fill="#fff"/><path d="M47 6 L53 10 M53 6 L47 10" stroke="#1d1d22" stroke-width="1"/>`,
+    party: `<path d="M40 22 L50 -6 L60 22 Z" fill="#e84393" stroke="#8e1b5b" stroke-width="1.2"/><circle cx="50" cy="-6" r="3" fill="#f1c40f"/><path d="M43 14 H57 M46 6 H54" stroke="#fff" stroke-width="2"/>`,
+    sunglasses: `<rect x="35" y="30" width="13" height="8" rx="3" fill="#111"/><rect x="52" y="30" width="13" height="8" rx="3" fill="#111"/><path d="M48 33 H52" stroke="#111" stroke-width="2"/>`,
+  };
+  const CAT_BOOTS = `<path d="M30 90 H46 V100 H28 Z M54 90 H70 V100 H54 Z" fill="#f1c40f" stroke="#9a7d0a" stroke-width="1"/>`;
+  const GOOSE_COS = {
+    pirate: `<path d="M71 14 Q82 -4 93 14 Q82 10 71 14 Z" fill="#1d1d22"/><circle cx="82" cy="5" r="2" fill="#fff"/>`,
+    party: `<path d="M75 13 L82 -10 L89 13 Z" fill="#e84393" stroke="#8e1b5b" stroke-width="1"/><circle cx="82" cy="-10" r="2.4" fill="#f1c40f"/><path d="M78 6 H86" stroke="#fff" stroke-width="1.5"/>`,
+    sunglasses: `<rect x="80" y="14" width="12" height="7" rx="3" fill="#111"/><path d="M80 17 L72 14" stroke="#111" stroke-width="1.6"/>`,
+    boots: `<path d="M35 88 H44 V100 H31 Z M49 88 H58 V100 H45 Z" fill="#f1c40f" stroke="#9a7d0a" stroke-width="1"/>`,
+  };
+  const catExtras = c => (c.scarf ? catScarf(c.scol) : '') + (c.dis === 'hat' ? CAT_HAT : '') + (c.cos && c.cos !== 'boots' ? CAT_COS[c.cos] : '');
 
   function catLoaf(c) {
     const p = c.pal;
@@ -188,13 +204,40 @@
     if (c.pose === 'loaf') return catLoaf(c);
     if (c.pose === 'sleep') return catSleep(c);
     if (c.pose === 'costume') return catCostume(c);
-    return cat(c.pal) + catExtras(c);   // sit: identical to cat(p) when no scarf/hat
+    return cat(c.pal) + catExtras(c) + (c.cos === 'boots' ? CAT_BOOTS : '');   // sit: identical to cat(p) when no scarf/hat
   }
 
   // Toy cats: stone statue and plush. They look like cats but cost a miss.
   const STONE = { body:'#b4b9bb', wing:'#9aa0a3', line:'#6c7173' };
   const PLUSH = { body:'#e9a3bf', wing:'#d487a6', line:'#9c4f70' };
+  const ORANGE = { body:'#e8923a', wing:'#c9741d', line:'#a8601c' };
+  const BLACK = { body:'#3b3b42', wing:'#2a2a30', line:'#15151a' };
+  const KITTEN = { body:'#f3cf5c', wing:'#d9ad33', line:'#b08a1c' };
+  const PALETTE_NAMES = ['white', 'light grey', 'brown', 'dark grey'];
+  const henSvg = () => `
+      <path d="M18 62 L2 44 L12 70 Z" fill="#8a4b1f" stroke="#7a3f0e" stroke-width="1"/>
+      <ellipse cx="46" cy="72" rx="30" ry="22" fill="#b5651d" stroke="#7a3f0e" stroke-width="1.5"/>
+      <path d="M22 70 Q44 92 64 68 Q44 60 22 70 Z" fill="#8f4c14"/>
+      <circle cx="74" cy="46" r="12" fill="#b5651d" stroke="#7a3f0e" stroke-width="1.5"/>
+      <path d="M68 36 Q72 24 76 35 Q80 26 82 38 Z" fill="#d62828"/>
+      <path d="M84 44 L97 49 L84 53 Z" fill="#f2b705" stroke="#b5860a" stroke-width="1"/>
+      <path d="M81 54 Q84 64 78 62 Z" fill="#d62828"/>
+      <circle cx="77" cy="43" r="2" fill="#111"/>
+      <path d="M38 92 V100 M54 92 V100" stroke="#f2b705" stroke-width="3.5" stroke-linecap="round"/>`;
+  const bunnySvg = () => `
+      <circle cx="20" cy="82" r="9" fill="#fff" stroke="#b5aea2" stroke-width="1.5"/>
+      <ellipse cx="46" cy="78" rx="28" ry="21" fill="#e8e0d4" stroke="#a89f90" stroke-width="1.5"/>
+      <ellipse cx="56" cy="20" rx="5" ry="17" fill="#e8e0d4" stroke="#a89f90" stroke-width="1.5"/>
+      <ellipse cx="70" cy="22" rx="5" ry="16" fill="#e8e0d4" stroke="#a89f90" stroke-width="1.5"/>
+      <ellipse cx="56" cy="22" rx="2.2" ry="11" fill="#f2b6b6"/><ellipse cx="70" cy="24" rx="2.2" ry="10" fill="#f2b6b6"/>
+      <circle cx="64" cy="50" r="15" fill="#e8e0d4" stroke="#a89f90" stroke-width="1.5"/>
+      <circle cx="69" cy="47" r="2" fill="#222"/><circle cx="78" cy="53" r="2.4" fill="#e58a8a"/>
+      <path d="M38 94 H54 M60 94 H72" stroke="#a89f90" stroke-width="5" stroke-linecap="round"/>`;
   function toySvg(t) {
+    if (t.kind === 'hen') return henSvg();
+    if (t.kind === 'bunny') return bunnySvg();
+    if (t.kind === 'orange') return cat(ORANGE);
+    if (t.kind === 'black') return cat(BLACK) + `<ellipse cx="43" cy="34" rx="2.6" ry="3.6" fill="#f4d03f"/><ellipse cx="57" cy="34" rx="2.6" ry="3.6" fill="#f4d03f"/>`;
     if (t.kind === 'statue') return cat(STONE) + `<rect x="20" y="96" width="60" height="6" rx="1" fill="#8f979a" stroke="#6c7173" stroke-width="1"/>`;
     return cat(PLUSH) + `<circle cx="43" cy="34" r="3.4" fill="#222"/><circle cx="57" cy="34" r="3.4" fill="#222"/><path d="M50 44 V50 M46 50 H54" stroke="#7a3d57" stroke-width="1.2" stroke-dasharray="2 2" fill="none"/>`;
   }
@@ -280,6 +323,7 @@
     if (g.decoy) for (const d of g.decoy) s += DECOYS[d](g.pal);
     if (g.acc === 'scarf') s += gooseScarf(g.col);
     else if (g.acc === 'tux') s += GOOSE_TUX;
+    if (g.cos) s += GOOSE_COS[g.cos];
     return s;
   }
 
@@ -293,10 +337,30 @@
     drift: { bw:1, bh:.4, svg:`<path d="M0 100 Q10 74 34 72 Q50 62 68 74 Q92 74 100 100 Z" fill="#fbfdff" stroke="#c8d6e2" stroke-width="1.5"/>` },
     bench: { bw:.9, bh:.5, svg:`<rect x="8" y="66" width="84" height="8" rx="2" fill="#8a5a2b"/><rect x="8" y="50" width="84" height="8" rx="2" fill="#9c6a37"/><path d="M14 50 V94 M86 50 V94" stroke="#444" stroke-width="5"/>` },
     lamp: { bw:.22, bh:1.05, svg:`<path d="M50 100 V18" stroke="#3a3f45" stroke-width="6"/><rect x="42" y="96" width="16" height="6" fill="#3a3f45"/><circle cx="50" cy="14" r="10" fill="#ffe9a0" stroke="#3a3f45" stroke-width="3"/>` },
+    leafpile: { bw:1, bh:.45, svg:`<ellipse cx="50" cy="84" rx="44" ry="14" fill="#c8641d"/><ellipse cx="34" cy="76" rx="22" ry="12" fill="#e8923a"/><ellipse cx="62" cy="74" rx="24" ry="13" fill="#b5451b"/><ellipse cx="50" cy="68" rx="14" ry="8" fill="#f2b84b"/>` },
+    stump: { bw:.45, bh:.5, svg:`<rect x="30" y="56" width="40" height="42" rx="4" fill="#7a4e2b"/><ellipse cx="50" cy="56" rx="20" ry="7" fill="#c89a62" stroke="#7a4e2b" stroke-width="2"/><ellipse cx="50" cy="56" rx="9" ry="3" fill="none" stroke="#9c7040"/>` },
+    pumpkin: { bw:.5, bh:.45, svg:`<ellipse cx="50" cy="78" rx="26" ry="20" fill="#e8741f" stroke="#a84d0e" stroke-width="2"/><path d="M42 60 Q36 78 42 96 M58 60 Q64 78 58 96 M50 58 V98" stroke="#a84d0e" stroke-width="1.5" fill="none"/><rect x="46" y="50" width="8" height="10" fill="#4a6b2a"/>` },
+    umbrella: { bw:.9, bh:.7, svg:`<path d="M50 100 V30" stroke="#6b4a2b" stroke-width="4"/><path d="M6 38 Q50 -14 94 38 Z" fill="#e84a5f"/><path d="M28 38 Q50 -8 72 38 Z" fill="#fff"/><path d="M6 38 Q28 28 50 38 Q72 28 94 38" fill="none" stroke="#b83046" stroke-width="2"/>` },
+    sandcastle: { bw:.6, bh:.5, svg:`<rect x="22" y="64" width="56" height="34" fill="#e3c27a" stroke="#b8975a" stroke-width="1.5"/><rect x="22" y="50" width="14" height="16" fill="#e3c27a" stroke="#b8975a" stroke-width="1.5"/><rect x="64" y="50" width="14" height="16" fill="#e3c27a" stroke="#b8975a" stroke-width="1.5"/><path d="M50 64 V40" stroke="#6b4a2b" stroke-width="2"/><path d="M50 40 L64 45 L50 50 Z" fill="#e84a5f"/><path d="M44 98 V82 Q50 74 56 82 V98 Z" fill="#b8975a"/>` },
+    towel: { bw:1, bh:.25, svg:`<rect x="8" y="78" width="84" height="20" rx="3" fill="#2e86c1" stroke="#1f5f8c" stroke-width="1.5"/><path d="M8 84 H92 M8 92 H92" stroke="#fff" stroke-width="3"/>` },
+    lily: { bw:.9, bh:.3, svg:`<ellipse cx="30" cy="88" rx="26" ry="9" fill="#2f7a52" stroke="#1d4f33" stroke-width="1.5"/><ellipse cx="68" cy="82" rx="24" ry="8" fill="#3a8c5f" stroke="#1d4f33" stroke-width="1.5"/><circle cx="68" cy="76" r="6" fill="#f2a1c4"/><circle cx="68" cy="75" r="2.5" fill="#ffe27a"/>` },
+    reeds: { bw:.5, bh:1, svg:`<path d="M20 100 V24 M34 100 V10 M48 100 V28 M62 100 V16 M76 100 V30" stroke="#5a7a3a" stroke-width="5"/><rect x="31" y="6" width="7" height="22" rx="3" fill="#6b4a2b"/><rect x="59" y="12" width="7" height="22" rx="3" fill="#6b4a2b"/>` },
+    cactus: { bw:.6, bh:1, svg:`<rect x="42" y="22" width="16" height="78" rx="8" fill="#4f9a55" stroke="#2f6a3a" stroke-width="1.5"/><path d="M42 62 H30 V42 M58 54 H70 V36" stroke="#4f9a55" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` },
+    mesa: { bw:.9, bh:.8, svg:`<path d="M8 100 L20 48 L44 34 L70 44 L92 100 Z" fill="#c1673a" stroke="#8f4a28" stroke-width="1.5"/><path d="M14 78 H88 M20 62 H80" stroke="#a8532c" stroke-width="3"/>` },
+    tumble: { bw:.4, bh:.4, svg:`<circle cx="50" cy="76" r="20" fill="none" stroke="#9a7b45" stroke-width="2.5"/><path d="M34 70 Q50 56 66 72 M36 84 Q52 70 64 84 M50 58 Q44 76 54 94" stroke="#9a7b45" stroke-width="2" fill="none"/>` },
+    nightbush: { bw:1, bh:.6, svg:`<ellipse cx="28" cy="78" rx="28" ry="22" fill="#1c4a3c"/><ellipse cx="68" cy="74" rx="32" ry="26" fill="#245a49"/><ellipse cx="46" cy="84" rx="44" ry="16" fill="#163d31"/>` },
+    mushroom: { bw:.5, bh:.5, svg:`<rect x="42" y="64" width="16" height="34" rx="6" fill="#efe3c9"/><path d="M12 68 Q50 14 88 68 Z" fill="#c0392b" stroke="#7b241c" stroke-width="1.5"/><circle cx="34" cy="56" r="5" fill="#fff"/><circle cx="58" cy="44" r="6" fill="#fff"/><circle cx="72" cy="60" r="4" fill="#fff"/>` },
+    lolly: { bw:.5, bh:.95, svg:`<path d="M50 100 V46" stroke="#f4f4f4" stroke-width="5"/><circle cx="50" cy="26" r="22" fill="#ff6fa8" stroke="#c43c76" stroke-width="2"/><path d="M50 26 m0 0 a4 4 0 1 1 4 4 a9 9 0 1 1 -9 -9 a14 14 0 1 1 14 14" fill="none" stroke="#fff" stroke-width="3"/>` },
+    gumdrop: { bw:.6, bh:.6, svg:`<path d="M20 98 Q20 44 50 40 Q80 44 80 98 Z" fill="#7ad0ff" stroke="#3f90c4" stroke-width="2"/><ellipse cx="50" cy="42" rx="20" ry="5" fill="#bfe9ff"/><path d="M32 60 h.1 M46 72 h.1 M62 58 h.1 M60 80 h.1 M38 86 h.1" stroke="#fff" stroke-width="4" stroke-linecap="round"/>` },
+    cane: { bw:.8, bh:1, svg:`<path d="M30 100 V30 Q30 8 52 8 Q74 8 74 28" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M30 100 V30 Q30 8 52 8 Q74 8 74 28" fill="none" stroke="#e63946" stroke-width="12" stroke-dasharray="7 9"/>` },
     hedge: { bw:1, bh:.5, svg:`<rect x="2" y="52" width="96" height="46" rx="14" fill="#3f8349" stroke="#2f6a3a" stroke-width="2"/><path d="M16 66 q6 -8 12 0 M46 62 q6 -8 12 0 M72 72 q6 -8 12 0" stroke="#58a663" stroke-width="3" fill="none"/>` },
   };
   const THEME_CLUTTER = { meadow:['bush','rock','bush'], farm:['hay','fence','hay','bush'],
-                          snow:['drift','snowbush','drift','rock'], city:['bench','lamp','hedge','hedge'] };
+                          snow:['drift','snowbush','drift','rock'], city:['bench','lamp','hedge','hedge'],
+                          autumn:['leafpile','stump','leafpile','pumpkin'], beach:['umbrella','sandcastle','towel','sandcastle'],
+                          pond:['lily','reeds','lily','rock'], desert:['cactus','mesa','tumble','cactus','mesa'],
+                          night:['nightbush','rock','lamp','mushroom'], candy:['lolly','gumdrop','cane','gumdrop'] };
+  const THEMES = ['meadow', 'farm', 'snow', 'city', 'autumn', 'beach', 'pond', 'desert', 'night', 'candy'];
 
   // Backgrounds for the non-meadow themes (all extra randomness comes from q = rng2).
   function themeBackground(theme, q, w, h) {
@@ -319,6 +383,48 @@
         `<path d="${many(Math.round(9 * w / W), () => { const x = R(q() * w), y = R(146 + q() * 8); return `M${x - 16} ${y} L${x} ${y - 52} L${x + 16} ${y} Z`; })}" fill="#2f6b4f"/>` +
         `<path d="${many(Math.round(120 * k), () => `M${R(q() * w)} ${R(160 + q() * (h - 160))} h.1`)}" stroke="#dbe6f0" stroke-width="4" stroke-linecap="round"/>`;
     }
+    if (theme === 'autumn') {
+      const cols = ['#d9531e', '#e8923a', '#f2c14e', '#b5451b'], nt = Math.round(10 * w / W);
+      return sky('#cfe0ea', '#f6e3c0') + `<rect y="150" width="${w}" height="${h - 150}" fill="#c99a52"/>` +
+        many(nt, i => { const x = R((i + 0.2 + q() * 0.6) * w / nt), s = 0.8 + q() * 0.6;
+          return `<rect x="${R(x - 5)}" y="${R(150 - 40 * s)}" width="10" height="${R(40 * s)}" fill="#6b4a2b"/><circle cx="${x}" cy="${R(150 - 55 * s)}" r="${R(34 * s)}" fill="${cols[Math.floor(q() * 4)]}"/>`; }) +
+        cols.map(c => `<path d="${many(Math.round(45 * k), () => `M${R(q() * w)} ${R(160 + q() * (h - 160))} l5 -2`)}" stroke="${c}" stroke-width="5" stroke-linecap="round" fill="none"/>`).join('');
+    }
+    if (theme === 'beach') {
+      return sky('#a8dcf2', '#e6f6fb') + `<circle cx="${R(w * 0.82)}" cy="52" r="34" fill="#ffe27a"/><rect y="96" width="${w}" height="64" fill="#2e9bc4"/>
+        <path d="${many(5, i => { const y = 108 + i * 11; return `M0 ${y} Q${w / 4} ${y - 6} ${w / 2} ${y} T${w} ${y}`; })}" stroke="#bfe9f7" stroke-width="3" fill="none"/>
+        <rect y="160" width="${w}" height="${h - 160}" fill="#f1dca0"/>
+        <path d="M0 160 Q${w / 8} 150 ${w / 4} 160 T${w / 2} 160 T${w * 0.75} 160 T${w} 160" stroke="#fff" stroke-width="8" fill="none"/>` +
+        `<path d="${many(Math.round(110 * k), () => `M${R(q() * w)} ${R(170 + q() * (h - 170))} h.1`)}" stroke="#d2b872" stroke-width="4" stroke-linecap="round"/>`;
+    }
+    if (theme === 'pond') {
+      return sky('#2b2a63', '#e0907a') + `<circle cx="${R(w * (0.2 + q() * 0.6))}" cy="70" r="30" fill="#ffe9c4" opacity=".9"/>
+        <path d="${many(Math.round(10 * w / W), () => { const x = R(q() * w), hh = 40 + q() * 40; return `M${R(x - 18)} 150 L${x} ${R(150 - hh)} L${R(x + 18)} 150 Z`; })}" fill="#1c2147"/>
+        <rect y="150" width="${w}" height="${h - 150}" fill="#34457a"/>` +
+        many(Math.round(18 * k), () => `<ellipse cx="${R(q() * w)}" cy="${R(165 + q() * (h - 165))}" rx="${R(30 + q() * 50)}" ry="${R(4 + q() * 5)}" fill="none" stroke="#5a70b0" stroke-width="2" opacity=".7"/>`);
+    }
+    if (theme === 'desert') {
+      const nm = Math.round(5 * w / W);
+      return sky('#f9d9a0', '#fbeed6') + `<circle cx="${R(w * (0.15 + q() * 0.7))}" cy="56" r="32" fill="#fff1b8"/>` +
+        many(nm, i => { const x = R((i + 0.3 + q() * 0.4) * w / nm), mw = R(70 + q() * 70), mh = R(30 + q() * 45);
+          return `<path d="M${R(x - mw)} 150 L${R(x - mw * 0.6)} ${R(150 - mh)} L${R(x + mw * 0.6)} ${R(150 - mh)} L${R(x + mw)} 150 Z" fill="#b95c32"/>`; }) +
+        `<rect y="150" width="${w}" height="${h - 150}" fill="#ebc98f"/>` +
+        many(Math.round(6 * k), () => `<ellipse cx="${R(q() * w)}" cy="${R(190 + q() * (h - 220))}" rx="${R(90 + q() * 110)}" ry="${R(14 + q() * 18)}" fill="#e0b878"/>`) +
+        `<path d="${many(Math.round(100 * k), () => `M${R(q() * w)} ${R(160 + q() * (h - 160))} h.1`)}" stroke="#c9a068" stroke-width="4" stroke-linecap="round"/>`;
+    }
+    if (theme === 'night') {
+      return sky('#080c2a', '#1b2a5a') + many(Math.round(60 * k), () => `<circle cx="${R(q() * w)}" cy="${R(q() * 145)}" r="${R(0.8 + q() * 1.4)}" fill="#fff" opacity="${R(0.5 + q() * 0.5)}"/>`) +
+        `<circle cx="${R(w * (0.15 + q() * 0.7))}" cy="58" r="28" fill="#f4f1d0"/><rect y="150" width="${w}" height="${h - 150}" fill="#1d453f"/>
+        <path d="${many(Math.round(110 * k), () => { const x = R(q() * w), y = R(160 + q() * (h - 160)); return `M${x} ${y} l-3 -9 M${x} ${y} l1 -11 M${x} ${y} l4 -8`; })}" stroke="#2d6a60" stroke-width="2" fill="none"/>`;
+    }
+    if (theme === 'candy') {
+      const sp = ['#ff6fa8', '#4fb3ff', '#ffc93c', '#9b6fff'], hill = ['#ffb3d1', '#c3b1ff', '#a8e6cf', '#ffe29a'];
+      return sky('#ffd6ec', '#fff2c9') +
+        many(4, () => `<ellipse cx="${R(q() * w)}" cy="${R(30 + q() * 70)}" rx="${R(50 + q() * 40)}" ry="${R(14 + q() * 10)}" fill="#fff" opacity=".8"/>`) +
+        many(Math.round(6 * w / W), () => `<ellipse cx="${R(q() * w)}" cy="150" rx="${R(90 + q() * 60)}" ry="${R(30 + q() * 20)}" fill="${hill[Math.floor(q() * 4)]}"/>`) +
+        `<rect y="150" width="${w}" height="${h - 150}" fill="#c9f2dc"/>` +
+        sp.map(c => `<path d="${many(Math.round(36 * k), () => `M${R(q() * w)} ${R(160 + q() * (h - 160))} l6 -3`)}" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/>`).join('');
+    }
     // city park: skyline, lawn and a winding path
     const nb = Math.round(14 * w / W), cols = ['#8fa3b5', '#a3b3c2', '#7c90a3'];
     return sky('#bcd6ea', '#e8eef3') + many(nb, i => { const bw = w / nb, bh = 30 + q() * 80;
@@ -327,6 +433,20 @@
       <path d="M0 ${R(h * 0.55)} Q${R(w * 0.35)} ${R(h * 0.3)} ${R(w * 0.65)} ${R(h * 0.6)} T${w} ${R(h * 0.5)}" stroke="#bdb6a6" stroke-width="92" fill="none"/>
       <path d="M0 ${R(h * 0.55)} Q${R(w * 0.35)} ${R(h * 0.3)} ${R(w * 0.65)} ${R(h * 0.6)} T${w} ${R(h * 0.5)}" stroke="#d9d3c6" stroke-width="84" fill="none"/>` +
       many(Math.round(6 * k), () => `<circle cx="${R(q() * w)}" cy="${R(160 + q() * (h - 160))}" r="${R(14 + q() * 12)}" fill="#6aa86a" opacity=".55"/>`);
+  }
+
+  // Dim light and fireflies drawn over the animals on the dusk and night scenes (no clicks).
+  function themeOverlay(theme, q, w, h, cats) {
+    const R = v => Math.round(v * 10) / 10;
+    if (theme === 'pond') return `<rect width="${w}" height="${h}" fill="#2a1f5a" opacity=".22" pointer-events="none"/>`;
+    if (theme !== 'night') return '';
+    let o = `<rect width="${w}" height="${h}" fill="#0a1030" opacity=".4" pointer-events="none"/><g pointer-events="none">`;
+    for (let i = 0, cnt = Math.round(16 * w * h / (W * H)); i < cnt; i++) {
+      const x = R(q() * w), y = R(160 + q() * (h - 160)), d = R(q() * 3);
+      if (cats.some(c => Math.hypot(c.x - x, c.y - 40 - y) < 60)) continue;
+      o += `<g class="ff" style="animation-delay:-${d}s"><circle cx="${x}" cy="${y}" r="10" fill="#ffe96b" opacity=".28"/><circle cx="${x}" cy="${y}" r="3.2" fill="#fff7b0"/></g>`;
+    }
+    return o + '</g>';
   }
 
   function sceneBackground(r, w, h, compact) {
@@ -401,13 +521,17 @@
   // Which features are active at level n. Cumulative from the level they appear; only the twist cycles.
   function features(n) {
     const f = {
-      n, theme: ['meadow', 'farm', 'snow', 'city'][Math.floor((n - 1) / 3) % 4],
+      n, theme: THEMES[Math.floor((n - 1) / 3) % THEMES.length],
       clutter: n >= 4, accessories: n >= 4, goslings: n >= 5, catLoaf: n >= 5, species: n >= 6, decoys: n >= 6,
       sleeping: n >= 7, catSleep: n >= 7, flying: n >= 8, timed: n >= 8 && n % 4 === 0,
       toys: n >= 9, moving: n >= 9, honk: n >= 10, catScarf: n >= 10, hat: n >= 12, costume: n >= 16,
-      twist: n >= 11 ? ['multi', 'fog', 'zoom', null][(n - 11) % 4] : null, cats: 1,
+      twist: n >= 11 ? ['multi', 'fog', 'parade', 'multi', 'zoom', 'train', 'multi', 'mirror'][(n - 11) % 8] : null, cats: 1,
+      costumes: n >= 13,
     };
-    if (f.twist === 'multi') f.cats = n <= 18 ? 2 : n <= 26 ? 3 : 4;
+    if (f.twist === 'multi') f.cats = n <= 12 ? 2 : n <= 16 ? 3 : n <= 22 ? 4 : 5;
+    else if (f.twist === 'fog' || f.twist === 'zoom') f.cats = n >= 27 ? 3 : n >= 19 ? 2 : 1;   // extra cats later on
+    else if (f.twist) f.cats = n >= 27 ? 3 : n >= 16 ? 2 : 1;   // parade, train, mirror
+    f.parade = f.twist === 'parade'; f.train = f.twist === 'train'; f.mirror = f.twist === 'mirror';
     f.fog = f.twist === 'fog';
     f.zoom = f.twist === 'zoom';
     f.world = f.zoom ? { w: 1500, h: 960 } : { w: W, h: H };
@@ -420,6 +544,18 @@
     f.toyCount = f.toys ? Math.min(1 + Math.floor((n - 9) / 5), 4) : 0;
     f.movingCount = f.moving ? Math.min(6 + (n - 9) * 2, 25) : 0;
     f.clutterCount = f.clutter ? Math.min(8 + (n - 4) * 2, 60) : 0;
+    f.costumeShare = f.costumes ? Math.min(0.08 + (n - 13) * 0.02, 0.3) : 0;
+    f.critterCount = n >= 14 ? Math.min(3 + Math.floor((n - 14) / 2), 10) : 0;
+    if (f.parade) {   // look-alikes everywhere, so the cat does not stand out just by its shape
+      f.speciesShare = f.sleepShare = f.flyShare = 0; f.goslingGroups = 0; f.movingCount = 0;
+      f.decoyShare = 0.5; f.accShare = Math.max(f.accShare, 0.3);
+      f.toyCount = Math.max(f.toyCount, 3); f.critterCount = Math.max(f.critterCount, 4);
+    }
+    if (f.train) { f.critterCount = 0; f.costumes = false; }
+    if (f.mirror) {   // the left and right sides must match, so no random extras
+      f.accShare = f.speciesShare = f.sleepShare = f.flyShare = f.decoyShare = f.costumeShare = 0;
+      f.goslingGroups = f.toyCount = f.critterCount = f.movingCount = 0; f.costumes = false;
+    }
     f.honkCount = f.honk ? Math.min(1 + Math.floor((n - 10) / 4), 4) : 0;
     return f;
   }
@@ -447,7 +583,8 @@
     const pick = a => a[Math.floor(rng2() * a.length)];
     const f = features(n);
     const WW = f.world.w, HH = f.world.h;
-    const { geese, catScale } = level(n);
+    const { geese, catScale: baseScale } = level(n);
+    const catScale = f.train ? 0.32 : baseScale;   // the train twist hides a tiny kitten
     const items = [];
 
     // Cat position (kept clear of the edges), then geese scattered all over.
@@ -467,7 +604,10 @@
         else if (u < 0.75) dis = 'hat';
       }
       if (dis === 'costume') pose = 'costume';
-      return { type: 'cat', x, y, s: catScale * 1.0, pal: catPal, pose, dis, scarf: f.catScarf, scol: pick(SCARF_COLORS) };
+      let cos = null;
+      if (f.costumes && !dis) cos = pick(pose === 'sit' ? COS_KINDS : COS_KINDS.slice(0, 3));
+      if (f.train) { pose = 'sit'; dis = null; cos = null; }
+      return { type: 'cat', x, y, s: catScale, pal: f.train ? KITTEN : catPal, pose, dis, cos, scarf: f.catScarf && !f.train, scol: pick(SCARF_COLORS) };
     }
     const cats = [catSpec(cx, cy)];
     for (let k = 1; k < f.cats; k++) {
@@ -479,6 +619,52 @@
       cats.push(catSpec(x, y));
     }
     cats.forEach(c => items.push(c));
+
+    // Twist layouts decide where the cats stand (rng2 only).
+    const GS = 0.4, TSP = 100 * GS * 0.7;
+    let paraSlots = null; const paraSkip = new Set(), trainSpecs = [];
+    if (f.parade) {
+      const size = 100 * catScale, minSp = Math.max(size * 0.62, 20), gap = Math.max(size * 0.62, 22), y0 = 195;
+      const rows = Math.max(3, Math.floor((HH - y0 - 15) / gap) + 1);   // rows fill the whole field
+      const cols = Math.max(8, Math.min(Math.floor((WW - 80) / minSp) + 1, Math.ceil(geese / rows)));
+      const sp = (WW - 80) / (cols - 1);
+      paraSlots = [];
+      for (let rr = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++) {
+        const x = 40 + cc * sp + (rr % 2 ? sp / 2 : 0);
+        if (x <= WW - 40) paraSlots.push({ x, y: y0 + rr * gap });
+      }
+      const ok = paraSlots.filter(sl => sl.x > 110 && sl.x < WW - 110 && sl.y >= y0 + 2 * gap);   // never in the first rows
+      cats.forEach((c, k) => {
+        let sl;
+        for (let t = 0; t < 60; t++) {
+          sl = ok[Math.floor(rng2() * ok.length)];
+          if (cats.slice(0, k).every(o => Math.hypot(o.x - sl.x, o.y - sl.y) > 130)) break;
+        }
+        c.x = sl.x; c.y = sl.y + 0.5; paraSkip.add(sl);   // drawn just after its row, so row mates never cover its head
+      });
+    }
+    if (f.train) {
+      cats.forEach((c, k) => {
+        const len = 5 + Math.floor(rng2() * 3), j = 1 + Math.floor(rng2() * (len - 1));
+        const lo = 130 + j * TSP, hi = WW - 50;
+        let lx = lo, ly = 300;
+        for (let t = 0; t < 60; t++) {
+          lx = lo + rng2() * (hi - lo); ly = 215 + rng2() * (HH - 255);
+          if (cats.slice(0, k).every(o => Math.hypot(o.x - (lx - 50 - j * TSP), o.y - ly) > 170)) break;
+        }
+        c.x = lx - 50 - j * TSP; c.y = ly + 0.5;
+        trainSpecs.push({ lx, ly, len, j });
+      });
+    }
+    if (f.mirror) {
+      cats.forEach((c, k) => {
+        for (let t = 0; t < 80; t++) {
+          const x = 110 + rng2() * (WW - 220), y = 200 + rng2() * (HH - 260);
+          if (Math.abs(x - WW / 2) < 90) continue;
+          if (cats.slice(0, k).every(o => Math.hypot(o.x - x, o.y - y) > 170 && Math.hypot(WW - o.x - x, o.y - y) > 110)) { c.x = x; c.y = y; break; }
+        }
+      });
+    }
 
     // The cat's head (and ears) must never be covered by anything drawn in front of it.
     const heads = cats.map(c => Object.assign(headBox(c, csize), { cy: c.y }));
@@ -505,16 +691,60 @@
     const camo = Math.min(0.15 + n * 0.07, 0.8);
     const gsize = Math.max(0.8 - n * 0.03, 0.5);
     const rg = () => ({ type: 'goose', s: gsize + r() * 0.55, flip: r() < 0.5, pal: r() < camo ? catPal : PALETTES[Math.floor(r() * PALETTES.length)] });
-    for (let i = 0; i < geese; i++) {
+    for (let i = 0; i < (f.parade || f.mirror ? 0 : geese); i++) {
       place(() => Object.assign(rg(), { x: 20 + r() * (WW - 40), y: 150 + r() * (HH - 150) }));
     }
     // A few geese overlap the cat's lower body so it is partly hidden, never its head
-    const overlap = 3 + Math.min(n * 2, 12);
+    const overlap = (f.parade || f.mirror || f.train) ? 0 : 3 + Math.min(n * 2, 12);
     for (let i = 0; i < overlap; i++) {
       place(() => {
         const a = r() * Math.PI * 2, d = 20 + r() * 40;
         return Object.assign(rg(), { x: cx + Math.cos(a) * d, y: cy + 8 + Math.abs(Math.sin(a)) * 25 + r() * 15 });
       });
+    }
+
+    // Parade: geese stand in tidy rows and the cat stands in one slot.
+    if (f.parade) {
+      for (const sl of paraSlots) {
+        if (paraSkip.has(sl)) continue;
+        const pal = rng2() < camo ? catPal : pick(PALETTES);
+        // slightly uneven rows: small shifts, sizes, and some geese facing the other way
+        const jx = (rng2() - 0.5) * 14, jy = (rng2() - 0.5) * 6, sz = catScale * (0.9 + rng2() * 0.2), fl = rng2() < 0.3;
+        place(() => ({ type: 'goose', x: sl.x + jx, y: sl.y + jy, s: sz, flip: fl, pal }));
+      }
+    }
+    // Mirror: every goose has a twin on the other side. Each cat has a plain goose where its twin would be.
+    if (f.mirror) {
+      const pair = g => {
+        const m = Object.assign({}, g, { x: WW - g.x, flip: !g.flip });
+        if (!coversHead(g) && !coversHead(m)) items.push(g, m);
+      };
+      for (const c of cats) items.push({ type: 'goose', x: WW - c.x, y: c.y, s: catScale, flip: false, pal: c.pal });
+      for (let i = 0; i < Math.floor(geese / 2); i++) pair(Object.assign(rg(), { x: 20 + r() * (WW - 40), y: 150 + r() * (HH - 150) }));
+      const ov = 3 + Math.min(n * 2, 12);
+      for (const c of cats) for (let i = 0; i < ov; i++) {
+        const a = r() * Math.PI * 2, d = 20 + r() * 40;
+        pair(Object.assign(rg(), { x: c.x + Math.cos(a) * d, y: c.y + 8 + Math.abs(Math.sin(a)) * 25 + r() * 15 }));
+      }
+    }
+    // Trains: a parent goose leads a line of goslings. A kitten hides in each cat's line.
+    if (f.train) {
+      const addTrain = (lx, ly, len, skip) => {
+        const lead = { type: 'goose', x: lx, y: ly - 1.5, s: 0.75, flip: false, pal: pick(PALETTES) };
+        if (coversHead(lead)) return;
+        items.push(lead);
+        for (let i = 0; i < len; i++) {
+          if (i === skip) continue;
+          const g = { type: 'gosling', x: lx - 50 - i * TSP, y: ly, s: GS, flip: false };
+          if (!coversHead(g, true)) items.push(g);
+        }
+      };
+      trainSpecs.forEach(t => addTrain(t.lx, t.ly, t.len, t.j));
+      const extra = Math.min(2 + Math.floor((n - 16) / 3), 6);
+      for (let i = 0; i < extra; i++) {
+        const len = 4 + Math.floor(rng2() * 4);
+        addTrain(120 + len * TSP + rng2() * (WW - 200 - len * TSP), 200 + rng2() * (HH - 240), len, -1);
+      }
     }
 
     // ---- New content (rng2 only) ----
@@ -537,6 +767,7 @@
         else if (u < f.sleepShare + f.flyShare) g.pose = 'fly';
         else if (rng2() < f.speciesShare) g.species = pick(['canada', 'swan', 'duck']);
         else {
+          if (f.costumeShare && rng2() < f.costumeShare) g.cos = pick(COS_KINDS);
           if (rng2() < f.decoyShare) {
             const all = ['ears', 'hat', 'whiskers', 'tail'];
             const d = [all.splice(Math.floor(rng2() * all.length), 1)[0]];
@@ -545,8 +776,8 @@
           }
           if (rng2() < f.accShare) { g.acc = rng2() < 0.5 ? 'scarf' : 'tux'; g.col = pick(SCARF_COLORS); }
         }
-        if ((g.pose || g.species || g.decoy || g.acc) && coversHead(g, true)) {
-          delete g.pose; delete g.species; delete g.decoy; delete g.acc; delete g.col;
+        if ((g.pose || g.species || g.decoy || g.acc || g.cos) && coversHead(g, true)) {
+          delete g.pose; delete g.species; delete g.decoy; delete g.acc; delete g.col; delete g.cos;
         }
       }
     }
@@ -571,6 +802,20 @@
         break;
       }
     }
+    // Critters: hens, bunnies and cats of other colors that cost a miss
+    const catName = PALETTE_NAMES[PALETTES.indexOf(catPal)];
+    const CRITTER_MSG = { hen: 'That is a hen, not a cat! (costs a miss)', bunny: 'That is a bunny, not a cat! (costs a miss)',
+      orange: `That is an orange cat. Look for the ${catName} one! (costs a miss)`, black: `That is a black cat. Look for the ${catName} one! (costs a miss)` };
+    for (let k = 0; k < f.critterCount; k++) {
+      for (let t = 0; t < 30; t++) {
+        const x = 60 + rng2() * (WW - 120), y = 200 + rng2() * (HH - 240), kind = pick(['hen', 'bunny', 'orange', 'black']), s = catScale * (0.9 + rng2() * 0.2);
+        if (cats.some(c => Math.hypot(c.x - x, c.y - y) < 140) || toys.some(o => Math.hypot(o.x - x, o.y - y) < 70)) continue;
+        const toy = { type: 'toy', kind, x, y, s, msg: CRITTER_MSG[kind] };
+        if (coversHead(toy, true)) continue;
+        toys.push(toy); items.push(toy);
+        break;
+      }
+    }
     // Clutter (bushes, hay, fences...) drawn in the y-sorted order; never over a cat head.
     const reuse = n >= 4;
     const coversBox = (x1, y1, x2, y2, y) => heads.some(h => y >= h.cy && hit(x1, y1, x2, y2, h));
@@ -580,15 +825,18 @@
         const kind = pick(kinds), c = CLUTTER[kind], s = 0.7 + rng2() * 0.6, size = 100 * s;
         const px = x === null ? 20 + rng2() * (WW - 40) : x + (rng2() < 0.5 ? -1 : 1) * (15 + rng2() * 40);
         const py = y === null ? 165 + rng2() * (HH - 165) : y + 8 + rng2() * 20;
+        const mir = f.mirror && x === null;   // mirror levels place clutter in twin pairs
         if (coversBox(px - size * c.bw / 2, py - size * c.bh, px + size * c.bw / 2, py, py)) continue;
+        if (mir && coversBox(WW - px - size * c.bw / 2, py - size * c.bh, WW - px + size * c.bw / 2, py, py)) continue;
         items.push({ type: 'clutter', kind, x: px, y: py, s });
+        if (mir) items.push({ type: 'clutter', kind, x: WW - px, y: py, s, flip: true });
         return;
       }
     }
     if (f.clutter) {
       const budget = Math.max(0, 420 - geese - f.goslingGroups * 4 - f.toyCount - f.cats);
       const total = Math.min(Math.round(f.clutterCount * (f.zoom ? 1.5 : 1)), budget);
-      for (const c of cats) for (let i = 0; i < (n >= 8 ? 2 : 1); i++) addClutter(c.x, c.y, 15);
+      if (!f.mirror) for (const c of cats) for (let i = 0; i < (n >= 8 ? 2 : 1); i++) addClutter(c.x, c.y, 15);
       for (let i = 0; i < total; i++) addClutter(null, null, 1);
     }
     // Moving geese: plain upright geese that waddle sideways; never across a cat head, never the cat.
@@ -643,6 +891,7 @@
     }
     if (reuse) out += `<defs>${Object.keys(defs).map(id => `<g id="${id}">${defs[id]}</g>`).join('')}</defs>`;
     out += body;
+    out += themeOverlay(f.theme, rng2, WW, HH, cats);
     if (f.fog) {
       out += `<defs><radialGradient id="spotg"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
         <mask id="fogm" maskUnits="userSpaceOnUse" x="0" y="0" width="${WW}" height="${HH}"><rect width="${WW}" height="${HH}" fill="#fff"/>
@@ -661,12 +910,12 @@
       svg: out,
       w: WW, h: HH, fog: f.fog, zoom: f.zoom,
       geese: items.filter(i => i.type === 'goose' || i.type === 'gosling').length,
-      cats: cats.length,
+      cats: cats.length, catName,
       catInfo: cats.map(c => ({ x: c.x, y: c.y, pose: c.pose, dis: c.dis })),
       // click targets: each cat's head/body centre
       targets,
       target: targets[0],
-      toys: toys.map(t => ({ x: t.x, y: t.y - 100 * t.s * 0.45, r: 100 * t.s * 0.42 })),
+      toys: toys.map(t => ({ x: t.x, y: t.y - 100 * t.s * 0.45, r: 100 * t.s * 0.42, msg: t.msg })),
     };
   }
 
@@ -719,6 +968,11 @@
     $('catsLeft').textContent = built.cats;
     $('msg').textContent = built.cats > 1 ? `Find all ${built.cats} cats hiding among the geese!`
       : 'Find the one cat hiding among the geese. Click it!';
+    const ft = features(n);
+    if (ft.parade) $('msg').textContent += ' The geese march in rows. Find the cat that breaks the line!';
+    if (ft.train) $('msg').textContent += ' Baby geese follow their parent. A kitten hides in a line!';
+    if (ft.mirror) $('msg').textContent += ' Both sides match, except for one spot!';
+    if (ft.critterCount) $('msg').textContent += ` Look for the ${built.catName} cat. Other animals and cats are tricks!`;
     if (built.fog) $('msg').textContent += ' It is foggy: move the pointer to light your way.';
     if (built.zoom) $('msg').textContent += ' Drag to pan, scroll or pinch to zoom.';
     if (daily) $('msg').textContent = `Daily challenge ${daily}! ` + $('msg').textContent;
@@ -903,7 +1157,7 @@
     } else {
       const toy = state.toys.find(o => inside(p, o));
       if (toy) {
-        miss(overlay, p, "That's a toy cat, not the real one! (costs a miss)");
+        miss(overlay, p, toy.msg || "That's a toy cat, not the real one! (costs a miss)");
         if (!toy.marked) {
           toy.marked = true;
           overlay.insertAdjacentHTML('beforeend',
