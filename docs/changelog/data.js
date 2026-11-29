@@ -48,6 +48,11 @@ window.GAME_LOG = {
   'vault-diggers': {
     title: 'Vault Diggers', icon: '⛏',
     versions: [
+      { version: '1.0.1', date: '2026-11-29', changes: [
+        'The touch buttons are easier to reach on iPad and stay put.',
+        'The camera keeps your digger clear of the buttons.',
+        'Buttons let go when you switch apps, so nothing gets stuck.',
+      ] },
       { version: '1.0.0', date: '2026-11-27', changes: [
         'The first Vault Diggers! Play with 1 to 4 friends.',
         'Dig tunnels, sneak past the guards, grab the gold and escape.',

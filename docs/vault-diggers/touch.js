@@ -68,6 +68,7 @@ export function initTouch(root, handlers) {
   };
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (padPointer !== null) return; // a second finger on the pad is ignored
     padPointer = e.pointerId;
     pad.setPointerCapture(e.pointerId);
     track(e);

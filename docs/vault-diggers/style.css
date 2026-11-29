@@ -54,7 +54,7 @@ input { -webkit-user-select: text; user-select: text; }
 #touch { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 #touch[hidden] { display: none; }
 #touch .pad, #touch button { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
-#touch .pad { position: absolute; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom));
+#touch .pad { position: absolute; left: calc(24px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom));
   width: min(38vmin, 200px); height: min(38vmin, 200px); border-radius: 50%; background: #0b0d1a88; border: 2px solid #3a3f6e; }
 #touch .ring { position: absolute; inset: 28%; border-radius: 50%; border: 1px dashed #3a3f6e; }
 #touch .knob { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; border-radius: 50%;
@@ -65,7 +65,7 @@ input { -webkit-user-select: text; user-select: text; }
 #touch .down { bottom: 6%; left: 50%; transform: translateX(-50%); }
 #touch .left { left: 6%; top: 50%; transform: translateY(-50%); }
 #touch .right { right: 6%; top: 50%; transform: translateY(-50%); }
-#touch .actions { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: flex-end; }
+#touch .actions { position: absolute; right: calc(24px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: flex-end; }
 #touch .dig { width: min(20vmin, 104px); height: min(20vmin, 104px); border-radius: 50%; padding: 0; font-size: min(7vmin, 34px);
   color: #fff; background: #b5562bcc; border: 3px solid #ffb48a; display: grid; place-content: center; line-height: 1; }
 #touch .dig.right { margin-bottom: min(9vmin, 46px); }

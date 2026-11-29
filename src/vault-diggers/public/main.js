@@ -43,14 +43,32 @@ scene.add(sun, sun.target);
 const glow = new THREE.PointLight(0xffb040, 40, 30, 1.6);
 scene.add(glow);
 
+// On touch screens the top bar and the bottom pad/buttons cover part of the picture. Instead of nudging the
+// world, shift the whole image so the 3D view's centre sits in the free area between them.
+function viewInsets() {
+  if (!touchMode) return { top: 0, bottom: 0 };
+  const w = innerWidth, h = innerHeight;
+  const bar = $('top').getBoundingClientRect();
+  const top = Math.max(bar.height ? bar.bottom : 0, w > h ? 64 : 120) + 8;
+  const bottom = Math.min(0.38 * Math.min(w, h), 200) + 28 + 8;
+  return { top, bottom };
+}
+function applyInsets() {
+  const w = innerWidth, h = innerHeight, { top, bottom } = viewInsets();
+  if (top || bottom) camera.setViewOffset(w, h, 0, (bottom - top) / 2, w, h); else camera.clearViewOffset();
+}
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  applyInsets();
   camera.updateProjectionMatrix();
   if (level) fitCamera(false);
 }
 addEventListener('resize', resize);
+// iPad can change the visible size (rotation, Split View, floating keyboard) without a timely "resize".
+addEventListener('orientationchange', () => setTimeout(resize, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- textures & materials
 function canvasTex(size, draw, repeat) {
@@ -227,13 +245,15 @@ function buildLevel(msg) {
 function fitCamera(reset) {
   const cx = level.w / 2 - 0.5, cy = -level.h / 2 + 0.5;
   const vf = THREE.MathUtils.degToRad(camera.fov);
-  // On touch screens the pad and dig buttons cover the bottom ~28% of the screen: frame the level above them.
-  const bottomPad = touchMode ? 0.28 : 0;
-  const dH = (level.h / 2 + 1.5) / (Math.tan(vf / 2) * (1 - bottomPad));
+  // Frame the level inside the free area (see viewInsets), not under the pad, buttons and top bar.
+  applyInsets();
+  const ins = viewInsets();
+  const free = Math.max(0.4, 1 - (ins.top + ins.bottom) / innerHeight);
+  const dH = (level.h / 2 + 1.5) / (Math.tan(vf / 2) * free);
   const dW = (level.w / 2 + 1.5) / (Math.tan(vf / 2) * camera.aspect);
   const dist = Math.max(dH, dW);
-  const shift = Math.tan(vf / 2) * dist * bottomPad; // world units to move the view down
-  controls.target.set(cx, cy - shift, 0);
+  const shift = 0;
+  controls.target.set(cx, cy, 0);
   // Fog starts beyond the whole level, so the overview of a big map is never hidden.
   scene.fog.near = dist * 1.1; scene.fog.far = dist * 2.4;
   camera.far = Math.max(200, dist * 4); camera.updateProjectionMatrix();
@@ -742,6 +762,7 @@ const touch = initTouch(document.body, {
 const syncTouch = () => {
   document.body.classList.toggle('touch', touchMode);
   if (touchMode && hud.hidden === false) touch.show(); else touch.hide();
+  applyInsets(); camera.updateProjectionMatrix();
   if (level) fitCamera(followCam ? false : 'overview');
 };
 syncTouch();
@@ -760,7 +781,8 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { pause(); e.preventDefault(); return; }
   // While a level waits to start, any other key (except camera/mute) starts it.
   if (lastState?.hold === 'ready' && !e.repeat && !['KeyC', 'KeyM'].includes(e.code) && !KEYS[e.code]) { pause(); e.preventDefault(); return; }
-  if (KEYS[e.code] && touchMode && e.code.startsWith('Arrow')) { touchMode = false; syncTouch(); }
+  // Only a mouse-and-keyboard machine switches the touch controls off. An iPad with a keyboard keeps them.
+  if (KEYS[e.code] && touchMode && e.code.startsWith('Arrow') && !matchMedia('(pointer: coarse)').matches) { touchMode = false; syncTouch(); }
   if (KEYS[e.code]) { down.add(KEYS[e.code]); sendInput(); e.preventDefault(); }
   else if (['KeyZ', 'KeyQ', 'Comma'].includes(e.code)) { dig(-1); e.preventDefault(); }
   else if (['KeyX', 'KeyE', 'Period'].includes(e.code)) { dig(1); e.preventDefault(); }
@@ -768,9 +790,12 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyM' && !e.repeat) { muted = !muted; }
 });
 addEventListener('keyup', (e) => { if (KEYS[e.code]) { down.delete(KEYS[e.code]); sendInput(); } });
-addEventListener('blur', () => { down.clear(); touchDir = { dx: 0, dy: 0 }; sendInput(); });
+const letGo = () => { down.clear(); touch.reset(); touchDir = { dx: 0, dy: 0 }; sendInput(); };
+addEventListener('blur', letGo);
+addEventListener('pagehide', letGo);
 // Solo: pause automatically when the tab is hidden. In multiplayer the others keep playing.
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) letGo();
   if (document.hidden && net?.mode === 'solo' && lastState && !lastState.hold && lastState.status === 'playing') pause();
 });
 
@@ -812,8 +837,11 @@ function frame() {
       me = [...runners.entries()].find(([k, e]) => k.startsWith('p') && e.alive)?.[1] || me;
     }
     if (me) {
-      const fx = THREE.MathUtils.clamp(me.x, 8, level.w - 9), fy = THREE.MathUtils.clamp(me.y, 5, level.h - 6);
-      followPos.set(fx, -fy + 1 - (touchMode ? 3 : 0), 0);
+      // Stay inside the level's edges, but never let the digger drift far from the middle of the free area
+      // (otherwise it can end up under the top bar, the pad or the dig buttons).
+      const near = (v, c, max) => v + THREE.MathUtils.clamp(c - v, -max, max);
+      const fx = near(me.x, THREE.MathUtils.clamp(me.x, 8, level.w - 9), 5), fy = near(me.y, THREE.MathUtils.clamp(me.y, 5, level.h - 6), 2.5);
+      followPos.set(fx, -fy + 1, 0);
       const delta = followPos.clone().sub(controls.target).multiplyScalar(1 - Math.exp(-5 * dt));
       controls.target.add(delta); camera.position.add(delta);
       const off = camera.position.clone().sub(controls.target);
