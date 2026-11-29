@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Q+Uf022N7iSlvcft4tLO3GzEI7AWaxBSD65RRQmlx1c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-43UoRSIuaf2XHiVfbV6MXXNP7Ei3sC2wyInJUv9AoQ0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Games</title>
@@ -78,6 +78,7 @@
   a.card.c-orange { --accent: #c2410c; --tint: #ffeedd; }  /* white on accent >= 5:1 */
   a.card.c-blue   { --accent: #1d4ed8; --tint: #e3edff; }
   a.card.c-green  { --accent: #15803d; --tint: #dff7e6; }
+  a.card.c-purple { --accent: #6d28d9; --tint: #efe7ff; }
 
   .ver { margin: 0; padding: 0 6px; font-size: 1.05rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .ver b { color: var(--ink); }
@@ -109,8 +110,12 @@
 <script>
   // To add a game: put it in its own folder with an index.html, add a screenshot to assets/, then add an entry here.
   // Also add its first version to changelog/data.js. The version on each card comes from there.
-  // color: c-orange | c-blue | c-green
+  // color: c-orange | c-blue | c-green | c-purple
   const GAMES = [
+    { title: 'Adventures in Dreamland', icon: '👑', path: 'adventures-in-dreamland/', color: 'c-purple', image: 'assets/adventures-in-dreamland.jpg',
+      alt: 'A floating castle above two green islands and a bright sea, with the words Adventures in Dreamland, Lost Crown.',
+      tags: ['1 player', 'Story and puzzles'],
+      description: 'You lost your royal crown! Read a big story, make a dragon friend, and solve puzzles to get home.' },
     { title: 'Geese Cat', icon: '🪿', path: 'geese-cat/', color: 'c-orange', image: 'assets/geese-cat.jpg',
       alt: 'A big flock of white, grey and brown geese with one small white cat hiding in the middle.',
       tags: ['1 player', 'Spot it!'],

@@ -3,6 +3,18 @@
 // Write for kids: 4th grade reading level, short sentences, plain words, 2 to 5 bullets per version.
 // Version numbers: first number = big new things, middle = new levels or features, last = small fixes.
 window.GAME_LOG = {
+  'adventures-in-dreamland': {
+    title: 'Adventures in Dreamland', icon: '👑',
+    versions: [
+      { version: '1.0.0', date: '2026-11-29', changes: [
+        'The first Adventures in Dreamland! You lost your crown. Find it and get home to your castle.',
+        'Make friends with Sorrel the dragon, sail the sea, and visit ten magic places.',
+        'Solve riddles and puzzles. Easy hints help if you get stuck.',
+        'Pick Cozy or Brave play, and choose big text and colors that are easy to read.',
+        'Your game saves on this device, so you can stop and come back later.',
+      ] },
+    ],
+  },
   'geese-cat': {
     title: 'Geese Cat', icon: '🪿',
     versions: [

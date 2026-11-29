@@ -4,6 +4,8 @@ A Twine 2.x interactive fiction game for ages 8-14, written in the SugarCube 2.3
 
 Story IFID: `5A379F19-E135-44CA-AFE5-D05F1CDA2534`. Start passage: `Title Screen`.
 
+This game lives in the AI Games repo at `src/adventures-in-dreamland/`. The published copy is `docs/adventures-in-dreamland/` (GitHub Pages). Never hand-edit the published copy: change the source here and run `./publish.sh`. The repo-wide rules in the root `AGENTS.md` (privacy, kids' audience, CSP, changelog) also apply.
+
 Detailed design notes, key items, characters, and state variables are in `.kiro/steering/agent.md`. Read it before changing story content. The roadmap is `todo.md`.
 
 ## Where things are
@@ -12,7 +14,8 @@ Detailed design notes, key items, characters, and state variables are in `.kiro/
 |------|---------|
 | `src/Adventures in Dreamland - Lost Crown.twee` | The story source. The only file to edit for story content. |
 | `audio/` | Music and sound files, cached in `StoryInit`. |
-| `serve.sh` | Compiles with Tweego into `build/` and serves it locally. |
+| `publish.sh` | Builds the game into `../../docs/adventures-in-dreamland/` with the site footer and Content Security Policy (via `tools/aigames-wrap.js`). `./publish.sh --zip` makes a stand-alone copy in `dist/`. |
+| `serve.sh` | Compiles with Tweego into `build/` and serves it locally for quick testing. |
 | `media/` | Locally hosted pictures (`whale.webp`). `serve.sh` links it into `build/`. |
 | `fonts/` | Self-hosted web fonts (Cinzel, Lora, Font Awesome Free) and their licenses in `fonts/LICENSES/`. Loaded by `src/fonts.css`. `serve.sh` links it into `build/`. |
 | `src/deep-polish.twee` | Deepening D8: postcards and late replies on the Errand Board, four last Treehouse rooms, two choices, five help dialogs (Credits, Grown-Ups Notes, Difficulty Notes, Read Aloud Help, Where Was I) and a Journal Help section. See agent.md, D8. |
@@ -35,7 +38,7 @@ Stylesheet (`StoryStylesheet`) and script (`StoryScript`) live inside the `.twee
 
 ## Use the Twine MCP tools
 
-The `twine` MCP server (`twine-mcp`) is configured with `TWINE_PROJECT` set to this repository. It reads `src/**/*.twee`, so story files must stay under `src/`. The story name for every tool call is `Adventures in Dreamland - Lost Crown`.
+The `twine` MCP server (`twine-mcp`) is configured with `TWINE_PROJECT` set to this game's folder (`aigames/src/adventures-in-dreamland`). It reads `src/**/*.twee`, so story files must stay under `src/`. The story name for every tool call is `Adventures in Dreamland - Lost Crown`.
 
 Prefer these tools over reading or grepping the 800 KB `.twee` file:
 
@@ -79,7 +82,7 @@ This game is for children, so privacy and security come first. No third party ma
 - **Read Aloud uses only voices installed on the device** (`voice.localService === true`). Browser network voices, such as "Google UK English", send text to a third party and must never be selected.
 - **Fonts and icons.** Only use self-hosted web fonts with a license that allows hosting (for example SIL OFL). System fonts such as Georgia cannot be hosted, so do not rely on them. Icons must be Font Awesome Free solid or regular only. Do not use Pro-only names such as `fa-sword`, `fa-lantern`, `fa-ball-pile`, or the `fal` style. Check any new icon name exists in Free before using it.
 - **External links.** Do not add links that leave the game. If one is ever needed, it needs an explicit decision from the project owner.
-- **Hosting.** When the game is published, serve it over HTTPS with a strict Content Security Policy such as `default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'`, and do not enable server analytics. (Not legal advice. If real players under 13 use a hosted version, check COPPA obligations.)
+- **Hosting.** The game is published on the AI Games GitHub Pages site. `tools/aigames-wrap.js` adds its Content Security Policy: `default-src 'none'`, scripts only from the site plus SugarCube's two engine scripts by hash, and `'unsafe-eval'` (SugarCube runs story code with eval; this cannot be avoided). Fonts, pictures and audio must come from the site itself. Never add inline event handlers (`onclick=`, `onerror=` and so on), because the policy blocks them; attach handlers in a script passage instead (see `src/zz-theme.twee`). (Not legal advice. If real players under 13 use a hosted version, check COPPA obligations.)
 - **Check before release.** Load the compiled game in a browser and list every network request. All of them must go to the game's own origin.
 - **Assets.** Any new audio, image, or font needs a row in the table above before it ships.
 

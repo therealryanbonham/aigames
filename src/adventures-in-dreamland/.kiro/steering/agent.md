@@ -21,7 +21,7 @@ Guidelines:
 
 ## Story File
 
-The main game file is `src/Adventures in Dreamland - Lost Crown.twee`.
+The game lives in the AI Games repo at `src/adventures-in-dreamland/`. The main story file is `src/adventures-in-dreamland/src/Adventures in Dreamland - Lost Crown.twee`; other `.twee` files in that `src/` folder hold the later acts and systems. Publish with `./publish.sh` (writes `docs/adventures-in-dreamland/`).
 
 ## Game Structure
 

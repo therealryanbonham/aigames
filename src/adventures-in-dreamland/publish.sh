@@ -1,24 +1,27 @@
 #!/bin/bash
-# Build a ready-to-upload copy of the game.
+# Build the game and publish it into the AI Games site.
 #
 #   ./publish.sh
-#       Makes dist/adventures-in-dreamland/ (index.html plus audio, fonts and media as real files)
-#       and dist/adventures-in-dreamland.zip. Upload the folder (or the zip) to any static web host.
-#
-#   ./publish.sh --aigames /path/to/aigames
-#       Publishes into the AI Games site at /path/to/aigames/docs/adventures-in-dreamland/,
+#       Builds into ../../docs/adventures-in-dreamland/ (the AI Games site, served by GitHub Pages),
 #       with the site's shared footer and a strict Content Security Policy (tools/aigames-wrap.js).
-#       Then update docs/changelog/data.js there if this is a new version, and commit that repo.
+#       Then add a version to docs/changelog/data.js if this is a new release, and commit.
+#
+#   ./publish.sh --zip
+#       Makes a stand-alone copy in dist/adventures-in-dreamland/ and dist/adventures-in-dreamland.zip,
+#       without the AI Games footer, for uploading somewhere else.
 set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TWEEGO="$SCRIPT_DIR/tools/tweego/tweego"
-MODE="zip"
-OUT="$SCRIPT_DIR/dist/adventures-in-dreamland"
-if [ "$1" = "--aigames" ]; then
-    [ -d "$2/docs" ] || { echo "Usage: ./publish.sh --aigames /path/to/aigames (needs a docs/ folder)" >&2; exit 2; }
-    MODE="aigames"
-    OUT="$(cd "$2" && pwd)/docs/adventures-in-dreamland"
+MODE="aigames"
+OUT="$(cd "$SCRIPT_DIR/../.." && pwd)/docs/adventures-in-dreamland"
+if [ "$1" = "--zip" ]; then
+    MODE="zip"
+    OUT="$SCRIPT_DIR/dist/adventures-in-dreamland"
+elif [ ! -d "$SCRIPT_DIR/../../docs" ]; then
+    echo "Cannot find the AI Games docs/ folder at $SCRIPT_DIR/../../docs. Use ./publish.sh --zip instead." >&2
+    exit 2
 fi
+[ -x "$TWEEGO" ] || { echo "Tweego not found at $TWEEGO (it is git-ignored; download it from https://www.motoslave.net/tweego/)." >&2; exit 2; }
 
 rm -rf "$OUT"
 [ "$MODE" = "zip" ] && rm -f "$SCRIPT_DIR/dist/adventures-in-dreamland.zip"

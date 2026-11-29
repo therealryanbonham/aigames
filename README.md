@@ -12,10 +12,11 @@ A small collection of browser games. The published site lives in `docs/` (served
 5. Add its first version to `docs/changelog/data.js`. The index page shows the latest version from there. Add a new entry each time you publish a change, in simple words kids can read.
 
 ## Games
+- **Adventures in Dreamland** (`docs/adventures-in-dreamland/`): a long story-and-puzzle adventure (Twine, SugarCube 2.37.3) for ages 8 to 14. `docs/adventures-in-dreamland/` is build output only. Source is in `src/adventures-in-dreamland/` (story files in its `src/`, notes in its `AGENTS.md`); run `./publish.sh` there to regenerate it. Needs the Tweego compiler in `src/adventures-in-dreamland/tools/tweego/` (not in git).
 - **Geese Cat** (`docs/geese-cat/`): find the hidden cat among the geese.
 - **Vault Diggers** (`docs/vault-diggers/`): co-op 3D dig-and-dash heist for 1 to 4 players. `docs/vault-diggers/` is build output only. Source is in `src/vault-diggers/`; run `npm install && npm run build` there to regenerate it.
 - **Turtle Drawing** (`docs/turtle-ide/`): Logo turtle-graphics editor with an IDE-style UI, tutorial lessons and a searchable reference. Vendors JSLogo (Apache-2.0, Joshua Bell) in `docs/turtle-ide/vendor/`.
 
 ## License and credits
 - Code written for this repo is MIT licensed. See [`LICENSE`](LICENSE).
-- Bundled third-party libraries keep their own licenses: three.js (MIT) and JSLogo (Apache-2.0). Details are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- Bundled third-party libraries keep their own licenses: three.js (MIT), JSLogo (Apache-2.0), SugarCube (BSD-2-Clause), Font Awesome Free and several SIL OFL fonts. Adventures in Dreamland's music is by David Fesliyan (Fesliyan Studios), used free for non-commercial play with credit. Details are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
