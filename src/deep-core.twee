@@ -1,0 +1,630 @@
+:: D0 Core Script [script]
+/* ===== D0 core: compact flags, traits, choices, collections, companion moments, voyages, errands,
+   Moon-Post, nearby links, extra actions, arcade and High Scores, Journal tabs, Treehouse panels.
+   Everything is lazy: state is created on first use, so older saves keep working.
+   Registry order is the save format. Only ever append to a list in setup.reg. ===== */
+(function () {
+  'use strict';
+
+  const V = () => State.variables;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ensure = (name, init) => { if (V()[name] == null) { V()[name] = init; } return V()[name]; };
+  const LB = '[' + '[', RB = ']' + ']';
+  const el = (tag, cls, text) => { const $e = $(document.createElement(tag)); if (cls) { $e.addClass(cls); } if (text != null) { $e.text(text); } return $e; };
+  const icon = (name, style) => '<i class="' + (style || 'fas') + ' fa-' + name + '" aria-hidden="true"></i>';
+  const here = () => (typeof passage === 'function' ? passage() : '');
+  const trackers = () => !setup.isCozy();
+
+  // ---------- friends (also the warm-heart keys) ----------
+  // key: [display name, state flag that proves the player met them (or null)]
+  const NPC = {
+    sorrel: ['Sorrel', 'sorrelFriendship'], carvello: ['Carvello', 'shipwrightTalked'], chief: ['the Village Chief', 'villageChiefToldStory'],
+    flipflop: ['Flip-Flop', null], marzipan: ['Madam Marzipan', 'journalTutorial'], troll: ['Thistlebump', 'trollFriend'],
+    fudge: ['Mayor Fudge', null], pim: ['Baker Pim', null], wafer: ['Wafer', null], jelly: ['Jelly', null], tuft: ['Tuft', 'cookieMysteryDone'],
+    mako: ['Mako', null], tavi: ['Tavi', null], shaman: ['the Shaman', 'unlockHiddenTemple'], tipple: ['Granny Tipple', 'houseRiddleSolved'],
+    quill: ['Quill', 'quillMet'], pendle: ['Pendle', null], hollis: ['Keeper Hollis', 'keeperMet'], tamsin: ['Conductor Tamsin', 'reefMet'],
+    crumpet: ['Captain Crumpet', 'coveMet'], cabinboy: ['the Cabin Boy', null], echospirit: ['the Echo Spirit', null],
+    starkeeper: ['Ambrose Glimmer', 'starKeeperTalked'], pearl: ['Pearl', 'pearlMet'], fenn: ['Fenn', 'fennMet'], hush: ['Mistress Hush', 'hushMet'],
+    mitten: ['Mitten', 'mittenMet'], hoarfrost: ['Warden Hoarfrost', 'wardenMet'], shopkeeper: ['the Snowglobe Shopkeeper', 'shopMet'],
+    cogsby: ['Cogsby', 'clankMet'], tuppence: ['Mayor Tuppence', 'mayorMet'], marco: ['Marco', 'marcoMet'],
+    bartholomew: ['Bartholomew Bookworm', 'bookwormTalked'], builders: ['the Three Builders', 'buildersMet'],
+    gardener: ['the Beanstalk Gardener', 'gardenerMet'], chatterwing: ['Dame Chatterwing', 'gossipMet'], hoodedgirl: ['the Hooded Girl', 'girlMet'],
+    pip: ['Pip', 'pipMet'], cinderwing: ['Elder Cinderwing', 'cinderwingMet'], cousins: ['Green and Gold', 'cousinsMet'],
+    wisp: ['Wisp', 'wispMet'], bellwick: ['Steward Bellwick', 'castleMet']
+  };
+  setup.npcs = NPC;
+
+  // ---------- registry: the order of each list is the save format. Append only. ----------
+  setup.reg = {
+    // Forgotten Dreams. Passage name is "Fragment - <key>".
+    frag: ['Ash Writing', 'Attic Crown Hole', 'Backwards Bedtime Story', 'Bell Rope Tag', 'Bell That Rings for No One', 'Bookmark at To Be Continued',
+      'Button in the Dark', 'Carved Keeper', 'Chair Worn Smooth', 'Egg with No Name', 'Empty Snowglobe House', 'Half a Lullaby', "Hooded Girl's Drawing",
+      'Letter Never Sent', 'Library Card with No Name', 'Lighthouse Logbook', 'Margin Note', 'Mended Dream', 'Message in a Bottle', 'Moon Pool Reflection',
+      'Music Box Winding Down', 'Seed Packet Marked Someday', 'Teacup with Two Names', "The Echo's Half Name", "The Keeper's Door", "The Keeper's Stool",
+      'The Quiet Shelf', 'Unfinished Drawing', 'Visiting Hours Watch', 'Warm Stone Handprint'],
+    // Companion moments. Passage name is "Moment - <key>".
+    mom: ['Beanstalk Top Leaf', 'Bell Meadow Nap', 'Bell Tower Echo', 'Bridge of Sentences', "Carvello's Camp Supper", 'Cave Echo Pool', 'Chart Table',
+      'Clock Fountain', 'Cloud Dock Landing', 'Comet Slide', 'Courtyard Return', 'Cradle Room', 'Dream Library Steps', 'Echo Beach Greeting',
+      'Emberhollow Overlook', 'Fog Bank Song', 'Glowworm Nook', 'Hoarfrost Kitchen', 'Kitchen Warmth', 'Kite Garden', 'Lantern Deck', 'Lantern Pond Wish',
+      'Lighthouse Stairs', 'Margin Path', 'Maze Turn', 'Moon Pool Reflection', 'Music Box Room', 'Observatory First Night', 'Pantry Shelf', 'Pillow Hill',
+      "Pip's Nest", 'Reef Lullaby', 'Rooftop Walk', 'Sailboat Morning', 'Secret Passage Walk', 'Singing Rocks', 'Sledding Ridge', 'Snowman Row',
+      'Staircase Landing', 'Treehouse Perch'],
+    shell: ['Brass Shell', 'Castle Shell', 'Cave Pool Shell', 'Dock Shell', 'Echo Beach Shell', 'Frost Shell', 'Page Shell', 'Pond Cloud Shell',
+      'Rain Cellar Shell', 'Rising Tide Shell', 'Tide Pool Shell', 'Whale Song Shell'],
+    // D7 renamed the two reserved drawings (Garden Wall, Tower Beam) before any passage used them.
+    draw: ['Armory Wall', 'Crystal Whisper', 'Glowworm Ceiling', 'Hollow Ceiling', 'Pantry Wall', 'Staircase Wall', 'Garden Wall', 'Tower Beam'],
+    lost: ["Ambrose's Spectacles", "Carvello's Chisel", "Chatterwing's Silver Button", "Cogsby's Key Wheel", "Crumpet's Hat Feather", "Hollis's Lens Cap",
+      "Quill's Bookmark", "Shopkeeper's Tiny Key", "Tamsin's Baton", "Tipple's Spoon"],
+    page: ['A Hat Full of Weather', 'Lullaby for a Lamp', 'Snow That Wanted to Stay', 'The Beanstalk Who Stayed Small', 'The Brave Little Buoy',
+      'The Clockwork Bird', "The Magpie's Secret", 'The Sleepy Comet', 'The Upside-Down Fox'],
+    chart: ['Bottle Reef Scrap', 'Dust Workshop Map', 'Kite Tail Scrap', 'Market Corner', 'Moon Pool Edge', 'Seaweed Corner'],
+    recipe: ['Castle Soup', 'Crumb Cake', 'Friendship Pie', 'Jelly Jam', 'Starlight Cocoa', 'Sugar Bread', 'Wafer Crisps'],
+    // Treehouse trophies. Details are in setup.trophyInfo. Lantern trophies are added by setup.syncTrophies().
+    trophy: ['lanternWinter', 'lanternBrass', 'lanternStory', 'lanternEmber', 'warmScarf', 'bookPlate', 'secretCompass', 'wishLamp', 'wishBell', 'wishSwing',
+      'cookServed', 'chapterReturned', 'puppetGift', 'pennantFlag', 'seedPot', 'moonKite'],
+    // Reserved for the bedtime reader.
+    book: ['Bedtime Book One', 'Bedtime Book Two', 'Bedtime Book Three', 'Bedtime Book Four', 'Bedtime Book Five'],
+    // Dream Seed keys that can be shown to the Treehouse garden (same keys as setup.addSeed).
+    seed: ['sorrel', 'chief', 'tuft', 'troll', 'balloon', 'garden', 'quill', 'marco', 'mitten', 'chapter', 'wisp', 'keeper'],
+    warm: Object.keys(NPC),
+    // One-time notes: the Journal Guide, the Treehouse welcome.
+    flag: ['journalGuide', 'treeWelcome', 'scoutSeen', 'cloudSwing', 'pondSeen', 'marz2', 'marz3', 'thistle2', 'thistle3', 'fudge2', 'fudge3', 'pim2', 'wafer2', 'jelly2', 'tuft2',
+      'flip3', 'mako2', 'tavi2', 'shaman2', 'shaman3', 'tipple2', 'quill2', 'pendle2', 'mirrorLens', 'hammockSeed', 'hourCellar', 'hourCeiling',
+      'qBookCellar', 'qBookHammock', 'qBookInk', 'qBookRoof', 'bmReturned', 'floatFlag',
+      'crystalLens', 'lensPirate', 'lensGiven', 'wordWel', 'wordCo', 'wordMe', 'wordSaid', 'verseDock', 'verseShallows', 'verseBarrel', 'poemRead',
+      'noteMaze', 'noteGarden', 'notePlayed', 'bookReef', 'bookCamp', 'echoSeed', 'hollis2', 'hollis3', 'tamsin2', 'crumpet2', 'crumpet3',
+      'cabin2', 'echo2', 'carvello2', 'carvello3', 'tuneSecret', 'letter2',
+      'starkeeper2', 'starkeeper3', 'pearl2', 'fenn2', 'hush2', 'windCharm', 'speedyJig', 'shellSong', 'moonBead',
+      'mitten2', 'hoarfrost2', 'shopkeeper2', 'globeLake', 'globeHill', 'frostSeed', 'cogsby2', 'cogsby3', 'tuppence2', 'marco2', 'marco3', 'springFitted', 'paradeSet',
+      'gearSeed', 'letterDelivered',
+      'bartholomew2', 'bartholomew3', 'builders2', 'gardener2', 'chatterwing2', 'girl2', 'pip2', 'cinderwing2', 'cousins2', 'chapterPond', 'chapterNook', 'whisperBench', 'pageSeed', 'emberSeed', 'woodBook',
+      'wisp2', 'wisp3', 'bellwick2', 'bellwick3', 'wordLampA', 'wordLampB', 'wordLampC', 'keyPantry', 'keyArmory', 'keyGarden']
+  };
+  const index = {};
+  Object.keys(setup.reg).forEach(function (s) { index[s] = new Map(setup.reg[s].map((k, i) => [k, i])); });
+
+  // ---------- 1. compact flags: 31-bit words ----------
+  const BITS = 31;
+  function pos(set, key) { const m = index[set]; return m && m.has(key) ? m.get(key) : -1; }
+  setup.bit = {
+    has(set, key) {
+      const i = pos(set, key);
+      if (i < 0) { return false; }
+      const a = (V().bits || {})[set];
+      return !!(a && ((a[(i / BITS) | 0] | 0) & (1 << (i % BITS))));
+    },
+    add(set, key) {
+      const i = pos(set, key);
+      if (i < 0) { console.warn('D0: unknown key "' + key + '" in set "' + set + '"'); return false; }
+      if (setup.bit.has(set, key)) { return false; }
+      const b = ensure('bits', {});
+      const a = b[set] || (b[set] = []);
+      const w = (i / BITS) | 0;
+      while (a.length <= w) { a.push(0); }
+      a[w] = (a[w] | 0) | (1 << (i % BITS));
+      return true;
+    },
+    count(set) { return (setup.reg[set] || []).filter(k => setup.bit.has(set, k)).length; },
+    keys(set) { return (setup.reg[set] || []).filter(k => setup.bit.has(set, k)); }
+  };
+
+  // ---------- 2. traits and warm friends ----------
+  setup._replay = false;
+  setup.nudge = function (name, n) {
+    if (setup._replay || !['kind', 'curious', 'brave'].includes(name)) { return; }
+    const d = Math.max(0, Math.floor(Number(n) || 0));
+    V()[name] = Math.min(40, (V()[name] | 0) + d);
+  };
+  setup.trait = function (name) { const n = V()[name] | 0; return n >= 15 ? 'high' : (n >= 6 ? 'mid' : 'low'); };
+  setup.warm = function (key) { if (setup._replay) { return false; } return setup.bit.add('warm', key); };
+  setup.visit = function (key) { const r = ensure('rel', {}); r[key] = (r[key] | 0) + 1; return r[key]; };
+  setup.npcMet = function (key) {
+    const n = NPC[key]; if (!n) { return false; }
+    return !!((V().rel || {})[key] || (n[1] && V()[n[1]]) || setup.bit.has('warm', key));
+  };
+  Macro.add('nudge', { handler() { setup.nudge(String(this.args[0]), this.args.length > 1 ? this.args[1] : 1); } });
+  Macro.add('warm', { handler() { setup.warm(String(this.args[0])); } });
+  Macro.add('visit', { handler() { setup.visit(String(this.args[0])); } });
+
+  // ---------- 3. choices ----------
+  setup.chose = key => (ensure('choices', {})[key] || '');
+  Macro.add('choose', {
+    tags: ['opt'],
+    handler() {
+      const key = String(this.args[0]);
+      const opts = this.payload.slice(1).map(p => ({ id: String(p.args[0]), label: String(p.args[1]), body: String(p.contents).trim() }));
+      const $w = $('<div class="choice-box" role="group"></div>').attr('data-choice', key).appendTo(this.output);
+      const show = function (id, replay) {
+        const o = opts.find(x => x.id === id);
+        $w.empty().removeClass('pending');
+        if (!o) { return; }
+        const was = setup._replay; setup._replay = !!replay;
+        try { $('<div class="choice-result"></div>').appendTo($w).wiki(o.body); } finally { setup._replay = was; }
+      };
+      const chosen = setup.chose(key);
+      if (chosen && opts.some(o => o.id === chosen)) { show(chosen, true); return; }
+      $w.addClass('pending').attr('aria-label', 'Choose one');
+      opts.forEach(function (o) {
+        $('<button type="button" class="choice-btn"></button>').text(o.label).on('click', function () {
+          ensure('choices', {})[key] = o.id;
+          show(o.id, false);
+          const $m = $w.closest('[data-mom]');
+          if ($m.length) { setup.bit.add('mom', String($m.attr('data-mom'))); }
+        }).appendTo($w);
+      });
+    }
+  });
+
+  // ---------- 4. dialogs that open a passage ----------
+  setup.openPassageDialog = function (title, name, temps) {
+    if (!Story.has(name)) { console.warn('D0: missing passage "' + name + '"'); return false; }
+    Dialog.setup(String(title), 'treehouse-dialog');
+    if (temps) { Object.keys(temps).forEach(k => { State.temporary[k] = temps[k]; }); }
+    Dialog.wiki(Story.get(name).processText());
+    Dialog.open();
+    return true;
+  };
+
+  // ---------- 5. collections and Forgotten Dreams ----------
+  const SETS = {
+    frag: { label: 'Forgotten Dreams', one: 'Forgotten Dream', prefix: 'Fragment - ', icon: 'moon', deed: ['Dream Finder', 'You found every Forgotten Dream.'] },
+    shell: { label: 'Song Shells', one: 'Song Shell', prefix: 'Shell - ', icon: 'water', deed: ['Shell Singer', 'You found every Song Shell.'] },
+    draw: { label: 'Cave Drawings', one: 'Cave Drawing', prefix: 'Drawing - ', icon: 'pen', deed: ['Wall Reader', 'You found every wall drawing.'] },
+    lost: { label: 'Lost Things', one: 'Lost Thing', prefix: 'Lost - ', icon: 'key', deed: ['Finder of Lost Things', 'You found every lost thing.'] },
+    page: { label: 'Story Pages', one: 'Story Page', prefix: 'Page - ', icon: 'book-open', deed: ['Story Gatherer', 'You gathered every story page.'] },
+    chart: { label: 'Chart Pieces', one: 'Chart Piece', prefix: 'Chart - ', icon: 'map', deed: ['Chart Maker', 'You found every chart piece.'] },
+    recipe: { label: 'Recipe Cards', one: 'Recipe Card', prefix: 'Recipe - ', icon: 'utensils', deed: ['Recipe Keeper', 'You found every recipe card.'] }
+  };
+  setup.collectSets = SETS;
+  setup.collect = {
+    add(set, key) {
+      if (!SETS[set]) { return false; }
+      const fresh = setup.bit.add(set, key);
+      if (!fresh) { return false; }
+      setup.notify(icon('book') + ' Added to your Journal');
+      if (set === 'frag' && setup.bit.count('frag') === 1 && !setup.bit.has('flag', 'journalGuide')) { setup._guidePending = true; setTimeout(offerGuide, 500); }
+      if (setup.bit.count(set) === setup.reg[set].length) { setup.addDeed('collect-' + set, SETS[set].deed[0], SETS[set].deed[1]); }
+      return true;
+    },
+    total() { return Object.keys(SETS).reduce((n, s) => n + setup.bit.count(s), 0); },
+    isFound(passageName) {
+      const s = Object.keys(SETS).find(k => String(passageName).startsWith(SETS[k].prefix));
+      return !!s && setup.bit.has(s, String(passageName).slice(SETS[s].prefix.length));
+    }
+  };
+  Macro.add('addFragment', { handler() { setup.collect.add('frag', String(this.args[0])); } });
+  Macro.add('addCollect', { handler() { setup.collect.add(String(this.args[0]), String(this.args[1])); } });
+  Macro.add('look', {
+    handler() {
+      const text = String(this.args[0]), name = String(this.args[1]);
+      const $b = $('<button type="button" class="look-btn"></button>');
+      const paint = () => $b.html(icon('eye') + ' ' + esc(text) + (setup.collect.isFound(name) ? ' (found)' : ''));
+      paint();
+      $b.on('click', function () { setup.openPassageDialog(text, name); paint(); });
+      $b.appendTo(this.output);
+    }
+  });
+  // The Journal Guide is offered once, after the first Forgotten Dream, when no dialog is open.
+  function offerGuide() {
+    if (!setup._guidePending || Dialog.isOpen()) { return; }
+    setup._guidePending = false;
+    if (setup.bit.add('flag', 'journalGuide')) { setup.openPassageDialog('Journal Guide', 'Dialog - Journal Guide'); }
+  }
+  $(document).on(':passagedisplay :dialogclosed', function () { if (setup._guidePending) { setTimeout(offerGuide, 60); } });
+
+  // ---------- 6. trophies ----------
+  setup.trophyInfo = {
+    lanternWinter: { name: 'Frost Charm', line: 'A tiny snowflake of blue glass. It stays cool in your hand.' },
+    lanternBrass: { name: 'Brass Cog', line: 'A small gold cog. It ticks once when you hold it.' },
+    lanternStory: { name: 'Book Charm', line: 'A thin violet ribbon. It smells like old pages.' },
+    lanternEmber: { name: 'Ember Scale', line: 'A warm orange scale. It is a gentle gift of fire.' },
+    warmScarf: { name: 'Warm Scarf', line: 'A woolly scarf from a snowy friend. It still smells like tea.' },
+    bookPlate: { name: 'Book Plate', line: 'A small paper label. It says this book belongs to a friend.' },
+    secretCompass: { name: 'Silver Compass Charm', line: 'A tiny compass. Its needle points to a place you love.' },
+    wishLamp: { name: 'Wish Lamp', line: 'A little lamp for the Treehouse. It glows when you make a wish.' },
+    wishBell: { name: 'Wish Bell', line: 'A small bell for the Treehouse. It rings very softly.' },
+    wishSwing: { name: 'Wish Swing', line: 'A rope swing for the Treehouse. It swings by itself, just a little.' },
+    cookServed: { name: 'Serving Spoon', line: 'A wooden spoon from a good meal with friends.' },
+    chapterReturned: { name: 'Bookmark Ribbon', line: 'A ribbon that marks a story you gave back.' },
+    puppetGift: { name: 'Wooden Puppet', line: 'A tiny puppet with a painted smile. A kind carver made it.' },
+    pennantFlag: { name: 'Friendly Flag', line: 'A little flag. It means you are welcome in many harbors.' },
+    seedPot: { name: 'Seed Pot', line: 'A clay pot for one small dream. It is warm from the sun.' },
+    moonKite: { name: 'Moon Kite', line: 'A paper kite with a moon on its tail. It flies to far friends.' }
+  };
+  setup.addTrophy = function (key) {
+    const fresh = setup.bit.add('trophy', key);
+    if (fresh) { setup.notify(icon('trophy') + ' A keepsake for your Treehouse'); }
+    return fresh;
+  };
+  const LANTERN_TROPHY = { 'Winter Lantern': 'lanternWinter', 'Brass Lantern': 'lanternBrass', 'Storyteller\u2019s Lantern': 'lanternStory', 'Dragonfire Lantern': 'lanternEmber' };
+  setup.syncTrophies = function () {
+    (V().lanterns || []).forEach(function (n) { if (LANTERN_TROPHY[n]) { setup.bit.add('trophy', LANTERN_TROPHY[n]); } });
+  };
+  Macro.add('addTrophy', { handler() { setup.addTrophy(String(this.args[0])); } });
+
+  // ---------- 7. companion moments ----------
+  setup.companionHere = function () {
+    const v = V();
+    if (!v.sorrelFriendship) { return false; }
+    if (v.sorrelGuardingBoat == 1 && v.sorrelReunion != 1) { return false; }
+    if (v.sorrelSearching == 1 && v.sorrelIslandReunion != 1) { return false; }
+    if (v.sorrelSleeping == 1) { return false; }
+    if (v.sorrelDrained == 1 && v.sorrelFarewellDone != 1) { return false; }
+    return true;
+  };
+  Macro.add('companion', {
+    handler() {
+      const key = String(this.args[0]);
+      if (pos('mom', key) < 0) { console.warn('D0: unknown moment "' + key + '"'); return; }
+      const name = 'Moment - ' + key;
+      if (!Story.has(name) || setup.bit.has('mom', key) || !setup.companionHere()) { return; }
+      const $d = $('<div class="companion-moment"></div>').attr('data-mom', key).appendTo(this.output);
+      $d.append('<span class="cm-label">' + icon('dragon') + ' Sorrel</span>');
+      $('<div class="cm-text"></div>').appendTo($d).wiki(Story.get(name).processText());
+      if (!$d.find('.choice-box.pending').length) { setup.bit.add('mom', key); }
+    }
+  });
+
+  // ---------- 8. voyages ----------
+  setup.voyageInfo = {};
+  setup.voyage = {
+    define(key, info) { setup.voyageInfo[key] = info; },
+    begin(key) { const v = ensure('voyages', {}); if (!v[key]) { v[key] = 'begun'; } },
+    done(key, letter) { ensure('voyages', {})[key] = ['a', 'b', 'c'].includes(letter) ? letter : 'done'; },
+    line(key) {
+      const st = (V().voyages || {})[key]; const info = setup.voyageInfo[key] || {};
+      if (!st || st === 'begun') { return ''; }
+      return (info.lines && info.lines[st]) || ('You sailed ' + (info.title || 'a voyage') + '.');
+    }
+  };
+  Macro.add('voyage', { handler() { setup.voyage.begin(String(this.args[0])); } });
+  Macro.add('voyageDone', { handler() { setup.voyage.done(String(this.args[0]), this.args.length > 1 ? String(this.args[1]) : ''); } });
+
+  // ---------- 9. errands and Moon-Post ----------
+  // An errand is a number in $errands[key]: 1 or more is the step you are on, -1 is finished.
+  // setup.errand.define(key, {title, steps:[plain words per step], moon: step to send by Moon-Post, reply: 'Passage name'})
+  setup.errandInfo = {};
+  setup.errand = {
+    define(key, info) { setup.errandInfo[key] = info; },
+    stage(key) { return (V().errands || {})[key] | 0; },
+    start(key) { const e = ensure('errands', {}); if (e[key] == null) { e[key] = 1; setup.notify(icon('list-check') + ' A new errand'); return true; } return false; },
+    set(key, n) { ensure('errands', {})[key] = Number(n); },
+    finish(key) {
+      const e = ensure('errands', {});
+      if (e[key] === -1) { return false; }
+      e[key] = -1; setup.addStar('errand-' + key, 'An errand is done'); return true;
+    },
+    isDone(key) { return setup.errand.stage(key) === -1; },
+    active() { const e = V().errands || {}; return Object.keys(e).filter(k => e[k] > 0); },
+    finished() { const e = V().errands || {}; return Object.keys(e).filter(k => e[k] === -1); },
+    sendable() { return setup.errand.active().filter(k => (setup.errandInfo[k] || {}).moon === setup.errand.stage(k)); },
+    send(key) {
+      if (!setup.errand.sendable().includes(key)) { return false; }
+      const mp = ensure('moonPost', []);
+      if (!mp.includes(key) && !mp.includes(key + '!')) { mp.push(key); }
+      setup.errand.set(key, setup.errand.stage(key) + 1);
+      return true;
+    }
+  };
+  // Replies arrive on the next visit to the Treehouse. "key" means sent, "key!" means the kite has come back.
+  setup.moonDeliver = function () {
+    const mp = ensure('moonPost', []);
+    for (let i = 0; i < mp.length; i++) { if (!mp[i].endsWith('!')) { mp[i] = mp[i] + '!'; } }
+  };
+  setup.moonWaiting = function () {
+    return (V().moonPost || []).filter(k => k.endsWith('!')).map(k => k.slice(0, -1)).filter(function (k) {
+      const info = setup.errandInfo[k] || {};
+      return info.reply && setup.errand.stage(k) === (info.moon | 0) + 1;
+    });
+  };
+  Macro.add('errandStart', { handler() { setup.errand.start(String(this.args[0])); } });
+  Macro.add('errandStage', { handler() { setup.errand.set(String(this.args[0]), Number(this.args[1])); } });
+  Macro.add('errandDone', { handler() { setup.errand.finish(String(this.args[0])); } });
+
+  // ---------- 10. nearby links and extra actions (no edits to existing hubs) ----------
+  const nearby = {}, extraActions = {};
+  const okGate = g => { try { return !g || !!g(); } catch (e) { return false; } };
+  setup.addNearby = function (from, to, label, gate) { (nearby[from] || (nearby[from] = [])).push({ to: to, label: label, gate: gate }); };
+  setup.addAction = function (from, def) { (extraActions[from] || (extraActions[from] = [])).push(def); };
+  setup.nearbyFor = p => (nearby[p] || []).filter(n => okGate(n.gate));
+  setup.applyActions = function () {
+    const p = here(); const list = (extraActions[p] || []).filter(a => okGate(a.gate));
+    if (!list.length) { return; }
+    const v = V(); if (!Array.isArray(v.action)) { v.action = []; }
+    list.forEach(a => v.action.push({ text: a.text, dialog: a.dialog, goto: p }));
+  };
+  Macro.add('nearbyRow', {
+    handler() {
+      const list = setup.nearbyFor(here());
+      if (!list.length) { return; }
+      const $r = $('<div class="game-nearby" role="navigation" aria-label="Nearby places"></div>').appendTo(this.output);
+      $r.append('<span class="nearby-label">' + icon('location-dot') + ' Nearby:</span> ');
+      list.forEach(function (n) { Wikifier.createInternalLink($r[0], n.to, n.label); $r.append(' '); });
+    }
+  });
+  setup.addNearby('Dreamway Observatory', 'Treehouse', 'Climb up to the Treehouse', () => V().observatoryOpen == 1);
+  setup.addNearby('Castle - The End', 'Treehouse', 'Climb up to the Treehouse', () => V().endingReached == 1);
+  setup.addAction('Treehouse - Trophy Wall', { text: 'See My Deeds', dialog: 'Dialog - Hall of Deeds Preview' });
+  setup.mapAdd = function (id, names) {
+    const pl = (setup.mapPlaces || []).find(p => p.id === id);
+    if (!pl) { return false; }
+    names.forEach(n => { if (!pl.p.includes(n)) { pl.p.push(n); } });
+    return true;
+  };
+  // The Treehouse sits above the Observatory, so it shares the Observatory pin (the map has no free space for a new one).
+  // M0 Systems Script runs after this file, so wait until the story is ready.
+  $(document).one(':storyready', function () {
+  setup.mapAdd('observatory', ['Treehouse', 'Treehouse - Welcome', "Treehouse - Sorrel's Perch", 'Treehouse - Trophy Wall', 'Treehouse - Window Seat',
+    'Treehouse - Collection Shelf', 'Treehouse - Errand Board', 'Treehouse - Moon-Post', 'Treehouse - Story Nook', 'Treehouse - Arcade Corner',
+    'Treehouse - Garden Balcony', 'Treehouse - Kitchen Nook', 'Treehouse - Telescope', 'Treehouse - Lantern Deck', 'Treehouse - Rope Ladder']);
+  (function () { const pl = (setup.mapPlaces || []).find(p => p.id === 'observatory'); if (pl && !/Treehouse/.test(pl.note)) { pl.note += ' A rope ladder climbs up to your Treehouse.'; } })();
+  });
+
+  // ---------- 11. arcade and High Scores (device only) ----------
+  const SCORE_KEY = 'dreamland.scores.v1';
+  const readScores = function () { try { return JSON.parse(localStorage.getItem(SCORE_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const writeScores = function (o) { try { localStorage.setItem(SCORE_KEY, JSON.stringify(o)); return true; } catch (e) { return false; } };
+  setup.arcade = {
+    games: {},
+    register(id, def) { setup.arcade.games[id] = def; },
+    unlocked(id) { const g = setup.arcade.games[id]; return !!g && okGate(g.unlock); },
+    report(id, score, lowerIsBetter) {
+      const n = Number(score); if (!isFinite(n)) { return false; }
+      const mode = setup.mode(), s = readScores();
+      const g = s[id] || (s[id] = {}); const prev = g[mode];
+      const better = prev == null || (lowerIsBetter ? n < prev : n > prev);
+      if (better) { g[mode] = n; writeScores(s); }
+      return better;
+    },
+    best(id, mode) { const g = readScores()[id]; return g && g[mode] != null ? g[mode] : null; },
+    clear() { try { localStorage.removeItem(SCORE_KEY); } catch (e) { /* storage may be blocked */ } }
+  };
+
+  // ---------- 12. Journal tabs ----------
+  const nameList = (set, $p, cls) => { const $u = el('ul', cls).appendTo($p); setup.bit.keys(set).forEach(k => el('li', null, k).appendTo($u)); return $u; };
+  function buildDreams($p) {
+    const n = setup.bit.count('frag'), total = setup.reg.frag.length;
+    el('p', 'journal-empty', trackers() ? 'Dreams found: ' + n + ' of ' + total + '. Tap one to read it again.' : 'Tap a dream to read it again.').appendTo($p);
+    const $list = el('ul', 'dream-list').appendTo($p);
+    setup.reg.frag.forEach(function (k) {
+      const $li = el('li').appendTo($list);
+      if (setup.bit.has('frag', k)) {
+        const $b = $('<button type="button" class="dream-btn"></button>').html(icon('moon') + ' ').append(document.createTextNode(k)).attr('aria-expanded', 'false').appendTo($li);
+        const $t = el('div', 'dream-text').prop('hidden', true).appendTo($li);
+        $b.on('click', function () {
+          const open = $t.prop('hidden');
+          if (open && !$t.children().length) {
+            const nm = 'Fragment - ' + k;
+            if (Story.has(nm)) { $t.wiki(Story.get(nm).processText()); } else { $t.text('This page has not been written yet.'); }
+          }
+          $t.prop('hidden', !open); $b.attr('aria-expanded', String(open));
+        });
+      } else if (trackers()) {
+        el('span', 'dream-slot', '?').attr('aria-label', 'A dream not found yet').appendTo($li);
+      }
+    });
+  }
+  function buildCollections($p) {
+    const $u = el('ul', 'collection-rows').appendTo($p);
+    Object.keys(SETS).filter(s => s !== 'frag').forEach(function (s) {
+      const n = setup.bit.count(s);
+      if (!n && !trackers()) { return; }
+      const $li = el('li').appendTo($u);
+      $li.append(icon(SETS[s].icon) + ' ');
+      $('<strong></strong>').text(SETS[s].label + (trackers() ? ': ' + n + ' of ' + setup.reg[s].length : '')).appendTo($li);
+      if (n) { $li.append(document.createTextNode(' ' + setup.bit.keys(s).join(', '))); }
+    });
+  }
+  function buildErrands($p) {
+    const act = setup.errand.active(), fin = setup.errand.finished();
+    if (act.length) {
+      const $u = el('ul', 'errand-list').appendTo($p);
+      act.forEach(function (k) {
+        const info = setup.errandInfo[k] || {}, st = setup.errand.stage(k);
+        const $li = el('li').appendTo($u);
+        $('<strong></strong>').text(info.title || k).appendTo($li);
+        let step = (info.steps && info.steps[st - 1]) || 'Keep looking, and keep being kind.';
+        if (info.moon === st) { step = 'Send it from the Treehouse. Use the Moon-Post.'; }
+        else if (info.moon != null && info.moon + 1 === st) { step = 'Your kite is flying. Visit the Treehouse to see the reply.'; }
+        $li.append(document.createTextNode(': ' + step + (trackers() && info.steps ? ' (Step ' + Math.min(st, info.steps.length) + ' of ' + info.steps.length + ')' : '')));
+      });
+    }
+    if (fin.length) {
+      el('h4', null, 'Finished').appendTo($p);
+      const $f = el('ul', 'errand-list').appendTo($p);
+      fin.forEach(k => el('li').html(icon('check') + ' ').append(document.createTextNode((setup.errandInfo[k] || {}).title || k)).appendTo($f));
+    }
+  }
+  function buildFriends($p) {
+    if (trackers()) {
+      const $t = el('p', 'trait-row').appendTo($p);
+      [['kind', 'heart', 'Kind'], ['curious', 'lightbulb', 'Curious'], ['brave', 'shield-halved', 'Brave']].forEach(function (t) {
+        const lv = setup.trait(t[0]);
+        const n = lv === 'high' ? 3 : (lv === 'mid' ? 2 : 1);
+        const $s = el('span', 'trait trait-' + lv).attr('role', 'img').attr('aria-label', t[2] + ': ' + lv).appendTo($t);
+        $s.html(icon(t[1]) + ' ' + esc(t[2]) + ' ');
+        for (let i = 0; i < 3; i++) { $s.append('<i class="' + (i < n ? 'fas' : 'far') + ' fa-star" aria-hidden="true"></i>'); }
+      });
+    }
+    const $u = el('ul', 'friend-list').appendTo($p);
+    Object.keys(NPC).filter(setup.npcMet).forEach(function (k) {
+      const $li = el('li').appendTo($u);
+      const visits = (V().rel || {})[k] | 0;
+      $li.append(document.createTextNode(NPC[k][0] + (trackers() && visits ? ' (visits: ' + visits + ')' : '')));
+      if (setup.bit.has('warm', k)) { $li.append(' ' + icon('heart', 'fas') + '<span class="d0-sr"> (a warm friend)</span>'); }
+    });
+  }
+  setup.journalTabs = function () {
+    const tabs = [];
+    if (setup.bit.count('frag')) { tabs.push({ id: 'dreams', label: 'Forgotten Dreams', icon: 'moon', build: buildDreams }); }
+    if (setup.collect.total() - setup.bit.count('frag') > 0) { tabs.push({ id: 'collections', label: 'Collections', icon: 'gem', build: buildCollections }); }
+    if (Object.keys(V().errands || {}).length) { tabs.push({ id: 'errands', label: 'Errands', icon: 'list-check', build: buildErrands }); }
+    if (Object.keys(NPC).some(setup.npcMet)) { tabs.push({ id: 'friends', label: 'Friends', icon: 'heart', build: buildFriends }); }
+    return tabs;
+  };
+
+  // ---------- 13. Treehouse panels: <<tree "name">> ----------
+  const panels = {
+    arrivals($p) {
+      setup.moonDeliver();
+      setup.moonWaiting().forEach(function (k) {
+        const info = setup.errandInfo[k];
+        const $d = el('p', 'moon-arrival').html(icon('paper-plane') + ' A moon-kite landed on the sill. ').appendTo($p);
+        $('<button type="button" class="look-btn"></button>').html(icon('envelope') + ' Read the reply').on('click', function () { setup.openPassageDialog(info.title || 'A reply', info.reply); }).appendTo($d);
+      });
+    },
+    trophies($p) {
+      const keys = setup.bit.keys('trophy');
+      if (!keys.length) { el('p', 'journal-empty', 'The wall is bare for now. Keepsakes from your journey will hang here.').appendTo($p); return; }
+      if (trackers()) { el('p', 'journal-empty', 'Keepsakes: ' + keys.length + ' of ' + setup.reg.trophy.length + '.').appendTo($p); }
+      const $u = el('ul', 'trophy-list').appendTo($p);
+      keys.forEach(function (k) {
+        const info = setup.trophyInfo[k] || { name: 'A keepsake' };
+        $('<button type="button" class="look-btn"></button>').html(icon('trophy') + ' ').append(document.createTextNode(info.name))
+          .on('click', function () { setup.openPassageDialog(info.name, 'Dialog - Trophy Look', { trophy: k }); }).appendTo(el('li').appendTo($u));
+      });
+    },
+    collections($p) {
+      if (!setup.collect.total() && !trackers()) { el('p', 'journal-empty', 'The drawers are empty. Things you find will go in here.').appendTo($p); return; }
+      const $u = el('ul', 'collection-rows').appendTo($p);
+      Object.keys(SETS).filter(s => s !== 'frag').forEach(function (s) {
+        const n = setup.bit.count(s);
+        if (!n && !trackers()) { return; }
+        const $li = el('li').appendTo($u);
+        $li.append(icon(SETS[s].icon) + ' ');
+        $('<strong></strong>').text(SETS[s].label + (trackers() ? ': ' + n + ' of ' + setup.reg[s].length : '')).appendTo($li);
+        if (!n) { return; }
+        const $t = el('div', 'drawer-items', setup.bit.keys(s).join(', ')).prop('hidden', true);
+        $('<button type="button" class="look-btn drawer-btn"></button>').text('Open the drawer').attr('aria-expanded', 'false').on('click', function () {
+          const open = $t.prop('hidden'); $t.prop('hidden', !open); $(this).attr('aria-expanded', String(open)).text(open ? 'Close the drawer' : 'Open the drawer');
+        }).appendTo($li.append(' '));
+        $t.appendTo($li);
+      });
+    },
+    errands($p) {
+      if (!Object.keys(V().errands || {}).length) { el('p', 'journal-empty', 'No errands yet. When a friend needs help, it is pinned here.').appendTo($p); return; }
+      buildErrands($p);
+    },
+    moonpost($p) {
+      const keys = setup.errand.sendable();
+      if (!keys.length) { el('p', 'journal-empty', 'There is nothing to send right now. When a far friend needs help, come back.').appendTo($p); return; }
+      keys.forEach(function (k) {
+        const info = setup.errandInfo[k] || {};
+        $('<button type="button" class="look-btn"></button>').html(icon('paper-plane') + ' Send: ' + esc(info.title || k)).on('click', function () {
+          if (setup.errand.send(k)) { $p.empty(); el('p', null, 'The kite lifts away. It takes your note to a far friend. Come back soon.').appendTo($p); panels.moonpost($p); }
+        }).appendTo(el('p').appendTo($p));
+      });
+    },
+    voyages($p) {
+      const log = Object.keys(V().voyages || {}).filter(k => setup.voyage.line(k));
+      if (!log.length) { el('p', 'journal-empty', 'The seat is empty. Voyages you finish will be written here.').appendTo($p); return; }
+      const $u = el('ul', 'voyage-list').appendTo($p);
+      log.forEach(function (k) {
+        const info = setup.voyageInfo[k] || {};
+        $('<button type="button" class="look-btn"></button>').html(icon('book-open') + ' ').append(document.createTextNode(info.title || k))
+          .on('click', function () { setup.openPassageDialog(info.title || 'A voyage', 'Dialog - Voyage Log Entry', { voyage: k }); }).appendTo(el('li').appendTo($u));
+      });
+    },
+    arcade($p) {
+      const ids = Object.keys(setup.arcade.games).filter(setup.arcade.unlocked);
+      if (!ids.length) { el('p', 'journal-empty', 'No games are switched on yet. Visit places in the world, and games will turn on.').appendTo($p); }
+      ids.forEach(function (id) {
+        const g = setup.arcade.games[id];
+        $('<button type="button" class="look-btn"></button>').html(icon('gamepad') + ' Play ' + esc(g.title || id)).on('click', function () {
+          const $box = el('div', 'arcade-box');
+          Dialog.setup(g.title || id, 'treehouse-dialog'); Dialog.append($box[0]); Dialog.open();
+          g.start($box, setup.mode());
+        }).appendTo(el('p').appendTo($p));
+      });
+      $('<button type="button" class="look-btn"></button>').html(icon('trophy') + ' High Scores').on('click', function () { setup.openPassageDialog('High Scores', 'Dialog - High Scores'); }).appendTo(el('p').appendTo($p));
+    },
+    highscores($p) {
+      const ids = Object.keys(setup.arcade.games).filter(id => setup.arcade.unlocked(id) || setup.arcade.best(id, 'cozy') != null || setup.arcade.best(id, 'brave') != null);
+      if (!ids.length) { el('p', 'journal-empty', 'No scores yet. Play a game and your best score is kept here, on this device only.').appendTo($p); return; }
+      const $u = el('ul', 'score-list').appendTo($p);
+      ids.forEach(function (id) {
+        const c = setup.arcade.best(id, 'cozy'), b = setup.arcade.best(id, 'brave');
+        el('li', null, (setup.arcade.games[id].title || id) + ': Cozy ' + (c == null ? '-' : c) + ', Brave ' + (b == null ? '-' : b)).appendTo($u);
+      });
+      el('p', 'journal-empty', 'Scores stay on this device. Nothing is sent anywhere.').appendTo($p);
+      const $c = $('<button type="button" class="look-btn"></button>').html(icon('trash-can') + ' Clear my scores').appendTo($p);
+      $c.on('click', function () {
+        if ($c.data('sure')) { setup.arcade.clear(); $p.empty(); panels.highscores($p); return; }
+        $c.data('sure', 1).html(icon('trash-can') + ' Tap again to clear');
+      });
+    },
+    garden($p) {
+      const seeds = (V().seedLog || []).filter(k => pos('seed', k) >= 0);
+      if (!seeds.length) { el('p', 'journal-empty', 'No Dream Seeds to show yet. Kind choices grow seeds out in the world.').appendTo($p); return; }
+      const $u = el('ul', 'garden-list').appendTo($p);
+      seeds.forEach(function (k) {
+        const $li = el('li').appendTo($u);
+        if (setup.bit.has('seed', k)) { $li.html(icon('seedling') + ' A plant is growing from your ' + esc(k) + ' seed.'); return; }
+        $('<button type="button" class="look-btn"></button>').html(icon('seedling') + ' Show the ' + esc(k) + ' seed to the garden').on('click', function () {
+          setup.bit.add('seed', k); $li.empty().html(icon('seedling') + ' A plant is growing from your ' + esc(k) + ' seed.');
+        }).appendTo($li);
+      });
+    },
+    kitchen($p) {
+      const keys = setup.bit.keys('recipe');
+      if (!keys.length) { el('p', 'journal-empty', 'No recipe cards yet. Cooks you meet may share theirs.').appendTo($p); return; }
+      const $u = el('ul', 'recipe-list').appendTo($p);
+      keys.forEach(k => el('li').html(icon('utensils') + ' ').append(document.createTextNode(k)).appendTo($u));
+    },
+    nook($p) {
+      const keys = setup.bit.keys('page');
+      if (!keys.length) { el('p', 'journal-empty', 'No story pages yet. Loose pages are hiding out in the world.').appendTo($p); }
+      else {
+        if (trackers()) { el('p', 'journal-empty', 'Pages found: ' + keys.length + ' of ' + setup.reg.page.length + '.').appendTo($p); }
+        const $u = el('ul', 'page-list').appendTo($p);
+        keys.forEach(k => el('li').html(icon('book-open') + ' ').append(document.createTextNode(k)).appendTo($u));
+      }
+    },
+    telescope($p) {
+      const keys = setup.bit.keys('chart');
+      if (keys.length) { el('p', null, 'Chart pieces on the table: ' + keys.join(', ') + '.').appendTo($p); }
+      else { el('p', 'journal-empty', 'The chart table is bare.').appendTo($p); }
+    },
+    deeds($p) {
+      const deeds = V().deeds || [];
+      if (!deeds.length) { el('p', 'journal-empty', 'No deeds yet. Kind and brave choices are written here.').appendTo($p); return; }
+      const $u = el('ul', 'journal-deeds').appendTo($p);
+      deeds.forEach(d => el('li').append($('<strong></strong>').text(d.title)).append(document.createTextNode(d.text ? ' \u2013 ' + d.text : '')).appendTo($u));
+    }
+  };
+  setup.treePanels = panels;
+  Macro.add('tree', {
+    handler() {
+      const name = String(this.args[0]);
+      const $p = $('<div class="tree-panel"></div>').attr('data-panel', name).appendTo(this.output);
+      if (panels[name]) { panels[name]($p); } else { console.warn('D0: unknown tree panel "' + name + '"'); }
+    }
+  });
+})();
+
+:: D0 Core Styles [stylesheet]
+/* ===== D0 core: journal tabs, choices, moments, nearby row, Treehouse ===== */
+.d0-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.journal-tabs { display: flex; flex-wrap: wrap; gap: .4em; margin: 0 0 .6em; }
+.journal-tab { font-size: 1em; padding: .35em .8em; border-radius: 999px; cursor: pointer; }
+.journal-tab.active { background: #7b5ea7; color: #fff; border-color: #fff; }
+.journal-panel[hidden] { display: none; }
+.dream-list, .collection-rows, .errand-list, .friend-list, .trophy-list, .voyage-list, .garden-list, .recipe-list, .page-list, .score-list { list-style: none; margin: .3em 0; padding: 0; }
+.dream-list li, .trophy-list li, .voyage-list li { margin: .3em 0; }
+.dream-btn, .look-btn, .choice-btn { font-size: 1em; padding: .35em .8em; border-radius: 8px; cursor: pointer; margin: .15em .3em .15em 0; }
+.dream-text { margin: .3em 0 .3em 1em; padding: .4em .7em; border-left: 4px solid #b79ae0; background: rgba(255,255,255,.06); }
+.dream-slot { display: inline-block; min-width: 2em; text-align: center; opacity: .7; }
+.trait-row { display: flex; flex-wrap: wrap; gap: 1em; }
+.choice-box { margin: .8em 0; padding: .6em .8em; border: 2px dashed #b79ae0; border-radius: 12px; }
+.choice-box:not(.pending) { border-style: solid; border-color: rgba(183,154,224,.5); }
+.companion-moment { margin: .8em 0; padding: .5em .8em; border-left: 5px solid #f2994a; background: rgba(242,153,74,.1); border-radius: 0 10px 10px 0; }
+.companion-moment .cm-label { display: block; font-size: .85em; opacity: .9; margin-bottom: .2em; }
+.game-nearby { margin: .6em 0; text-align: center; }
+.game-nearby .nearby-label { opacity: .85; margin-right: .3em; }
+.game-nearby a { margin: 0 .5em; }
+.treehouse-rooms { list-style: none; margin: .6em 0; padding: 0; columns: 2; column-gap: 1.5em; }
+.treehouse-rooms li { margin: .25em 0; break-inside: avoid; }
+.tree-panel { margin: .6em 0; }
+.moon-arrival { padding: .4em .7em; border-left: 4px solid #f2c94c; background: rgba(242,201,76,.12); }
+.arcade-box { min-width: 16em; min-height: 6em; }
+@media (max-width: 30em) { .treehouse-rooms { columns: 1; } }

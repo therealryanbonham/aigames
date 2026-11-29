@@ -1,0 +1,297 @@
+:: D1 Act I Script [script]
+/* D1: Act I base-game places hang off existing places with the nearby registry. No existing passage is edited.
+   Registrations wait for :storyready because deep-core.twee compiles after this file. */
+(function () {
+  'use strict';
+  setup.solved = function (id) { return !!(((State.variables.answerState || {})[id]) || {}).solved; };
+  setup.d1Flag = function (k) { return setup.bit.has('flag', k); };
+  const lamp = function () { const inv = State.variables.inventory; return !!(inv && inv.has('Lantern')); };
+  const friend = function () { return State.variables.sorrelFriendship == 1; };
+  $(document).one(':storyready', function () {
+    setup.addNearby("Yellow Lollipop Forest", "Sticky Puddle Glade", "Follow the humming to the Sticky Puddle Glade");
+    setup.addNearby("Yellow Lollipop Forest", "Lollipop Lookout Stump", "Climb the Lookout Stump");
+    setup.addNearby("Orange Lollipop Forest", "Sprinkle Clearing", "Visit the Sprinkle Clearing");
+    setup.addNearby("Pink Lollipop Forest", "Pink Picnic Rock", "Find the Pink Picnic Rock");
+    setup.addNearby("Purple Lollipop Forest", "Purple Pouch Hollow", "Peek into the Pouch Hollow");
+    setup.addNearby("Cave Path", "Cave Echo Pool", "Follow the drip to the Echo Pool", lamp);
+    setup.addNearby("Large Cavern", "Glowworm Nook", "Duck into the Glowworm Nook");
+    setup.addNearby("Large Cavern", "Sorrel's Pantry", "Visit Sorrel's Pantry", friend);
+    setup.addNearby("Cave Side Tunnel", "Cave Chimney Ledge", "Climb to the Chimney Ledge");
+    setup.addNearby("West River Bank", "Icicle Chime Bank", "Walk to the Icicle Chimes");
+    setup.addNearby("East River Bank", "Frozen Fishing Hole", "Sit by the Fishing Hole");
+    setup.addNearby("SeaShore - South", "Tide Pools", "Explore the Tide Pools");
+    setup.addNearby("SeaShore - North", "Driftwood Fort", "Find the Driftwood Fort");
+    setup.addNearby("Gumdrop Field", "Gumdrop Scarecrow", "Say hello to the Scarecrow");
+    setup.addNearby("Gumdrop Field", "Gumdrop Orchard", "Stroll into the Gumdrop Orchard");
+    setup.addNearby("Gumdrop Field", "Peppermint Pond", "Walk to Peppermint Pond");
+    setup.addNearby("Peppermint Pond", "Lollipop Lighthouse", "Walk to the Lollipop Lighthouse");
+    setup.mapAdd('yellow', ['Sticky Puddle Glade', 'Lollipop Lookout Stump']);
+    setup.mapAdd('orange', ['Sprinkle Clearing']);
+    setup.mapAdd('pink', ['Pink Picnic Rock']);
+    setup.mapAdd('purple', ['Purple Pouch Hollow']);
+    setup.mapAdd('cave', ['Cave Echo Pool', 'Glowworm Nook', "Sorrel's Pantry", 'Cave Chimney Ledge']);
+    setup.mapAdd('river', ['Icicle Chime Bank', 'Frozen Fishing Hole']);
+    setup.mapAdd('shore', ['Tide Pools', 'Driftwood Fort']);
+    setup.mapAdd('gumdrop', ['Gumdrop Scarecrow', 'Gumdrop Orchard', 'Peppermint Pond', 'Lollipop Lighthouse']);
+  });
+})();
+
+:: Sticky Puddle Glade
+<<nobr>>
+<p>Round puddles of golden syrup shine between the lollipop trunks. Each puddle hums one soft note. Together they almost make a song. It feels unfinished, like a door left open.</p>
+<p><<look "Listen to the biggest puddle" "Fragment - Half a Lullaby">></p>
+<p><<link "Tap a puddle">><<replace "#puddle-line">>Plip! The note rises, then dips. The other puddles hum back like sleepy bees.<</replace>><</link>> <span id="puddle-line"></span></p>
+<<set $south to "[[Back to the Forest->Yellow Lollipop Forest]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Fragment - Half a Lullaby [fragment]
+<<addFragment "Half a Lullaby">>
+<<nobr>>
+<p>The big puddle hums a slow tune. It sounds like something sung to a sleepy child. The tune climbs, and climbs, and then stops in the middle of a line.</p>
+<p>The puddle waits, as if it hopes you know the end. You hum a little. It listens. Nobody remembers the rest yet.</p>
+<</nobr>>
+
+:: Sprinkle Clearing
+<<nobr>>
+<p>Sprinkles drift down here like soft rain. Red, blue and gold bits tick against your hat. Hold out your hands and see how many you can catch.</p>
+<p><<link "Catch a sprinkle">><<set _caught to (_caught || 0) + 1>><<if _caught gte 5>><<replace "#spr-line">>Five! What did the cupcake say to the sprinkle? “You really top it all off!”<</replace>><<else>><<replace "#spr-line">>Caught _caught of 5.<</replace>><</if>><</link>></p>
+<p id="spr-line"></p>
+<<set $south to "[[Back to the Forest->Orange Lollipop Forest]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Pink Picnic Rock
+<<nobr>>
+<p>A flat pink rock wears a checkered blanket. A small mouse sits on it with a tiny napkin. One pink sweet is left on a saucer. The mouse looks at it. Then the mouse looks at you.</p>
+<<include "Choice - Share the Last Sweet">>
+<<set $south to "[[Back to the Forest->Pink Lollipop Forest]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Choice - Share the Last Sweet [choice]
+<<nobr>>
+<<choose "shareSweet">>
+<<opt "a" "Share it with the mouse">>You break the sweet in two. The mouse squeaks with joy and pats your thumb. Sharing makes it taste bigger.<<nudge "kind" 1>>
+<<opt "b" "Ask the mouse its story">>The mouse sits up and tells you it walked all the way from a town where bells grow on bushes. It wants to see the sea. You hope it does.<<nudge "curious" 1>>
+<<opt "c" "Trade it for a map">>The mouse nods and draws a map on its napkin. A small X marks the Sticky Puddle Glade. “Listen there,” it says.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+
+:: Purple Pouch Hollow
+<<nobr>>
+<p>Tiny cloth pouches hang from the branches, each with a paper tag. The tags have riddles in curly writing. Read three and see if you can guess.</p>
+<p><<link "Read the first tag">><<replace "#pouch-1">>“I have two hands, but I never clap. I tell you when to eat.” <<link "Peek at the answer">><<replace "#pouch-1">>A clock!<</replace>><</link>><</replace>><</link>> <span id="pouch-1"></span></p>
+<p><<link "Read the second tag">><<replace "#pouch-2">>“I follow you in the sun. I disappear in the dark.” <<link "Peek at the answer">><<replace "#pouch-2">>Your shadow!<</replace>><</link>><</replace>><</link>> <span id="pouch-2"></span></p>
+<p><<link "Read the third tag">><<replace "#pouch-3">>“I have a mouth, but I never eat. I run, but I never walk.” <<link "Peek at the answer">><<replace "#pouch-3">>A river!<</replace>><</link>><</replace>><</link>> <span id="pouch-3"></span></p>
+<<set $south to "[[Back to the Forest->Purple Lollipop Forest]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Lollipop Lookout Stump
+<<nobr>>
+<p>A wide stump has a ladder of sticks. At the top you can see the whole forest, striped like a candy box. Far to the north, a tiny castle glints in the sun.</p>
+<p><<link "Make a spyglass with your hands">><<replace "#stump-line">>You curl your fingers into a circle. The castle flag waves. It looks small, and kind, and waiting for you.<</replace>><</link>> <span id="stump-line"></span></p>
+<<set $south to "[[Climb Down->Yellow Lollipop Forest]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Cave Echo Pool
+<<nobr>>
+<p>A round pool sits in the stones. It is so still it looks like a dark mirror. If you whisper, it whispers back a moment later.</p>
+<p><<look "Lift the shell from the water" "Shell - Cave Pool Shell">></p>
+<<companion "Cave Echo Pool">>
+<<set $east to "[[Back to the Cave Path->Cave Path]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Shell - Cave Pool Shell [collect]
+<<addCollect "shell" "Cave Pool Shell">>
+<<nobr>>
+<p>A pale shell rests under the water. Hold it to your ear and you hear a slow song, like someone humming in a big, empty room. The song grows softer, then begins again.</p>
+<p>It sounds like a lullaby for stones.</p>
+<</nobr>>
+
+:: Moment - Cave Echo Pool [moment]
+<<nobr>>
+<p>Sorrel leans over the pool and sings one very wobbly note. The pool sings it back even wobblier. He grins with all his teeth. “Your turn,” he says.</p>
+<</nobr>>
+<<choose "momCave">>
+<<opt "a" "Tease him">>“That was the worst note I ever heard!” you say. He laughs so hard the pool ripples. “Thank you,” he says. “I practiced.”<<nudge "brave" 1>>
+<<opt "b" "Cheer him on">>“Again!” you cry, and you clap. Sorrel stands a little taller. This time his note is wobbly and wonderful.<<nudge "kind" 1>>
+<<opt "c" "Ask about the boy">>Sorrel goes quiet. “He used to sing here with me,” he says softly. “He told me to sing it ugly.” He smiles at the water. “I still do.”<<nudge "curious" 1>><<warm "sorrel">>
+<</choose>>
+
+:: Glowworm Nook
+<<nobr>>
+<p>A low ceiling twinkles with hundreds of glowworms. They blink slowly, as if they are thinking. Join the lights with your eyes and find a shape.</p>
+<p><<link "Find a shape">><<set _shape to ((_shape || 0) % 3) + 1>><<if _shape is 1>><<replace "#glow-line">>A kite, with a long tail of lights.<</replace>><<elseif _shape is 2>><<replace "#glow-line">>A teapot, with a little spout.<</replace>><<else>><<replace "#glow-line">>A boat, sailing across the dark.<</replace>><</if>><</link>> <span id="glow-line"></span></p>
+<p><<look "Look at the chalk on the ceiling" "Drawing - Glowworm Ceiling">></p>
+<<companion "Glowworm Nook">>
+<<set $east to "[[Back to the Large Cavern->Large Cavern]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Drawing - Glowworm Ceiling [collect]
+<<addCollect "draw" "Glowworm Ceiling">>
+<<nobr>>
+<p>Soft chalk lines run between the glowworms. Someone joined the lights into a sky: a crescent moon, a comet with a long tail, a tiny boat.</p>
+<p>The chalk is old and gentle. Whoever drew it lay right where you stand and looked up.</p>
+<</nobr>>
+
+:: Moment - Glowworm Nook [moment]
+<<nobr>>
+<p>Sorrel squints at the ceiling. “One, two, five, purple,” he counts. You giggle. “Seven?” he tries. He is counting wrong on purpose, and he knows you know.</p>
+<p>Then he says, “Make a wish. The glowworms hear everything.”</p>
+<</nobr>>
+<<choose "momGlow">>
+<<opt "a" "Wish to know what is behind the next door">>Sorrel nods slowly. “A good wish. Doors are my favorite thing, as long as you open them with a friend.”<<nudge "curious" 2>>
+<<opt "b" "Wish for everyone to be happy">>The lights seem to blink all together, once. “That wish is big,” says Sorrel. “It might fit.”<<nudge "kind" 2>>
+<<opt "c" "Wish to be brave enough">>“You already are,” says Sorrel. “You came into a dragon's cave. I was sleeping, but still.”<<nudge "brave" 2>>
+<</choose>>
+
+:: Sorrel's Pantry
+<<nobr>>
+<p>Shelves are cut into the cave wall. They hold Sorrel's treasures: a teaspoon, a bent key, a bird's nest, a row of smooth pebbles. Each has a tiny paper label in careful dragon writing.</p>
+<p><<look "Look behind the shelf" "Drawing - Pantry Wall">></p>
+<<companion "Pantry Shelf">>
+<<set $east to "[[Back to the Large Cavern->Large Cavern]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Drawing - Pantry Wall [collect]
+<<addCollect "draw" "Pantry Wall">>
+<<nobr>>
+<p>Behind the shelf is a drawing in red clay. A small round friend holds hands with a smaller dragon. Under them are two marks, like two names. One looks like a boy's name. The other is a paw.</p>
+<</nobr>>
+
+:: Moment - Pantry Shelf [moment]
+<<nobr>>
+<p>Sorrel takes a brass button from the top shelf. “It fell off a coat,” he says. “The coat belonged to a boy. The boy grew taller. The button stayed.”</p>
+<p>He sets it back, a little to the left, so he can see it. “Do not tell the teaspoon,” he whispers. “It thinks it is my favorite.”</p>
+<</nobr>>
+
+:: Cave Chimney Ledge
+<<nobr>>
+<p>A narrow ledge sits where a rock chimney opens to the sky. The air smells like rain. Far below, the forest looks like a bowl of candy. Something white flutters under a stone.</p>
+<p><<look "Pick up the scrap of paper" "Fragment - Unfinished Drawing">></p>
+<<set $north to "[[Back to the Side Tunnel->Cave Side Tunnel]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Fragment - Unfinished Drawing [fragment]
+<<addFragment "Unfinished Drawing">>
+<<nobr>>
+<p>A crayon drawing is pinned under the stone. It shows a round-eared shape with no face. It is waiting for eyes and a nose.</p>
+<p>The crayon is still tucked in the fold, as if the artist only stepped away for a moment. You wonder who drew it, and who it was meant to be.</p>
+<</nobr>>
+
+:: Icicle Chime Bank
+<<nobr>>
+<p>Icicles hang along the bank like glass pipes. When the wind touches them, they ring. A small brown bird on a branch whistles the same short tune again and again.</p>
+<<answerbox "icicletune" `{answers: [setup.isCozy() ? "mid high low" : "low mid high mid"], type: "seq", vocab: ["low", "mid", "high"], star: true, hints: ["Listen to the bird. Each note is low, middle or high.", "The bird whistles: " + (setup.isCozy() ? "middle, high, low." : "low, middle, high, middle."), "Type the notes in order: " + (setup.isCozy() ? "mid high low." : "low mid high mid.")]}`>>
+<p>Tap the icicles in the bird's order. Type each note: low, mid or high.</p>
+<<onright>>
+The icicles ring your tune. The bird bobs its head, pleased. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not quite. Listen to the bird again.
+<</answerbox>>
+<<if setup.solved("icicletune")>><p>The icicles ring your tune softly now. Winter feels friendly here.</p><</if>>
+<<set $east to "[[Back to the River->West River Bank]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Frozen Fishing Hole
+<<nobr>>
+<p>A round hole sits in the ice. A tall grey bird stands by it with a calm face. It has been waiting a long time, and it is not bothered at all.</p>
+<p><<link "Smile at the bird">><<replace "#bird-line">>The bird blinks. “A smile is worth a hint,” it says. “Shells that hum live where the tide pools shine. Shells in dark pools hum slower.”<</replace>><</link>> <span id="bird-line"></span></p>
+<<set $west to "[[Back to the River->East River Bank]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Tide Pools
+<<nobr>>
+<p>Rocks hold bowls of clear water. Crabs scuttle sideways. Tiny sea stars cling to the edges. In the biggest pool, a pearly shell hums to itself.</p>
+<p><<look "Lift the humming shell" "Shell - Tide Pool Shell">></p>
+<p><<link "Tickle a sea star">><<replace "#star-line">>It wiggles one arm and holds on tighter. You get the feeling it is laughing.<</replace>><</link>> <span id="star-line"></span></p>
+<<set $north to "[[Back to the Shore->SeaShore - South]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Shell - Tide Pool Shell [collect]
+<<addCollect "shell" "Tide Pool Shell">>
+<<nobr>>
+<p>The shell fits in your palm. When you lift it, it hums a quiet lullaby, the kind you sing to sleepy crabs. The tune rolls like small waves.</p>
+<p>You tuck it in your Journal. It keeps humming there.</p>
+<</nobr>>
+
+:: Driftwood Fort
+<<nobr>>
+<p>A little fort made of driftwood stands above the tide line. It is just the right size for a child. A flagpole stands in the sand with no flag on it.</p>
+<p><<link "Tie your handkerchief to the pole">><<replace "#fort-line">>The cloth flaps once. A note falls from the pole: “Welcome, captain. The fort is yours until the tide wants it back. Take good care of it.”<</replace>><</link>> <span id="fort-line"></span></p>
+<<set $south to "[[Back to the Shore->SeaShore - North]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Gumdrop Scarecrow
+<<nobr>>
+<p>A scarecrow in the field wears a big green gumdrop as a hat. A sign on his pole says: <em>Please do not eat my hat.</em> A crow sits on his shoulder and does not look worried.</p>
+<p><<link "Swap hats">><<replace "#crow-line">>You try the gumdrop hat. It sticks to your hair! The crow laughs. “Why did the gumdrop hat stay on in the wind?” it says. “It was very sticky about it.” You hand it back.<</replace>><</link>> <span id="crow-line"></span></p>
+<<set $south to "[[Back to the Field->Gumdrop Field]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Gumdrop Orchard
+<<nobr>>
+<p>Rows of small gumdrop trees grow here. Red, green and blue gumdrops hang like fruit. A wooden sign shows a pattern with one empty circle.</p>
+<<answerbox "candypattern" `{answers: [setup.isCozy() ? "red" : "blue"], type: "text", star: true, hints: ["Look at the pattern. It repeats over and over.", setup.isCozy() ? "The pattern goes red, blue, red, blue. What comes next?" : "The pattern goes red, green, blue. Then it starts again.", "The missing color is " + (setup.isCozy() ? "red." : "blue.")]}`>>
+<p><<if setup.isCozy()>>Pattern: red, blue, red, blue, red, blue, ... What color is missing?<<else>>Pattern: red, green, blue, red, green, ... What color is missing?<</if>></p>
+<<onright>>
+A gumdrop tree shivers and drops something small. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the colors out loud. They repeat.
+<</answerbox>>
+<<if setup.solved("candypattern")>><p>Under the tree lies a small seed, wrapped in sugar.</p><p><<look "Look at the seed" "Errand - Candy Seed">></p><</if>>
+<<set $south to "[[Back to the Field->Gumdrop Field]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Peppermint Pond
+<<nobr>>
+<<run setup.bit.add('flag', 'pondSeen')>>
+<p>The water here swirls red and white, like a peppermint. It is cool and quiet. Flat stones lie along the shore. Tall reeds whisper at the far edge.</p>
+<<include "Choice - Pond Wish">>
+<p><<look "Look in the reeds" "Errand - Pim's Trail Pond">></p>
+<<set $south to "[[Back to the Field->Gumdrop Field]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Choice - Pond Wish [choice]
+<<nobr>>
+<p>You pick up a flat stone. Skip it, and make a wish.</p>
+<<choose "pondWish">>
+<<opt "a" "Wish for yourself">>The stone skips three times and sinks. You wished for something just for you. That is allowed. The water ripples gently.<<nudge "brave" 1>>
+<<opt "b" "Wish for someone else">>The stone skips four times. You wished for a friend to feel better. The pond glows pink for a moment.<<nudge "kind" 1>>
+<<opt "c" "Keep the wish quiet">>You hold the stone and say nothing. Some wishes grow better when they are not spoken. The pond waits with you.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+
+:: Lollipop Lighthouse
+<<nobr>>
+<p>A tall tower with red and white stripes stands by the pond. It has a glass room at the top and no lamp at all. The stairs are dusty but sound.</p>
+<p><<link "Climb the stairs">><<replace "#lh-line">>At the top, a brass stand holds nothing. A note says: <em>A lens makes light go far. Bring one, and the lamp can shine.</em><</replace>><</link>> <span id="lh-line"></span></p>
+<<set $south to "[[Back to the Pond->Peppermint Pond]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Errand - Candy Seed [errand]
+<<nobr>>
+<<if setup.errand.stage("trollSeeds") == 1>>
+<<errandStage "trollSeeds" 2>>
+<p>You pick up the seed. It is shaped like a tiny bean in a sugar coat. It smells like sunshine. Thistlebump asked for seeds, and this is the first.</p>
+<<elseif setup.errand.stage("trollSeeds") gte 2>>
+<p>You already have this seed safe in your pocket.</p>
+<<else>>
+<p>The seed is shaped like a tiny bean in a sugar coat. It looks too special to take for no reason. Maybe a friend needs seeds.</p>
+<</if>>
+<</nobr>>

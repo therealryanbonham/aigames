@@ -1,0 +1,545 @@
+:: D7 Castle Script [script]
+/* D7, part 2: the Enchanted Castle. New places hang off the M11 places with the nearby registry and registry actions.
+   Hook edits: Voyage Home - From the Sky links to Voyage - Home Wind 1 (the Landing links to Castle Gate). Castle - Epilogue Stars links to
+   Castle - Epilogue Choose. Castle - Grimble Talks, Castle - Sorrel's Farewell and Cave Drawing - Together read the new choices and counts.
+   setup.pickEpilogue() chooses the epilogue key. The Hall of Deeds panels are added to setup.treePanels. The bedtime reader is <<reader>>. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const stage = k => setup.errand.stage(k);
+  const el = (tag, cls, text) => { const $e = $(document.createElement(tag)); if (cls) { $e.addClass(cls); } if (text != null) { $e.text(text); } return $e; };
+  const sentOrDone = k => { const s = stage(k); return s > 1 || s === -1; };
+  setup.d7 = setup.d7 || {};
+  setup.d7.keys = () => ['keyPantry', 'keyArmory', 'keyGarden'].filter(k => setup.bit.has('flag', k)).length;
+  setup.d7.pickKey = function (key) {
+    if (stage('bellwickKeys') !== 1 || !setup.bit.add('flag', key)) { return; }
+    if (setup.d7.keys() >= 3) { setup.errand.set('bellwickKeys', 2); }
+  };
+  setup.d7.gardenSeeds = () => setup.bit.count('seed');
+  setup.d7.books = () => ['qBookCellar', 'qBookHammock', 'qBookInk', 'qBookRoof', 'bookReef', 'bookCamp', 'woodBook'].filter(k => setup.bit.has('flag', k)).length;
+  setup.d7.paradeParts = () => [setup.errand.isDone('float'), sentOrDone('floatFlag'), sentOrDone('starWheel'), setup.errand.isDone('paradeClocks')].filter(Boolean).length;
+  setup.d7.cookReady = () => !!(setup.chose('cookGuest') && setup.chose('cookDish'));
+  setup.d7.quillThanks = function () {
+    if (setup.d7.books() < 5 || stage('quillThanks') !== 0) { return; }
+    setup.errand.start('quillThanks');
+    setup.errand.send('quillThanks');
+  };
+  setup.pickEpilogue = function () {
+    if (setup.fragBand() === 'all') { return 'keeper'; }
+    if (setup.collect.total() < 5 && !Object.keys(V().errands || {}).length) { return 'quiet'; }
+    const t = [['kind', V().kind | 0], ['curious', V().curious | 0], ['brave', V().brave | 0]].sort((a, b) => b[1] - a[1]);
+    return t[0][1] - t[1][1] >= 3 ? t[0][0] : 'even';
+  };
+  setup.epilogueNames = {
+    kind: 'Castle - Epilogue Kind Hearth', curious: 'Castle - Epilogue Curious Library', brave: 'Castle - Epilogue Brave Voyage',
+    even: 'Castle - Epilogue Even Hearts', keeper: "Castle - Epilogue Keeper's Chair", quiet: 'Castle - Epilogue Quiet Morning', garden: 'Castle - Epilogue Garden Day'
+  };
+  setup.epiloguePassage = key => setup.epilogueNames[key] || setup.epilogueNames.even;
+  // the bedtime reader: found pages in order, Back and Next, last Next goes to the Goodnight passage
+  Macro.add('reader', {
+    handler() {
+      const pages = setup.bit.keys('page');
+      const $w = $('<div class="reader-box"></div>').appendTo(this.output);
+      let i = 0;
+      const draw = function () {
+        $w.empty();
+        if (!pages.length) { el('p', 'journal-empty', 'The book is closed. Find some story pages first.').appendTo($w); return; }
+        const $jump = el('p', 'reader-jump').appendTo($w);
+        pages.forEach(function (name, n) {
+          $('<button type="button" class="look-btn"></button>').text(name).attr('aria-current', n === i ? 'true' : 'false').on('click', function () { i = n; draw(); }).appendTo($jump);
+        });
+        el('h3', null, pages[i]).appendTo($w);
+        const $t = el('div', 'reader-text').appendTo($w);
+        const pn = 'Page - ' + pages[i];
+        if (Story.has(pn)) { $t.wiki(Story.get(pn).processText()); }
+        const $nav = el('p', 'reader-nav').appendTo($w);
+        const $b = $('<button type="button" class="look-btn"></button>').text('Back').prop('disabled', i === 0).on('click', function () { i -= 1; draw(); }).appendTo($nav);
+        $nav.append(' ');
+        if (i < pages.length - 1) { $('<button type="button" class="look-btn"></button>').text('Next page').on('click', function () { i += 1; draw(); }).appendTo($nav); }
+        else { Wikifier.createInternalLink($nav[0], 'Treehouse - Reader Goodnight', 'Goodnight'); }
+        $b.attr('aria-label', 'Back one page');
+      };
+      draw();
+    }
+  });
+  $(document).one(':storyready', function () {
+    setup.voyage.define('homewind', {
+      title: 'The Wind Home',
+      lines: { a: 'You waved to your four lanterns on the long flight home, and they twinkled back.', b: 'You waved to the far Hollow on the flight home, and a small light waved too.', c: 'You waved to the Castle on the flight home, and the towers seemed to wave.' }
+    });
+    setup.errand.define('bellwickKeys', { title: "Bellwick's Lost Keys", steps: [
+      'Steward Bellwick has lost three keys. Look in the Pantry Below, the Armory of Toys and the Castle Gardens.',
+      'You have all three keys. Give them to Steward Bellwick in the courtyard.'] });
+    setup.errand.define('cookFriend', { title: 'A Meal for a Friend', steps: [
+      'Plan a meal in the Treehouse Kitchen Nook. Choose a guest and a dish.',
+      'The meal is planned. Serve it in the Kitchen Nook.'] });
+    setup.errand.define('quillThanks', { title: "Quill's Thank-You", moon: 1, reply: "Errand - Quill's Thanks", steps: ['A note from Quill is on its way.', 'Read the note from Quill.'] });
+    setup.errand.define('gardenGrows', { title: "The Troll's Garden", steps: ['Look at the Treehouse balcony.'] });
+    setup.errand.define('courtyardParade', { title: 'The Courtyard Parade', steps: ['Ask Bellwick about the parade.'] });
+    setup.addNearby('Castle', 'Castle - Gardens', 'Stroll to the Gardens');
+    setup.addNearby('Castle', 'Castle - Hall of Deeds', 'Visit the Hall of Deeds', () => V().endingReached == 1 || V().hallSeen == 1);
+    setup.addNearby('Castle - Great Hall', 'Castle - Armory of Toys', 'Peek into the Armory of Toys');
+    setup.addNearby('Castle - Great Hall', 'Castle - Bell Tower', 'Climb the Bell Tower');
+    setup.addNearby('Castle - Kitchens', 'Castle - Pantry Below', 'Go down to the Pantry');
+    setup.addNearby('Castle - Library of Dreams', 'Castle - Attic of Old Dreams', 'Climb to the Attic');
+    setup.addNearby('Castle - Attic of Old Dreams', 'Castle - Secret Passage', 'Open the small door');
+    setup.addNearby('Castle - Grimble Talks', "Castle - Grimble's Fragments", 'Show Grimble what you found');
+    setup.addNearby('Castle - The End', 'Castle - Hall of Deeds', 'Walk to the Hall of Deeds');
+    setup.addNearby('Treehouse - Trophy Wall', 'Castle - Hall of Deeds', 'See the Hall of Deeds', () => V().endingReached == 1);
+    setup.addAction('Castle', { text: 'Chat with Bellwick again', dialog: 'Dialog - Bellwick Visit 2', gate: () => V().castleMet == 1 });
+    setup.addAction('Castle', { text: 'Give Bellwick the keys', dialog: 'Errand - Keys Returned', gate: () => stage('bellwickKeys') === 2 });
+    setup.addAction('Castle', { text: 'Ask Bellwick about the Hall', dialog: 'Dialog - Bellwick Visit 3', gate: () => stage('bellwickKeys') === -1 });
+    setup.addAction('Castle', { text: 'Plan the courtyard parade', dialog: 'Errand - Parade in the Courtyard', gate: () => setup.d7.paradeParts() >= 3 && stage('courtyardParade') === 0 });
+    setup.addAction('Treehouse - Kitchen Nook', { text: 'Plan a meal for a friend', dialog: 'Errand - Cook Asked', gate: () => setup.bit.count('recipe') >= 3 && stage('cookFriend') === 0 });
+    setup.addAction('Treehouse - Kitchen Nook', { text: 'Choose the guest and the dish', dialog: 'Errand - Cook Gathered', gate: () => (stage('cookFriend') === 1 || stage('cookFriend') === 2) && !setup.d7.cookReady() });
+    setup.addAction('Treehouse - Kitchen Nook', { text: 'Serve the meal', dialog: 'Errand - Cook Served', gate: () => stage('cookFriend') === 2 && setup.d7.cookReady() });
+    setup.mapAdd('castlegate', ['Castle - Gardens', 'Castle - Armory of Toys', 'Castle - Bell Tower', 'Castle - Pantry Below', 'Castle - Attic of Old Dreams', 'Castle - Secret Passage',
+      "Castle - Grimble's Fragments", 'Castle - Hall of Deeds', 'Hall of Deeds - Journey Wall', 'Hall of Deeds - Friends Wall', 'Hall of Deeds - Secrets Wall', 'Voyage - Home Wind 1', 'Voyage - Home Wind 2', 'Voyage - Home Wind Landing']);
+    // Hall of Deeds panels. Cozy shows found things only. Counts show in Brave.
+    const brave = () => !setup.isCozy();
+    const P = setup.treePanels;
+    P.hallfriends = function ($p) {
+      const warm = setup.bit.keys('warm').filter(k => setup.npcs[k]);
+      if (!warm.length) { el('p', 'journal-empty', 'Friends who feel warm toward you will be written here.').appendTo($p); return; }
+      if (brave()) { el('p', 'journal-empty', 'Warm friends: ' + warm.length + ' of ' + Object.keys(setup.npcs).length + '.').appendTo($p); }
+      const $u = el('ul', 'trophy-list').appendTo($p);
+      warm.forEach(function (k) {
+        const n = (V().rel || {})[k] | 0;
+        el('li', null, setup.npcs[k][0] + (n > 1 ? ' (you visited more than once)' : '')).appendTo($u);
+      });
+    };
+    P.hallsecrets = function ($p) {
+      const frags = setup.bit.keys('frag');
+      if (frags.length) {
+        const $names = el('p', null, frags.join(', ') + '.').prop('hidden', true);
+        el('p', null, 'Forgotten Dreams you kept' + (brave() ? ' (' + frags.length + ' of 30)' : '') + '.').appendTo($p);
+        $('<button type="button" class="look-btn drawer-btn"></button>').text('Read their names').attr('aria-expanded', 'false').on('click', function () {
+          const open = $names.prop('hidden'); $names.prop('hidden', !open); $(this).attr('aria-expanded', String(open)).text(open ? 'Hide their names' : 'Read their names');
+        }).appendTo($p);
+        $names.appendTo($p);
+      } else { el('p', 'journal-empty', 'No Forgotten Dreams are kept yet.').appendTo($p); }
+      Object.keys(setup.collectSets).filter(s => s !== 'frag').forEach(function (s) {
+        const n = setup.bit.count(s);
+        if (n) { el('p', null, setup.collectSets[s].label + (brave() ? ': ' + n + ' of ' + setup.reg[s].length : ' found') + '.').appendTo($p); }
+      });
+      const done = setup.errand.finished().map(k => (setup.errandInfo[k] || {}).title || k);
+      if (done.length) { el('p', null, 'Errands you finished: ' + done.join(', ') + '.').appendTo($p); }
+    };
+    P.hallvoyages = function ($p) {
+      const log = Object.keys(V().voyages || {}).filter(k => setup.voyage.line(k));
+      if (!log.length) { el('p', 'journal-empty', 'Voyages you finish will be told here.').appendTo($p); return; }
+      const $u = el('ul', 'voyage-list').appendTo($p);
+      log.forEach(k => el('li', null, setup.voyage.line(k)).appendTo($u));
+    };
+  });
+})();
+:: Castle - Gardens
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>Hedges as tall as doors lead to a stone bench under a tree. Bees hum in the flowers. The mist is thin out here, and the sun makes a pattern on the path.</p>
+<<if setup.d7.gardenSeeds() gt 0>><p>In one corner is a new bed of silver-green leaves. They look like the plants you sent from far away.</p><</if>>
+<<if setup.pipHere()>><p>Pip chases a bee in a very small circle, and sneezes a very small flame.</p><</if>>
+<p><<look "Look at the bench" "Recipe - Friendship Pie">> <<look "Look at the low wall" "Drawing - Garden Wall">></p>
+<<if setup.errand.stage("bellwickKeys") == 1 and !setup.bit.has("flag", "keyGarden")>><p><<link "Look under the bench">><<run setup.d7.pickKey("keyGarden")>><<replace "#key-here">><<include "Errand - Keys Hunt">><</replace>><</link>> <span id="key-here"></span></p><</if>>
+<<companion "Courtyard Return">>
+<<set $south to "[[Back to the Courtyard->Castle]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Recipe - Friendship Pie [collect]
+<<addCollect "recipe" "Friendship Pie">>
+<<nobr>>
+<p>A card is tucked under the bench, with a stain of berry jam. <em>Friendship Pie. Make it big. Cut it into one more slice than you have friends, in case someone turns up.</em></p>
+<p>The rest of the card lists berries, a pinch of salt, and “a good long chat.”</p>
+<</nobr>>
+:: Drawing - Garden Wall [collect]
+<<addCollect "draw" "Garden Wall">>
+<<nobr>>
+<p>The low wall is covered in vines. When you push one aside, you find a drawing in green chalk. It shows a tiny gardener with a big watering can, and a sign that says <em>Please come in</em>.</p>
+<p>The chalk gate in the picture is open.</p>
+<</nobr>>
+:: Moment - Courtyard Return [moment]
+<<nobr>>
+<p>Sorrel looks up at the Castle towers. His eyes are bright and a little wet. “I never thought I would see it,” he says. “A boy told me about a castle once. I thought it was a story.”</p>
+<p>He puts one big claw gently on yours. “Thank you for taking me to a story that is real.”</p>
+<</nobr>>
+:: Castle - Armory of Toys
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>Racks of wooden swords and soft cloth shields line the walls. They are for play. Every sword has a bow on the hilt, and every shield has a smiley face.</p>
+<<answerbox "toyshelf" `{answers: [setup.isCozy() ? "blue" : "16"], type: setup.isCozy() ? "text" : "digits", star: true, hints: ["Look for the pattern in the row.", setup.isCozy() ? "The shields go red, blue, red, blue, red." : "The swords get longer each time. Each one is twice as long as the one before.", setup.isCozy() ? "Red and blue take turns. After red comes blue." : "The lengths are 1, 2, 4 and 8. Double 8."]}`>>
+<p><<if setup.isCozy()>>The shields hang red, blue, red, blue, red, and then a gap. What color goes in the gap?<<else>>Four swords hang in a row. They are 1, 2, 4 and 8 hands long. How long should the fifth sword be?<</if>></p>
+<<onright>>
+The gap fills in, and a shelf slides back.
+<<onwrong>>
+Not yet. Look at how each one changes.
+<</answerbox>>
+<<if setup.solved("toyshelf")>><p>A wall panel has slid open. <<look "Look at the panel" "Drawing - Armory Wall">></p><</if>>
+<<if setup.errand.stage("bellwickKeys") == 1 and !setup.bit.has("flag", "keyArmory")>><p><<link "Look in the toy chest">><<run setup.d7.pickKey("keyArmory")>><<replace "#key-here">><<include "Errand - Keys Hunt">><</replace>><</link>> <span id="key-here"></span></p><</if>>
+<<set $south to "[[Back to the Great Hall->Castle - Great Hall]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Drawing - Armory Wall [collect]
+<<addCollect "draw" "Armory Wall">>
+<<nobr>>
+<p>Behind the panel, a wall is covered in children's drawings. They show dragons, ships and a very round person with a lamp. One says <em>Thank you for guarding my dreams</em>.</p>
+<p>The round person is smiling in every picture.</p>
+<</nobr>>
+:: Castle - Bell Tower
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>A winding stair climbs to a room full of bells. Big bells are low and deep. Small bells are bright. Each one has a rope, and each rope has a tag. A flask of warm cocoa sits on a stool.</p>
+<p><<look "Look at the rope tag" "Fragment - Bell Rope Tag">> <<look "Look at the flask" "Recipe - Starlight Cocoa">> <<look "Look at the old beam" "Drawing - Tower Beam">></p>
+<<companion "Bell Tower Echo">>
+<<set $south to "[[Back to the Great Hall->Castle - Great Hall]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Fragment - Bell Rope Tag [fragment]
+<<addFragment "Bell Rope Tag">>
+<<nobr>>
+<p>A small paper tag hangs on one bell rope. The ink is faded but neat. <em>Ring for the Keeper.</em></p>
+<p>The rope is worn at one spot, where a small hand pulled it, over and over. Nobody has answered the bell in a very long time.</p>
+<</nobr>>
+:: Recipe - Starlight Cocoa [collect]
+<<addCollect "recipe" "Starlight Cocoa">>
+<<nobr>>
+<p>A card is tied to the flask with a ribbon. <em>Starlight Cocoa. Warm milk, dark cocoa, and one star's worth of cinnamon. Drink it on a high tower, when the bells are still.</em></p>
+<p>The cocoa inside is still warm. It tastes like a hug.</p>
+<</nobr>>
+:: Drawing - Tower Beam [collect]
+<<addCollect "draw" "Tower Beam">>
+<<nobr>>
+<p>A heavy beam crosses the tower, black with age. Someone has carved a line of tiny figures into it. They hold hands and walk toward a lamp.</p>
+<p>The last figure is left blank, as if a place has been saved.</p>
+<</nobr>>
+:: Moment - Bell Tower Echo [moment]
+<<nobr>>
+<p>Sorrel nudges the smallest bell with his nose. It gives a quiet ring. The sound goes down the stairs, and out over the sea, and does not seem to end.</p>
+<p>“Shall I let it ring, or stop it?” he asks. “It will go on a very long time.”</p>
+<<choose "momBellTower">>
+<<opt "a" "Let it ring">>You let it ring. It floats out over the roofs and the harbor. Somewhere, someone looks up and smiles without knowing why.<<nudge "curious" 1>>
+<<opt "b" "Hold the bell still">>You lay a hand on the bell. The sound goes still. “I like it quiet, too,” Sorrel says. He rests his head on your shoulder.<<nudge "kind" 1>>
+<<opt "c" "Ring it again, louder">>Sorrel grins and rings it again. The whole tower shakes with a happy boom. Birds fly up from every roof, and they all seem to be laughing.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Castle - Pantry Below
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>Steps lead down from the Kitchens to an old stone room. Long ago, it was a dungeon. Now it is a pantry with a window, a row of jars, and a mouse who has a very nice bed.</p>
+<<if setup.pipHere()>><p>Pip sniffs every jar, one after another, and sneezes at the pepper.</p><</if>>
+<p><<look "Look at the stained card on the soup pot" "Recipe - Castle Soup">></p>
+<<if setup.errand.stage("bellwickKeys") == 1 and !setup.bit.has("flag", "keyPantry")>><p><<link "Look behind the flour jar">><<run setup.d7.pickKey("keyPantry")>><<replace "#key-here">><<include "Errand - Keys Hunt">><</replace>><</link>> <span id="key-here"></span></p><</if>>
+<<companion "Kitchen Warmth">>
+<<set $south to "[[Back to the Kitchens->Castle - Kitchens]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Recipe - Castle Soup [collect]
+<<addCollect "recipe" "Castle Soup">>
+<<nobr>>
+<p>The card is stuck to the soup pot with a bit of dried carrot. <em>Castle Soup. Put in everything you have. Stir in the same direction. Taste it, and add one more kind word.</em></p>
+<p>The “kind word” is underlined twice.</p>
+<</nobr>>
+:: Moment - Kitchen Warmth [moment]
+<<nobr>>
+<p>Sorrel stops at the top of the stairs and sniffs. “Cake,” he says in a dreamy voice. “Somebody is making cake, and I think it has lemon in it.” His tail wags and knocks over a broom.</p>
+<<if setup.pipHere()>><p>Pip pokes his head out of a jar. “I would like a slice, please,” he says. “I am very small. A very small slice is fine.”</p><</if>>
+<p>Sorrel gives a very large smile. “Good smells make a place feel like home.”</p>
+<</nobr>>
+:: Errand - Keys Hunt [errand]
+<<nobr>>
+<<if setup.d7.keys() gte 3>>
+<p>You find the third key. It is small and brass, with a bow on top. All three jingle together in your pocket. Take them to Bellwick in the courtyard.</p>
+<<else>>
+<p>A small brass key, with a bow on it, was hiding there. You pop it into your pocket. There are more keys somewhere in the Castle.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Bellwick Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "bellwick2")>>
+<<if _new>><<visit "bellwick">><</if>>
+<p>Steward Bellwick pats his coat. Then he pats it again, harder. “Dear me,” he says. “I have lost my keys. Three of them. They are small, and they have bows.”</p>
+<<if _new>><<include "Errand - Keys Asked">><<else>><p>He sighs, and smiles. “I will not worry. The Castle looks after its own.”</p><</if>>
+<</nobr>>
+:: Errand - Keys Asked [errand]
+<<nobr>>
+<<errandStart "bellwickKeys">>
+<p>“Would you look for them?” he asks. “I think I left one in the Pantry, one among the toys, and one in the Gardens. Or perhaps I did not. I am not at all sure.”</p>
+<</nobr>>
+:: Errand - Keys Returned [errand]
+<<nobr>>
+<<errandDone "bellwickKeys">>
+<<warm "bellwick">>
+<p>Bellwick holds the three keys up to the light. “You found them all,” he says, and he is nearly in tears. He puts them on a ring, and the ring on a hook, with great care.</p>
+<p>“As thanks,” he says, “climb the Bell Tower. From the top, you can see every place you have been.”</p>
+<</nobr>>
+:: Dialog - Bellwick Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "bellwick3")>>
+<<if _new>><<visit "bellwick">><</if>>
+<<set $hallSeen to 1>>
+<p>Bellwick clasps his hands. “May I show you something?” he says. “Along the north wall is the Hall of Deeds. Every kind thing you have done is written there. It was built for you.”</p>
+<p>He bows. “Take as long as you like. Nobody keeps score.”</p>
+<</nobr>>
+:: Errand - Parade in the Courtyard [errand]
+<<nobr>>
+<<errandStart "courtyardParade">>
+<<errandDone "courtyardParade">>
+<p>The courtyard fills with floats. Mayor Fudge waves from the first one, in a very tall hat. Mayor Tuppence follows on a cart of ticking clocks.</p>
+<<if setup.errand.isDone("float")>><p>Fudge's float rolls on a wheel that you helped to mend.</p><</if>>
+<<if setup.errand.stage("floatFlag") gt 1 or setup.errand.isDone("floatFlag")>><p>A bright flag flies from its mast, the one you sent.</p><</if>>
+<<if setup.errand.stage("starWheel") gt 1 or setup.errand.isDone("starWheel")>><p>A silver wheel sparkles on the back of the cart.</p><</if>>
+<<if setup.errand.isDone("paradeClocks")>><p>Tuppence's clocks all chime together, exactly on time.</p><</if>>
+<p>The whole Castle cheers. You wave, and so does everyone.</p>
+<</nobr>>
+:: Castle - Attic of Old Dreams
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>A little stair leads up from the Library of Dreams. The attic is full of boxes, and each one is labelled. Some say <em>Dreams About Flying</em>. Some say <em>Lost Teeth</em>. A few say only <em>Ask Later</em>.</p>
+<p>Under a window is a shelf with a gap in it. The gap is shaped like a crown. <<look "Look at the shelf" "Fragment - Attic Crown Hole">></p>
+<<set $south to "[[Back to the Library->Castle - Library of Dreams]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Fragment - Attic Crown Hole [fragment]
+<<addFragment "Attic Crown Hole">>
+<<nobr>>
+<p>The gap in the shelf is the shape of a crown. A note is stuck beside it. <em>The Castle forgot to visit.</em></p>
+<p>The dust is thick everywhere except in the gap. Somebody has kept that one place clean, just in case a crown came home.</p>
+<</nobr>>
+:: Castle - Secret Passage
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>Behind a box of <em>Ask Later</em>, a small door stands ajar. A narrow passage goes down, glowing gently. It smells like a library, and it hums.</p>
+<p>The passage is short. At the end is a small round door with a worn handle. <<look "Look at the little door" "Fragment - The Keeper's Door">> <<look "Listen at the wall" "Shell - Castle Shell">></p>
+<<companion "Secret Passage Walk">>
+<<set $east to "[[Go through to the Hollow->Forgotten Hollow]]">>
+<<set $south to "[[Back to the Attic->Castle - Attic of Old Dreams]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Fragment - The Keeper's Door [fragment]
+<<addFragment "The Keeper's Door">>
+<<nobr>>
+<p>The small door has a worn brass handle, polished by hands. Someone came through here, many times, from the Hollow to the Castle and back again. The latch is on this side, and the door is not locked.</p>
+<p>It was always open. The Keeper only waited for someone to push.</p>
+<</nobr>>
+:: Shell - Castle Shell [collect]
+<<addCollect "shell" "Castle Shell">>
+<<nobr>>
+<p>A pale shell sits in a niche in the wall. When you hold it to your ear, it hums the first song you ever heard in this game. Then the other shells join in, one by one, until the whole song is there.</p>
+<p>It is a soft, glad song. It ends on a long, warm note.</p>
+<</nobr>>
+:: Moment - Secret Passage Walk [moment]
+<<nobr>>
+<p>Sorrel squeezes into the passage. He is much too big. He breathes in, and out, and shuffles sideways like a crab. Dust falls from the ceiling and lands on his nose.</p>
+<p>“I have always been the right size for a cave,” he says, with great dignity. “The rest of the world is simply too small.” He sneezes, and a small flame lights up the whole passage.</p>
+<</nobr>>
+:: Castle - Grimble's Fragments
+<<nobr>>
+<<set $fragBandSeen to setup.fragBand()>>
+<p>Grimble listens while you tell him what you found. His lamp shakes in his hands.</p>
+<<if setup.bit.count("frag") == 0>>
+<p>“You found no forgotten things,” he says. “But you came. That is the best thing anyone ever found for me.”</p>
+<<elseif setup.fragBand() == "few">>
+<p>“A few small ones,” he says, with a shy smile. “I hid them well. I am glad you found any.”</p>
+<<elseif setup.fragBand() == "some">>
+<p>“Shelves and shelves,” he says. “I used to keep the shelves. I had a stool, and a cup of tea, and a very long job.”</p>
+<<elseif setup.fragBand() == "many">>
+<p>“You found so many!” His voice cracks. “I kept the light on, you see. For visitors. Nobody came. And now someone has, and they brought my lost things with them.”</p>
+<<else>>
+<p>“Every one,” he whispers. “You found every one.” He stands, which he has not done in a long time.</p>
+<p>[[Hear what he tells you->Castle - The Keeper's Name]]</p>
+<</if>>
+<<set $south to "[[Back to Grimble->Castle - Grimble Talks]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - The Keeper's Name
+<<nobr>>
+<<addSeed "keeper">>
+<<warm "bellwick">>
+<p>“Long ago,” says Grimble, “I kept the dreams of the Castle. I had a little lamp and a stool. I lit the lamp every night, for any visitor who might come.”</p>
+<p>“The Castle grew busy, and forgot. I moved the shelves to the Hollow, but I never moved the lamp. I thought the dark would be easier.”</p>
+<p>He places a seed in your hand. It is warm and white. “My name was never Grimble, only my nickname,” he says. “Call me Keeper, if you like.”</p>
+<<set $south to "[[Back to Grimble's story->Castle - Grimble's Fragments]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Choose
+<<nobr>>
+<<set _k to setup.pickEpilogue()>>
+<<set $epilogue to _k>>
+<<set _p to setup.epiloguePassage(_k)>>
+<p>Bellwick opens a big book on a stand. “Every story ends a little differently,” he says. “Here is how yours goes.”</p>
+<p><<link "Read your ending" _p>><</link>></p>
+<<if setup.d7.gardenSeeds() gte 5>><p>The Troll's Garden has grown beyond the gate. <<link "Read about the garden" "Castle - Epilogue Garden Day">><</link>></p><</if>>
+<p>You can read any other ending any time in the Hall of Deeds.</p>
+<<set $south to "[[Back to the stars->Castle - Epilogue Stars]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Kind Hearth
+<<nobr>>
+<p>In the weeks that follow, the Castle kitchen is never empty. Madam Marzipan's recipes, Thistlebump's sturdy cakes and a cloud of warm soup all meet at one long table.</p>
+<p>You set a place for everyone. Grimble sits at the end, holding his cup in both hands. Even the shy Nightmares drift in and curl up under the chairs.</p>
+<p><<if setup.pipHere()>>Pip sits on the edge of the table and toasts bread with a small, proud flame.<<else>>A small plate of toast goes round and round the table.<</if>> Nobody eats alone.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Curious Library
+<<nobr>>
+<p>Grimble and you open a new wing of the Library of Dreams. It is called the Wing of Questions. Every shelf holds a question, with no answer written under it.</p>
+<p>Wisp is the guide. It bobs up and down the aisles, telling visitors, “Please ask something nobody has asked.”</p>
+<p>The wing is full by spring. Grimble finds he has a dream of his own at last. It is to read every question in the room, and to leave them all unanswered.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Brave Voyage
+<<nobr>>
+<p>Steward Bellwick unveils a new ship in the harbor. She is small, white and quick. Her name, painted in gold, is the <em>Morning Gull</em>.</p>
+<p>“She is for you,” he says. “For the brave journeys. The ones you have not taken yet.”</p>
+<p>On the mast, someone has tied a green scale ribbon. You know who it is from. You promise that when Sorrel wakes, the three of you, the dragon, the ship and you, will sail somewhere nobody has gone before. Then you hoist the sail.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Even Hearts
+<<nobr>>
+<p>One quiet night, everyone is in the Great Hall. A big pot of soup bubbles by the fire. The floors are warm. Someone plays a soft tune on a small harp.</p>
+<p>You sit between Grimble and Bellwick. The shy Nightmares curl at your feet. Nobody says anything big. <<if setup.pipHere()>>Pip hiccups a small spark, and everyone claps.<<else>>The soup is very good, and everyone says so.<</if>></p>
+<p>The whole Castle feels like one big, round, happy sigh.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Keeper's Chair
+<<nobr>>
+<p>Grimble brings the old stool from the Hollow, and sets it by the Castle fire. Next to it, he puts a big chair, worn smooth on the arms. It is just your size.</p>
+<p>“Keepers can be many,” he says. “A keeper just remembers. You remembered every one of my dreams. Will you sit with me?”</p>
+<p>You sit. The fire crackles. Wisp bobs in with a tiny lamp. It hangs the lamp on a hook over your chair, and it glows all night, for any visitor who might come.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Quiet Morning
+<<nobr>>
+<p>You wake late. Sun is on the blanket. The Castle is quiet, and warm, and smells of toast. Nobody is in a hurry.</p>
+<p>Steward Bellwick brings a tray with jam and tea, and goes away again without saying a word. <<if setup.pipHere()>>Pip is asleep in the teapot cozy.<<else>>A small bird sits on the sill and watches you eat.<</if>></p>
+<p>There is time for everything, whenever you like. For now, there is only toast, and the window, and the sky.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Garden Day
+<<nobr>>
+<p>The Troll's Garden has grown right up to the Castle gate. There are silver vines, red berries, and one very big pumpkin that nobody remembers planting.</p>
+<p>Thistlebump stands in the middle with a watering can, as proud as a king. “I did a little,” he rumbles. “The seeds did the rest.”</p>
+<p>Everyone has a picnic in the leaves. Grimble sits in the sun, and does not once look for the shade.</p>
+<<set $north to "[[Read the last page->Castle - The End]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Hall of Deeds
+<<nobr>>
+<<set $hallSeen to 1>>
+<p>The Hall of Deeds is long and bright. Three tall walls hold three big books, each one open. Your name is written over the door, very small, because you asked.</p>
+<p>No one keeps score here. It is only a place to remember.</p>
+<p>Endings you can read again: <<link "Your ending" `setup.epiloguePassage(setup.pickEpilogue())`>><</link>>, <<link "Kind Hearth" "Castle - Epilogue Kind Hearth">><</link>>, <<link "Curious Library" "Castle - Epilogue Curious Library">><</link>>, <<link "Brave Voyage" "Castle - Epilogue Brave Voyage">><</link>>, <<link "Even Hearts" "Castle - Epilogue Even Hearts">><</link>>, <<link "Quiet Morning" "Castle - Epilogue Quiet Morning">><</link>><<if setup.fragBand() == "all">>, <<link "The Keeper's Chair" "Castle - Epilogue Keeper's Chair">><</link>><</if>><<if setup.d7.gardenSeeds() gte 5>>, <<link "Garden Day" "Castle - Epilogue Garden Day">><</link>><</if>>.</p>
+<<if $treeMet == 1>><p>[[Climb up to the Treehouse->Treehouse]]</p><</if>>
+<<set $north to "[[The Journey Wall->Hall of Deeds - Journey Wall]]">>
+<<set $east to "[[The Friends Wall->Hall of Deeds - Friends Wall]]">>
+<<set $west to "[[The Secrets Wall->Hall of Deeds - Secrets Wall]]">>
+<<set $south to "[[Back to the Castle->Castle]]">>
+<<include Navigation>>
+<</nobr>>
+:: Hall of Deeds - Journey Wall
+<<nobr>>
+<p>The first book tells the road you walked.</p>
+<<tree "deeds">>
+<p>Dream Stars<<if !setup.isCozy()>>: <<print $stars>><<else>> shine over the Castle.<</if>> Lanterns lit: <<print ($lanterns || []).length>>.</p>
+<<tree "hallvoyages">>
+<<set $south to "[[Back to the Hall->Castle - Hall of Deeds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Hall of Deeds - Friends Wall
+<<nobr>>
+<p>The second book is full of the people you met. Each name is written in a different hand.</p>
+<<tree "hallfriends">>
+<<set $south to "[[Back to the Hall->Castle - Hall of Deeds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Hall of Deeds - Secrets Wall
+<<nobr>>
+<p>The third book holds the little things. Dreams, shells, drawings and kind tasks are each written down.</p>
+<<tree "hallsecrets">>
+<<set $south to "[[Back to the Hall->Castle - Hall of Deeds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Voyage - Home Wind 1 [voyage]
+<<nobr>>
+<<voyage "homewind">>
+<p>The wind that takes you home is long and soft. It carries you over every land you visited.</p>
+<<if setup.lanternIsLit("Winter Lantern")>><p>Far to one side, a snowy village sparkles.</p><</if>>
+<<if setup.lanternIsLit("Brass Lantern")>><p>Far to the other, a town of clocks ticks in the dusk.</p><</if>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel flies beside you. “Almost there,” he says. “I can smell the sea.”</p><<else>><p>The wind is gentle, and it knows the way.</p><</if>>
+<p>[[Look at the sky->Voyage - Home Wind 2]]</p>
+<p>[[Skip the voyage->Voyage - Home Wind Landing]]</p>
+<</nobr>>
+:: Voyage - Home Wind 2 [voyage]
+<<nobr>>
+<p>The sky shows each lantern you lit, bright as four small suns. Below is the sea, and ahead, a faint gold shape that must be the Castle. Who will you wave to?</p>
+<<choose "homeWave">>
+<<opt "a" "Your four lanterns">>You wave at the four lights. They flare, one by one, as if to say “well done.”<<nudge "kind" 1>>
+<<opt "b" "The far Hollow">>You turn around and wave at the gray distance. A very small light blinks back, bright as a button.<<nudge "curious" 1>>
+<<opt "c" "The Castle ahead">>You wave at the towers, as hard as you can. They are too far to wave back. You feel as if they do.<<nudge "brave" 1>>
+<</choose>>
+<p>[[Keep flying->Voyage - Home Wind Landing]]</p>
+<</nobr>>
+:: Voyage - Home Wind Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("homeWave")>>
+<<voyageDone "homewind" _h>>
+<p>The wind sets you down on the road to the Castle, among the candy canes. The sweet smell comes up to meet you. The towers are close now.</p>
+<p>[[Walk up to the Castle Gate->Castle Gate]]</p>
+<</nobr>>
+:: Errand - Cook Asked [errand]
+<<nobr>>
+<<errandStart "cookFriend">>
+<p>You look at your recipe cards, and you have a good idea. Why not cook for a friend? It does not have to be fancy. It only has to be warm.</p>
+<p>Tap “Choose the guest and the dish” to plan the meal.</p>
+<</nobr>>
+:: Errand - Cook Gathered [errand]
+<<nobr>>
+<<errandStage "cookFriend" 2>>
+<p>Who is coming to dinner?</p>
+<<choose "cookGuest">>
+<<opt "a" "Sorrel">>Sorrel will love a big meal. You put out the biggest plate you have.<<nudge "kind" 1>>
+<<opt "b" "Pip">>Pip is very small, so you find a very small spoon. It is just right.<<nudge "kind" 1>>
+<<opt "c" "Grimble">>Grimble does not get many guests, and he is sure to be shy. You set a cozy corner for him.<<nudge "kind" 1>><<warm "bellwick">>
+<</choose>>
+<p>What will you cook?</p>
+<<choose "cookDish">>
+<<opt "a" "Something warm">>You choose a soup, with a pinch of kind words.<<nudge "kind" 1>>
+<<opt "b" "Something sweet">>You choose a cake, with extra frosting on top.<<nudge "curious" 1>>
+<<opt "c" "Something to share">>You choose a pie with a lot of slices. Somebody is bound to turn up.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Errand - Cook Served [errand]
+<<nobr>>
+<<errandDone "cookFriend">>
+<<addTrophy "cookServed">>
+<<set _g to setup.chose("cookGuest")>>
+<p>The Kitchen Nook is full of good smells. You set the table and call your guest.</p>
+<<if _g == "a">><p>Sorrel crams in the door sideways. “This is the best meal of my life,” he says, with his mouth full. “Also the only one I have ever had at a table.”</p>
+<<elseif _g == "b">><p>Pip eats three bites, and then falls asleep in the soup bowl. You tuck him in with a napkin. He smiles in his sleep.</p>
+<<else>><p>Grimble takes one bite, and stops. “It tastes like being remembered,” he says quietly. He eats everything, and thanks you three times.</p><</if>>
+<p>A wooden spoon is left on the table, as a keepsake from the meal.</p>
+<</nobr>>
+:: Errand - Quill's Thanks [errand]
+<<nobr>>
+<<errandDone "quillThanks">>
+<p>The note is written in tidy, backwards-looking letters. <em>Dear friend. You found so many of my lost books that the library is full again. Bats are not good at saying thank you, but we are very good at remembering. Come and read with me any time. Yours, Quill.</em></p>
+<p>A small pressed leaf is stuck to the bottom. It is a bookmark.</p>
+<</nobr>>
+:: Errand - Garden Grows [errand]
+<<nobr>>
+<<errandStart "gardenGrows">>
+<<errandDone "gardenGrows">>
+<p>Vines have crept up the balcony rail. They are silver and green, with small round leaves. They look exactly like the plants in Thistlebump's garden, far away.</p>
+<p>A tiny red berry grows by your hand. When you taste it, it is sweet, with a hint of sea salt. The garden has finished growing, and it is yours.</p>
+<</nobr>>

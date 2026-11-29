@@ -1,0 +1,450 @@
+:: M10 Hollow Styles [stylesheet]
+/* ===== M10: The Hollow of Forgotten Dreams (Act IX) ===== */
+.hollow-card { display: inline-block; min-width: 3.5em; text-align: center; padding: .1em .6em; margin: .15em; border-radius: .3em; background: #3c3556; color: #efe9ff; font-weight: bold; box-shadow: 1px 2px 0 rgba(0, 0, 0, .3); }
+.hollow-note { border: 2px dashed #a89bd6; border-radius: 8px; padding: .3em .8em; margin: .5em 0; background: rgba(168, 155, 214, .15); }
+:: M10 Hollow Script [script]
+/* M10: The Hollow of Forgotten Dreams (Act IX). Substory checks. Dream Seeds live in systems.twee (setup.addSeed). */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  setup.libraryDone = () => !!(V().dreamWindow && V().dreamBell && V().dreamBoat);
+  setup.mazeDone = () => V().mazeCandySolved == 1 && V().mazeIslandSolved == 1 && (setup.isCozy() || V().mazeSeaSolved == 1);
+  setup.stairDone = () => V().stairMirrorSolved == 1 && V().stairTurnSolved == 1;
+  setup.hollowReady = () => setup.libraryDone() && setup.mazeDone() && setup.stairDone() && V().wispBench == 1;
+}());
+:: Forgotten Hollow - Arrival
+<<nobr>>
+<<if (($lanterns || []).length) lt 4>>
+<<goto "Dreamway Observatory">>
+<<else>>
+<<setAct 9>>
+<<set $hollowMet to 1>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel yawns as he follows you through the silver door. “It feels sleepy here,” he says softly.</p><</if>>
+<p>The air is soft and gray-purple, like the minutes before sleep. Half-built houses float past. Stairs climb up and stop in the sky.</p>
+<p>A small glowing light bobs up to you. It looks like a drop of moonlight with two shy eyes.</p>
+<p>“Hello,” it whispers. “I am Wisp. I help Grimble. Please do not be afraid. Everything here is only a little forgotten.”</p>
+<<set $north to "[[Follow Wisp into the Hollow->Forgotten Hollow]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Forgotten Hollow
+<<nobr>>
+<<set $hollowMet to 1>>
+<<setAct 9>>
+<p>A round meadow of gray-blue grass lies under a sky of slow stars. Wisp floats beside you. A path leads to each place.</p>
+<<if $hollowDone == 1>>
+<p>The stars shine brighter now. The Hollow feels awake.</p>
+<<else>>
+<p>The library is north, the maze east, and the staircase west.</p>
+<</if>>
+<p>[[Meet the Shy Nightmares->Forgotten Hollow - Shy Nightmares]]<<if $nightmareKind != "">> (done)<</if>></p>
+<<if $wispTalked == 1>><p>[[Sit on Wisp's Bench->Forgotten Hollow - Wisp's Bench]]<<if $wispBench == 1>> (done)<</if>></p><</if>>
+<<if setup.hollowReady()>><p>[[Walk to the Dream Heart->Forgotten Hollow - Dream Heart]]</p><</if>>
+<<set $action to [{text: "Talk to Wisp", dialog: "Dialog - Talk to Wisp", goto: "Forgotten Hollow"}, {text: "Look in the Seed Pouch", dialog: "Dialog - Seed Pouch", goto: "Forgotten Hollow"}]>>
+<<set $north to "[[Dream Library->Dream Library]]">>
+<<set $east to "[[Memory Maze->Memory Maze]]">>
+<<set $west to "[[Staircase to Nowhere->Staircase to Nowhere]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Wisp [Dialog]
+<<nobr>>
+<<set $wispMet to 1>>
+<<set $wispTalked to 1>>
+<<addClue "wisp" "Wisp helps Grimble, the Keeper of Forgotten Dreams. Wisp says the Nightmares are shy dreams that nobody finished. To go on, visit the library, the maze and the staircase, and sit with Wisp.">>
+<p>“Grimble is my best friend,” says Wisp. “He is small and grumpy, and he has a very big heart. He keeps every dream that people forget.”</p>
+<p>“He says he does not mind being alone. But he leaves a lamp on every night, in case someone comes.”</p>
+<p>“Please try the three places here. And please sit with me on my bench. I like company.”</p>
+<</nobr>>
+:: Dialog - Seed Pouch [Dialog]
+<<nobr>>
+<p>Wisp holds a tiny pouch. “A Dream Seed grows from a kind thing you did,” Wisp says. “Each one is a small, warm light.”</p>
+<<if $dreamSeeds gt 0>>
+<p>You carry <strong><<print $dreamSeeds>></strong> Dream <<if $dreamSeeds is 1>>Seed<<else>>Seeds<</if>>. They hum softly.</p>
+<<else>>
+<p>The pouch is empty for now. Kind choices fill it. You will find some here, too.</p>
+<</if>>
+<p>“They are a gift,” says Wisp. “Keep them safe.”</p>
+<</nobr>>
+:: Forgotten Hollow - Shy Nightmares
+<<nobr>>
+<<set $nightmaresMet to 1>>
+<p>Soft gray shapes peek out from behind a floating door. They have big round eyes and fluffy edges. They are Nightmares, and they are very, very shy.</p>
+<<if $nightmareKind == "">>
+<p>“They only want someone to say hello,” whispers Wisp.</p>
+<p><<link "Sit down and wait quietly.">><<set $nightmareKind to "wait">><<addSeed "nightmares">><<goto "Forgotten Hollow - Shy Nightmares">><</link>></p>
+<p><<link "Hum a soft lullaby.">><<set $nightmareKind to "hum">><<addSeed "nightmares">><<goto "Forgotten Hollow - Shy Nightmares">><</link>></p>
+<p><<link "Wave and say, “You are welcome here.”">><<set $nightmareKind to "wave">><<addSeed "nightmares">><<goto "Forgotten Hollow - Shy Nightmares">><</link>></p>
+<<else>>
+<<if $nightmareKind == "wait">>
+<p>You sit and wait. One small Nightmare tiptoes out and sits beside you.</p>
+<<elseif $nightmareKind == "hum">>
+<p>You hum. The Nightmares sway in time, and one starts to hum along.</p>
+<<else>>
+<p>You wave. The Nightmares wave back with their fluffy edges, and giggle.</p>
+<</if>>
+<p>“They were never scary,” says Wisp. “They only needed a friend. Thank you.”</p>
+<<addClue "shyNightmares" "The Nightmares are shy forgotten dreams. They only wanted someone to say hello.">>
+<</if>>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Forgotten Hollow - Wisp's Bench
+<<nobr>>
+<p>A little bench sits on a hill. It faces the slow stars. Wisp glows beside it.</p>
+<<if $wispBench != 1>>
+<<if $sorrelIslandReunion == 1>>
+<p>Sorrel lies down next to the bench. The stars shine in his eyes.</p>
+<p>“Do you ever feel lonely, Wisp?” he asks.</p>
+<p>“Sometimes,” says Wisp. “I feel it most at night. Grimble feels it too, I think.”</p>
+<p>“I know that feeling,” says Sorrel. “I waited in a cave for a long time.”</p>
+<p>They are quiet together. It is a warm kind of quiet.</p>
+<<else>>
+<p>“Do you ever feel lonely?” Wisp asks you. “I do, sometimes. Grimble does too.”</p>
+<</if>>
+<p><<link "“I have felt lonely too. You are not alone now.”">><<set $wispBench to 1>><<set $benchChoice to "words">><<addSeed "wispBench">><<goto "Forgotten Hollow - Wisp's Bench">><</link>></p>
+<p><<link "Sit between them and say nothing.">><<set $wispBench to 1>><<set $benchChoice to "sit">><<addSeed "wispBench">><<goto "Forgotten Hollow - Wisp's Bench">><</link>></p>
+<<else>>
+<<addClue "wispBench" "Sorrel and Wisp talked about feeling lonely. A quiet friend can make loneliness smaller.">>
+<<if $benchChoice == "words">>
+<p>Wisp glows a little brighter. “Thank you. I will tell Grimble that.”</p>
+<<else>>
+<p>You sit between them. Wisp leans on one shoulder. Sorrel leans on the other.</p>
+<</if>>
+<p>“Being lonely is not bad,” says Sorrel. “It only means you have love to give.”</p>
+<</if>>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dream Library
+<<nobr>>
+<<set $libraryMet to 1>>
+<p>Tall shelves wind up into the dark like a snail shell. Each book glows a little. Each one stops in the middle of a page.</p>
+<<if setup.libraryDone()>>
+<<addSeed "library">>
+<p>Three dreams are finished. The shelves hum with happy light.</p>
+<<else>>
+<p>These are Unfinished Dreams. Three small ones are waiting for help. You can finish them with things you carry, or with a kind word.</p>
+<</if>>
+<p>[[The Window Dream->Dream Library - Window Dream]]<<if $dreamWindow != "">> (done)<</if>></p>
+<p>[[The Bell Dream->Dream Library - Bell Dream]]<<if $dreamBell != "">> (done)<</if>></p>
+<p>[[The Boat Dream->Dream Library - Boat Dream]]<<if $dreamBoat != "">> (done)<</if>></p>
+<<set $action to []>>
+<<if setup.libraryDone() and $libraryMasterSolved != 1>><<set $action.push({text: "Count the Shelves", dialog: "Dialog - Count the Shelves", goto: "Dream Library"})>><</if>>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dream Library - Window Dream
+<<nobr>>
+<p>A tiny house floats in the book. One window is dark. Someone inside wants to see the night.</p>
+<<if $dreamWindow == "">>
+<p>What will you give the window?</p>
+<<if $inventory.has("Lantern") != false>><p><<link "Hang your Lantern in the window.">><<set $dreamWindow to "lantern">><<addSeed "dreamWindow">><<goto "Dream Library - Window Dream">><</link>></p><</if>>
+<<if $inventory.has("Moonpetal Flower") != false>><p><<link "Set the Moonpetal Flower on the sill.">><<set $dreamWindow to "petal">><<addSeed "dreamWindow">><<goto "Dream Library - Window Dream">><</link>></p><</if>>
+<p><<link "Whisper a goodnight wish.">><<set $dreamWindow to "wish">><<addSeed "dreamWindow">><<goto "Dream Library - Window Dream">><</link>></p>
+<<else>>
+<<if $dreamWindow == "lantern">>
+<p>Your Lantern glows. The window shines yellow, and a small face smiles out.</p>
+<<elseif $dreamWindow == "petal">>
+<p>The flower glows soft and silver. The window fills with moonlight.</p>
+<<else>>
+<p>Your wish floats in. The window lights up like a candle, and the dream sighs happily.</p>
+<</if>>
+<<addClue "windowDream" "I finished the Window Dream. A little light can make a dark place feel safe.">>
+<</if>>
+<<set $south to "[[Back to the Library->Dream Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dream Library - Bell Dream
+<<nobr>>
+<p>A small bell hangs in the book. It has no sound. It waits to ring for someone.</p>
+<<if $dreamBell == "">>
+<p>What will you give the bell?</p>
+<<if $inventory.has("Tidal Bell") != false>><p><<link "Ring your Tidal Bell beside it.">><<set $dreamBell to "tidal">><<addSeed "dreamBell">><<goto "Dream Library - Bell Dream">><</link>></p><</if>>
+<<if $inventory.has("Reef Chime") != false>><p><<link "Chime your Reef Chime for it.">><<set $dreamBell to "chime">><<addSeed "dreamBell">><<goto "Dream Library - Bell Dream">><</link>></p><</if>>
+<p><<link "Hum a little tune for it.">><<set $dreamBell to "hum">><<addSeed "dreamBell">><<goto "Dream Library - Bell Dream">><</link>></p>
+<<else>>
+<<if $dreamBell == "tidal">>
+<p>Your bell rings a deep, round note. The little bell answers with a ring of its own.</p>
+<<elseif $dreamBell == "chime">>
+<p>The chime sparkles. The little bell joins in, bright as rain.</p>
+<<else>>
+<p>You hum. The bell shivers, and then it rings along, one soft note at a time.</p>
+<</if>>
+<<addClue "bellDream" "I finished the Bell Dream. A voice, even a small one, can wake a quiet thing.">>
+<</if>>
+<<set $south to "[[Back to the Library->Dream Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dream Library - Boat Dream
+<<nobr>>
+<p>A paper boat rocks on a page of blue. It has a mast and a sail. No one sails it.</p>
+<<if $dreamBoat == "">>
+<p>What will you give the boat?</p>
+<<if $inventory.has("Friendly Pennant") != false>><p><<link "Tie your Friendly Pennant to the mast.">><<set $dreamBoat to "pennant">><<addSeed "dreamBoat">><<goto "Dream Library - Boat Dream">><</link>></p><</if>>
+<<if $inventory.has("Spyglass") != false>><p><<link "Hand over your Spyglass.">><<set $dreamBoat to "spyglass">><<addSeed "dreamBoat">><<goto "Dream Library - Boat Dream">><</link>></p><</if>>
+<p><<link "Wave and say, “Come aboard!”">><<set $dreamBoat to "wave">><<addSeed "dreamBoat">><<goto "Dream Library - Boat Dream">><</link>></p>
+<<else>>
+<<if $dreamBoat == "pennant">>
+<p>The pennant flutters. A crew of tiny paper sailors cheers from the deck.</p>
+<<elseif $dreamBoat == "spyglass">>
+<p>A paper captain peers through the spyglass and points at a bright new shore.</p>
+<<else>>
+<p>A little paper sailor pops up from the deck. “Thank you, friend!” it says, and the boat sets off.</p>
+<</if>>
+<<addClue "boatDream" "I finished the Boat Dream. A boat needs a friend aboard to go anywhere.">>
+<</if>>
+<<set $south to "[[Back to the Library->Dream Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Count the Shelves [Dialog]
+<<nobr>>
+<<answerbox "shelfcount" `{answers: ["24"], type: "digits", master: true, hints: ["Look at how each shelf grows. What do you do to get from one shelf to the next?", "The shelves hold 3, 6, 12 pages. Each shelf has twice as many as the one before.", "The next shelf is double 12. That is 24."]}`>>
+<p><em>(Master Challenge)</em> The shelves grow taller as they climb. The first shelf holds 3 pages. The second holds 6. The third holds 12. The pattern keeps going.</p>
+<p>How many pages does the fourth shelf hold?</p>
+<<onright>>
+<<set $libraryMasterSolved to 1>><<addDeed "shelfCounter" "Shelf Counter" "You found the pattern in the Library of Unfinished Dreams.">>The fourth shelf glows, and a hidden book slides out. Close this window to go on.
+<<onwrong>>
+Find what each shelf does to the one before it.
+<</answerbox>>
+<</nobr>>
+:: Memory Maze
+<<nobr>>
+<<set $mazeMet to 1>>
+<p>Hedges of soft light make a maze. Each room is built from a place you have been. Each door asks who gave you something.</p>
+<<if setup.mazeDone()>>
+<<addSeed "maze">>
+<p>The way to the Heart Room is open.</p>
+<<elseif setup.isCozy()>>
+<p>Two doors wait for you. Remember well.</p>
+<<else>>
+<p>Three doors wait for you. Remember well.</p>
+<</if>>
+<p>[[The Candy Room->Memory Maze - Candy Room]]<<if $mazeCandySolved == 1>> (open)<</if>></p>
+<p>[[The Island Room->Memory Maze - Island Room]]<<if $mazeIslandSolved == 1>> (open)<</if>></p>
+<<if !setup.isCozy()>><p>[[The Sea Room->Memory Maze - Sea Room]]<<if $mazeSeaSolved == 1>> (open)<</if>></p><</if>>
+<<if setup.mazeDone()>><p>[[Go to the Heart Room->Memory Maze - Heart Room]]</p><</if>>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Memory Maze - Candy Room
+<<nobr>>
+<p>Lollipop trees stand in rows. The air smells like sugar and cave stone.</p>
+<<if $mazeCandySolved == 1>>
+<p>The door is open. A candy cane arch frames the path.</p>
+<<else>>
+<p>A round door has a question carved on it. The question glows.</p>
+<<set $action to [{text: "Answer the Candy Door", dialog: "Dialog - Candy Door", goto: "Memory Maze - Candy Room"}]>>
+<</if>>
+<<set $south to "[[Back to the Maze->Memory Maze]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Candy Door [Dialog]
+<<nobr>>
+<<answerbox "mazecandy" `{answers: ["sorrel", "sorrel the dragon", "dragon"], type: "text", hints: ["Think about the cave and the friend who lives there.", "He is a dragon. He gave you something to call him when you need him.", "The answer is: Sorrel."]}`>>
+<p>The door asks: “Who gave you the Magic Whistle?”</p>
+<<onright>>
+<<set $mazeCandySolved to 1>><<addClue "mazeCandy" "Sorrel gave me the Magic Whistle, so I can call him.">>The door swings open. Close this window to go on.
+<<onwrong>>
+The door stays shut. Who lives in the cave?
+<</answerbox>>
+<</nobr>>
+:: Memory Maze - Island Room
+<<nobr>>
+<p>The floor is upside down, and the sky is underfoot. Fruit floats up past your ears.</p>
+<<if $mazeIslandSolved == 1>>
+<p>The door is open. Weathervanes spin a welcome.</p>
+<<else>>
+<p>A door shaped like a rooster has a question on its beak.</p>
+<<set $action to [{text: "Answer the Rooster Door", dialog: "Dialog - Rooster Door", goto: "Memory Maze - Island Room"}]>>
+<</if>>
+<<set $south to "[[Back to the Maze->Memory Maze]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Rooster Door [Dialog]
+<<nobr>>
+<<answerbox "mazeisland" `{answers: ["chief", "village chief", "the chief"], type: "text", hints: ["Think of the upside-down island. Who did you rescue there?", "He wears a feathered hat and rules the village.", "The answer is: the Village Chief."]}`>>
+<p>The door asks: “Who gave you the Weathervane Charm?”</p>
+<<onright>>
+<<set $mazeIslandSolved to 1>><<addClue "mazeIsland" "The Village Chief gave me the Weathervane Charm.">>The rooster crows and the door opens. Close this window to go on.
+<<onwrong>>
+The rooster tilts its head. Who runs the village?
+<</answerbox>>
+<</nobr>>
+:: Memory Maze - Sea Room
+<<nobr>>
+<p>Soft waves wash across the floor. A white lighthouse shines in the corner.</p>
+<<if $mazeSeaSolved == 1>>
+<p>The door is open. A beam of light shows the way.</p>
+<<else>>
+<p>A round door like a ship's window has a question in its glass.</p>
+<<set $action to [{text: "Answer the Ship Door", dialog: "Dialog - Ship Door", goto: "Memory Maze - Sea Room"}]>>
+<</if>>
+<<set $south to "[[Back to the Maze->Memory Maze]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Ship Door [Dialog]
+<<nobr>>
+<<answerbox "mazesea" `{answers: ["hollis", "keeper hollis"], type: "text", hints: ["Think of the lighthouse, and the lamp you helped to relight.", "He keeps the light. His name starts with H.", "The answer is: Keeper Hollis."]}`>>
+<p>The door asks: “Who gave you the Spyglass?”</p>
+<<onright>>
+<<set $mazeSeaSolved to 1>><<addClue "mazeSea" "Keeper Hollis gave me the Spyglass after the lamp was lit.">>The door clicks open. Close this window to go on.
+<<onwrong>>
+The glass stays cloudy. Who keeps the lighthouse?
+<</answerbox>>
+<</nobr>>
+:: Memory Maze - Heart Room
+<<nobr>>
+<p>The last room is small and warm. A row of glowing gifts sits on a shelf. Each one has a friend's name beside it.</p>
+<<if $mazeMasterSolved == 1>>
+<p>All the gifts sit beside the right friends. The room smiles.</p>
+<<else>>
+<p>The names and the gifts have slid apart. Maybe you can put them together.</p>
+<</if>>
+<<set $action to []>>
+<<if $mazeMasterSolved != 1>><<set $action.push({text: "Match Friends and Gifts", dialog: "Dialog - Friends and Gifts", goto: "Memory Maze - Heart Room"})>><</if>>
+<<set $south to "[[Back to the Maze->Memory Maze]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Friends and Gifts [Dialog]
+<<nobr>>
+<<answerbox "mazemaster" `{answers: ["whistle charm spyglass chime pennant cookie"], type: "seq", master: true, vocab: ["whistle", "charm", "spyglass", "chime", "pennant", "cookie"], hints: ["Go in order, one friend at a time. Cross off each gift when you use it.", "Sorrel gave the whistle. The Chief gave the charm. Keeper Hollis lit his lamp for the spyglass. Who is next?", "The order is: whistle, charm, spyglass, chime, pennant, cookie."]}`>>
+<p><em>(Master Challenge)</em> Match each friend to the gift they gave you. Type the six gifts in the same order as the friends.</p>
+<p><span class="hollow-card">Sorrel</span> <span class="hollow-card">the Chief</span> <span class="hollow-card">Keeper Hollis</span> <span class="hollow-card">Tamsin of the Reef</span> <span class="hollow-card">Captain Crumpet</span> <span class="hollow-card">Baker Pim</span></p>
+<p>Gifts: <span class="hollow-card">chime</span> <span class="hollow-card">cookie</span> <span class="hollow-card">charm</span> <span class="hollow-card">pennant</span> <span class="hollow-card">spyglass</span> <span class="hollow-card">whistle</span></p>
+<<onright>>
+<<set $mazeMasterSolved to 1>><<addDeed "friendsAndGifts" "Faithful Rememberer" "You remembered which friend gave you which gift.">>Every gift floats to its friend's name. Close this window to go on.
+<<onwrong>>
+Some gifts are in the wrong place. Take them one friend at a time.
+<</answerbox>>
+<</nobr>>
+:: Staircase to Nowhere
+<<nobr>>
+<<set $stairMet to 1>>
+<p>A wide staircase climbs a wall of mist. It turns, and turns again, and ends at a door in the middle of the air.</p>
+<<if setup.stairDone()>>
+<<addSeed "stairs">>
+<p>The stairs lie still. The door in the air opens, and a soft breeze comes through.</p>
+<<else>>
+<p>The stairs will not hold still. Two places can steady them: a mirror landing and a room that turns.</p>
+<</if>>
+<p>[[The Mirror Landing->Staircase - Mirror Landing]]<<if $stairMirrorSolved == 1>> (done)<</if>></p>
+<p>[[The Turning Rooms->Staircase - Turning Rooms]]<<if $stairTurnSolved == 1>> (done)<</if>></p>
+<<set $action to []>>
+<<if setup.stairDone() and $stairMasterSolved != 1>><<set $action.push({text: "Walk the Stairs", dialog: "Dialog - Walk the Stairs", goto: "Staircase to Nowhere"})>><</if>>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Staircase - Mirror Landing
+<<nobr>>
+<p>A tall mirror hangs on the landing. In it, the stairs look just a little different.</p>
+<<if $stairMirrorSolved == 1>>
+<p>The real stairs now match the stairs in the mirror. They hold still.</p>
+<<else>>
+<p>A mirror flips left and right, but never up and down. The real stairs must turn the opposite way.</p>
+<<set $action to [{text: "Read the Mirror", dialog: "Dialog - Mirror Stairs", goto: "Staircase - Mirror Landing"}]>>
+<</if>>
+<<set $south to "[[Back to the Staircase->Staircase to Nowhere]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Mirror Stairs [Dialog]
+<<nobr>>
+<<answerbox "stairmirror" `{answers: setup.isCozy() ? ["right up"] : ["right up right right"], type: "seq", vocab: ["left", "right", "up", "down"], hints: ["A mirror swaps left and right. It does not swap up and down.", setup.isCozy() ? "The mirror shows left, then up. Swap the left." : "Swap each left for right, and each right for left. Keep the ups the same.", setup.isCozy() ? "The answer is: right, up." : "The answer is: right, up, right, right."]}`>>
+<<if setup.isCozy()>>
+<p>In the mirror, the stairs go:</p>
+<p><span class="hollow-card">left</span> <span class="hollow-card">up</span></p>
+<p>Which way do the real stairs go? Type the steps in order.</p>
+<<else>>
+<p>In the mirror, the stairs go:</p>
+<p><span class="hollow-card">left</span> <span class="hollow-card">up</span> <span class="hollow-card">left</span> <span class="hollow-card">left</span></p>
+<p>Which way do the real stairs go? Type the steps in order.</p>
+<</if>>
+<<onright>>
+<<set $stairMirrorSolved to 1>><<addClue "stairMirror" "A mirror swaps left and right, but not up and down.">>The stairs click into place. Close this window to go on.
+<<onwrong>>
+The stairs wobble. Remember what a mirror swaps.
+<</answerbox>>
+<</nobr>>
+:: Staircase - Turning Rooms
+<<nobr>>
+<p>Round rooms stack like cups. Each time you turn, the room turns with you, and a new door slides into view.</p>
+<<if $stairTurnSolved == 1>>
+<p>You found the right door. It stays put now.</p>
+<<else>>
+<p>The right door is always in front of you at the end. You start facing north.</p>
+<<set $action to [{text: "Turn the Rooms", dialog: "Dialog - Turning Rooms", goto: "Staircase - Turning Rooms"}]>>
+<</if>>
+<<set $south to "[[Back to the Staircase->Staircase to Nowhere]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Turning Rooms [Dialog]
+<<nobr>>
+<<answerbox "stairturn" `{answers: setup.isCozy() ? ["south"] : ["west"], type: "text", hints: ["Turn one step at a time. Say the way you face after each turn.", setup.isCozy() ? "North, then right is east. Then right again is...?" : "From north, right is east. From east, right is south. Left from south is east. Keep going.", setup.isCozy() ? "The answer is: south." : "The answer is: west."]}`>>
+<<if setup.isCozy()>>
+<p>You face <strong>north</strong>. Turn right. Then turn right again.</p>
+<<else>>
+<p>You face <strong>north</strong>. Turn right, right, left, right, right.</p>
+<</if>>
+<p>Which way do you face at the end? Type north, south, east or west.</p>
+<<onright>>
+<<set $stairTurnSolved to 1>><<addClue "stairTurn" "Turn one step at a time and keep track of the way you face.">>The right door slides in front of you. Close this window to go on.
+<<onwrong>>
+The rooms spin. Try one turn at a time.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Walk the Stairs [Dialog]
+<<nobr>>
+<<answerbox "stairmaster" `{answers: ["22"], type: "digits", master: true, hints: ["Draw it. Mark the start. Walk 3 north. Then turn around and walk 5.", "After 3 north and 5 back, you are 2 steps south of the start. Then you turn right from facing south.", "Facing south, a right turn faces west. You walk 2 west. So 2 south and 2 west."]}`>>
+<p><em>(Master Challenge)</em> You start at the bottom of the stairs, facing north. Walk 3 steps forward. Turn around. Walk 5 steps. Turn right. Walk 2 steps.</p>
+<p>How many steps south of the start are you? How many steps west? Type the two numbers, south first.</p>
+<<onright>>
+<<set $stairMasterSolved to 1>><<addDeed "stairWalker" "Stair Walker" "You walked the Staircase to Nowhere and knew where you ended.">>You stand on the top step, exactly where you meant to be. Close this window to go on.
+<<onwrong>>
+Sketch the walk on paper. Mark each turn.
+<</answerbox>>
+<</nobr>>
+:: Forgotten Hollow - Dream Heart
+<<nobr>>
+<<set $hollowMet to 1>>
+<<addSeed "wispGift">>
+<p>At the middle of the Hollow stands a round stone, as soft as a pillow. It hums. Wisp floats down and lands on it.</p>
+<p>“This is where lost dreams wait,” says Wisp. “You were kind to them all.”</p>
+<<if $dreamSeeds gte 10>>
+<p>Your Dream Seeds shine like a bag of tiny moons. There are <<print $dreamSeeds>>, with one that Wisp adds from its own light.</p>
+<<else>>
+<p>Your Dream Seeds glow softly. There are <<print $dreamSeeds>>, with one that Wisp adds from its own light.</p>
+<</if>>
+<p>“Grimble will want to see them,” says Wisp. “Maybe he will say so, one day.”</p>
+<<set $north to "[[Look across the pond->Forgotten Hollow - Grimble's Glimpse]]">>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Forgotten Hollow - Grimble's Glimpse
+<<nobr>>
+<<if $grimbleGlimpsed != 1>>
+<<set $grimbleGlimpsed to 1>>
+<<addStar "grimbleGlimpse" "You saw Grimble">>
+<<addDeed "grimbleGlimpse" "Gentle Visitor" "You came to the Hollow of Forgotten Dreams, and you were kind.">>
+<<addClue "grimbleGlimpse" "I saw a small figure with a lamp across the pond. Wisp says he is Grimble. He is shy, and he is waiting for someone to visit.">>
+<</if>>
+<p>A still pond lies in the dark. Far across it, on a small hill, a little light glows in a window.</p>
+<p>A short, round figure stands by the lamp. He wears a big gray coat. He looks at you for a long moment.</p>
+<p>He lifts one hand, just a little. Then he turns, and the mist closes around him.</p>
+<p>“That is Grimble,” whispers Wisp. “He is not ready yet. But he saw you.”</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel watches the light. “I know how it feels,” he says. “Let us visit him soon.”</p><</if>>
+<<set $north to "[[Say Goodbye to the Hollow->Forgotten Hollow - Departure]]">>
+<<set $south to "[[Back to the Dream Heart->Forgotten Hollow - Dream Heart]]">>
+<<include Navigation>>
+<</nobr>>
+:: Forgotten Hollow - Departure
+<<nobr>>
+<<set $hollowDone to 1>>
+<<addClue "hollowJournal" "Journal page, the Hollow of Forgotten Dreams: nothing is forgotten if someone remembers it. I carry Dream Seeds for Grimble.">>
+<p>Wisp bobs beside you at the silver door. “Thank you for coming,” it says. “Please come to see Grimble. He will be at the Castle.”</p>
+<p>The Nightmares wave with their fluffy edges. The half-built houses float by, as if they too are waving.</p>
+<<if $sorrelIslandReunion == 1>><p>“Where to?” asks Sorrel.</p><</if>>
+<p>The silver door shimmers behind you.</p>
+<<set $north to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>

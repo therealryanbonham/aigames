@@ -1,0 +1,452 @@
+:: M5 Starfall Script [script]
+/* M5: Starfall Archipelago (Act IV) and the Dreamway Observatory. Star lighting and Dream Lantern helpers. */
+(function () {
+  'use strict';
+  const stars = {
+    moon: 'the Moon Star',
+    cloud: 'the Cloud Star',
+    lullaby: 'the Lullaby Star',
+    comet: 'the Comet Star'
+  };
+  setup.starNames = stars;
+  /* The four Dream Lanterns. Later realms light them with <<lightLantern "Winter Lantern">> and so on. */
+  setup.lanternNames = ['Winter Lantern', 'Brass Lantern', 'Storyteller\u2019s Lantern', 'Dragonfire Lantern'];
+  setup.starIsLit = key => (State.variables.starsLit || []).includes(key);
+  setup.starCount = () => (State.variables.starsLit || []).length;
+  setup.lightStar = function (key) {
+    const v = State.variables;
+    if (!Array.isArray(v.starsLit)) { v.starsLit = []; }
+    if (v.starsLit.includes(key)) { return false; }
+    v.starsLit.push(key);
+    setup.addStar('skystar:' + key, 'You lit ' + stars[key]);
+    setup.notify('<i class="fas fa-star"></i> You lit ' + stars[key] + '. ' + v.starsLit.length + ' of 4.');
+    if (v.starsLit.length >= 4) {
+      setup.addDeed('starLighter', 'Star Lighter', 'You lit all four stars of the Starfall Archipelago.');
+    }
+    return true;
+  };
+  setup.lanternIsLit = name => (State.variables.lanterns || []).includes(name);
+}());
+:: M5 Starfall Styles [stylesheet]
+/* ===== M5: Dream Lantern icons ===== */
+.caption-lanterns .lantern { display: inline-block; margin-right: .5em; font-size: 1.25em; }
+.caption-lanterns .lantern.dark { opacity: .55; }
+.caption-lanterns .lantern-0.lit { color: #8fd3ff; }
+.caption-lanterns .lantern-1.lit { color: #e0b04a; }
+.caption-lanterns .lantern-2.lit { color: #c9a0ff; }
+.caption-lanterns .lantern-3.lit { color: #ff8a50; }
+.caption-lanterns .lantern.lit { text-shadow: 0 0 .5em currentColor; }
+:: Starfall Archipelago
+<<nobr>>
+<<setAct 4>>
+<<if $starKeeperMet != 1>>
+<<set $starKeeperMet to 1>>
+<<if previous() is "Voyage - Shoe-Boat Landing">>
+<p>Your shoe-boat rests against the cloud. The air feels like cool velvet. The sky is deep purple, and tiny islands float like boats, each wearing a soft star.</p>
+<<else>>
+<p>You step through the gate, and the air feels like cool velvet. The sky is deep purple. Tiny islands float like boats, and each one wears a soft star.</p>
+<p>A little boat shaped like a shoe bobs at your feet. It has a silver sail and a lamp at the front. You climb in. The boat lifts gently into the sky.</p>
+<</if>>
+<<if $inventory.has("Moonpetal Flower") != false>><p>Your Moonpetal glows brighter. It missed the sky.</p><</if>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel flaps beside you, wide-eyed. “Ha! The sea was never this high!” he laughs.</p><</if>>
+<p>A small voice calls, “A traveler! At last!” Far away, the Star Keeper's lamp waves back and forth.</p>
+<<else>>
+<p>Your shoe-boat drifts in the purple sky. Four islands float around you. The Star Keeper's lamp swings in the middle.</p>
+<<if setup.starCount() == 0>><p>All four stars are dark.</p><<elseif setup.starCount() lt 4>><p>You have lit <<print setup.starCount()>> of the four stars.</p><<else>><p>All four stars shine. The sky sparkles.</p><</if>>
+<</if>>
+<p>Moon Island lies to the north. Cloud Island floats east. Lullaby Island drifts west. Comet Island hangs to the south.</p>
+<<set $action to [{text: "Visit the Star Keeper", goto: "Star Keeper Lamp"}, {text: "Look Back at the Gate", goto: "Echo Gate"}]>>
+<<set $north to "[[Sail to Moon Island->Moon Island]]">>
+<<set $east to "[[Sail to Cloud Island->Cloud Island]]">>
+<<set $west to "[[Sail to Lullaby Island->Lullaby Island]]">>
+<<set $south to "[[Sail to Comet Island->Comet Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Star Keeper Lamp
+<<nobr>>
+<<setAct 4>>
+<<if $starKeeperTalked != 1>>
+<<set $starKeeperTalked to 1>>
+<p>A tiny house with a round roof floats in the middle of the sky. A lamp hangs from a long pole. Beside it stands an old lamplighter with a long gray beard and a kind face.</p>
+<p>“Welcome, $name,” says the Star Keeper. “I am Ambrose Glimmer. I light the stars. But four of my stars have gone dark, and my ladder is too short.”</p>
+<p>He peers at your crown. “And so has the shine of your crown. Light my four stars, and I will wake it for you.”</p>
+<<elseif setup.starCount() lt 4>>
+<p>The Star Keeper polishes his lamp. “You have lit <<print setup.starCount()>> of my four stars. Each island has a puzzle. Take your time.”</p>
+<<elseif $crownRelit != 1>>
+<p>The Star Keeper claps his hands. “All four stars shine! Now hold up your crown, $name.”</p>
+<<else>>
+<p>“Your crown glows nicely,” says the Star Keeper. “Go up to the Observatory when you are ready. The four lanterns wait there.”</p>
+<</if>>
+<<set $action to [{text: "Ask About the Stars", dialog: "Dialog - Star Keeper Stars", goto: "Star Keeper Lamp"}]>>
+<<if setup.starCount() >= 4 and $crownRelit != 1>><<set $north to "[[Hold Up Your Crown->Star Keeper - Crown Relit]]">><</if>>
+<<if $crownRelit == 1>><<set $north to "[[Fly Up to the Observatory->Sorrel Flight - To the Observatory]]">><</if>>
+<<set $south to "[[Back to the Archipelago->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Star Keeper Stars [Dialog]
+<<nobr>>
+<p>“Every star in this sky sits on an island,” says the Star Keeper. “The Moon Star wakes when the moon is full. The Cloud Star needs a steady wind. The Lullaby Star wants a song. The Comet Star must be lit at just the right time.”</p>
+<p>His lamp glows warm. “Nobody hurries here. Come back whenever you need.”</p>
+<p>
+<<if setup.starIsLit("moon")>><i class="fas fa-star"></i> Moon <<else>><i class="far fa-star"></i> Moon <</if>>
+<<if setup.starIsLit("cloud")>><i class="fas fa-star"></i> Cloud <<else>><i class="far fa-star"></i> Cloud <</if>>
+<<if setup.starIsLit("lullaby")>><i class="fas fa-star"></i> Lullaby <<else>><i class="far fa-star"></i> Lullaby <</if>>
+<<if setup.starIsLit("comet")>><i class="fas fa-star"></i> Comet<<else>><i class="far fa-star"></i> Comet<</if>>
+</p>
+<</nobr>>
+:: Star Keeper - Crown Relit
+<<nobr>>
+<<set $crownRelit to 1>>
+<<addDeed "crownRelit" "Crown Awakened" "The Star Keeper woke the shine of your crown.">>
+<<addStar "crownRelit" "The crown shines again">>
+<p>You lift your crown. The Star Keeper touches his lamp to its tip. A tiny spark jumps across.</p>
+<p>The crown hums. Silver light spills from it, and the four stars answer, one by one. For a moment the whole sky shines like a lullaby.</p>
+<p>“There,” whispers the Star Keeper. “Your crown remembers. But the Castle needs more than a crown. It needs four Dream Lanterns, and they went dark with the crown.”</p>
+<p>He points up. High above, a round house of glass hangs among the stars. “That is the Dreamway Observatory. Four doors wait there.”</p>
+<<set $north to "[[Fly Up to the Observatory->Sorrel Flight - To the Observatory]]">>
+<<set $south to "[[Back to the Lamp->Star Keeper Lamp]]">>
+<<include Navigation>>
+<</nobr>>
+:: Sorrel Flight - To the Observatory
+<<nobr>>
+<<if $sorrelIslandReunion == 1>>
+<p>Sorrel swoops in under your shoe-boat. “Climb on,” he says. “The Observatory is high, and the wind is fun.”</p>
+<p>You hold his warm neck. The islands shrink. Stars slide by like fireflies. Sorrel hums as he flies. His wings are strong again.</p>
+<p>“I think this is my favorite flight,” he says. “Look, $name. We are above the whole sky.”</p>
+<<else>>
+<p>Your shoe-boat rises on a warm breeze. Stars slide by like fireflies. Soon the glass house of the Observatory glows right in front of you.</p>
+<</if>>
+<<set $north to "[[Fly on toward the glowing window->Voyage - Sky Flight 1]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dreamway Observatory
+<<nobr>>
+<<setAct 4>>
+<<if $observatoryOpen != 1>>
+<<set $observatoryOpen to 1>>
+<<addStar "observatory" "You reached the Dreamway Observatory">>
+<p>The Observatory is a round room made of glass. Moonlight pours through the roof. In the middle stand four tall lanterns. All four are dark.</p>
+<p>Four doors circle the room. Each door has a carving above it: a snowflake, a gear, an open book and a flame.</p>
+<<else>>
+<p>The Observatory glows quietly. Four tall lanterns stand in the middle of the room, and four doors circle the walls.</p>
+<</if>>
+<<if (($lanterns || []).length) gte 4>>
+<p>All four lanterns shine! The Observatory is as bright as day. It is time to go home.</p>
+<<elseif (($lanterns || []).length) gt 0>>
+<p>You have lit <<print ($lanterns || []).length>> of the four lanterns. You may open the doors in any order.</p>
+<<else>>
+<p>You may open the doors in any order. Each one leads to a land with a dark lantern.</p>
+<</if>>
+<<if (($lanterns || []).length) gte 4>><<if $hollowDone == 1>><p>The Silver Door stands open. [[Step through it again->Voyage - Silver Stair 1]]</p><<else>><p>A fifth door has appeared. It is silver and very quiet. [[Open the Silver Door->Voyage - Silver Stair 1]]</p><</if>><</if>>
+<<set $action to [{text: "Go Back to the Star Keeper", goto: "Star Keeper Lamp"}, {text: "Fly Home to the Castle", goto: "Voyage Home - From the Sky"}, {text: "Look at the Lanterns", dialog: "Dialog - Observatory Lanterns", goto: "Dreamway Observatory"}, {text: "Talk to Sorrel", dialog: "Dialog - Sorrel Flight Talk", goto: "Dreamway Observatory"}]>>
+<<if setup.lanternIsLit("Winter Lantern")>><<set $north to "[[Snowflake Door (lantern lit)->Voyage - Snow Slide 1]]">><<else>><<set $north to "[[Snowflake Door->Voyage - Snow Slide 1]]">><</if>>
+<<if setup.lanternIsLit("Brass Lantern")>><<set $east to "[[Gear Door (lantern lit)->Voyage - Cog Rail 1]]">><<else>><<set $east to "[[Gear Door->Voyage - Cog Rail 1]]">><</if>>
+<<if setup.lanternIsLit("Storyteller\u2019s Lantern")>><<set $west to "[[Book Door (lantern lit)->Voyage - Page Boat 1]]">><<else>><<set $west to "[[Book Door->Voyage - Page Boat 1]]">><</if>>
+<<if setup.lanternIsLit("Dragonfire Lantern")>><<set $south to "[[Flame Door (lantern lit)->Voyage - Ember Wind 1]]">><<else>><<set $south to "[[Flame Door->Voyage - Ember Wind 1]]">><</if>>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Observatory Lanterns [Dialog]
+<<nobr>>
+<p>Four lanterns stand in a ring. Each one has a different shape.</p>
+<ul>
+<li><<if setup.lanternIsLit("Winter Lantern")>><i class="fas fa-lightbulb"></i> The Winter Lantern shines pale blue.<<else>><i class="far fa-lightbulb"></i> The Winter Lantern is dark. It is cold to touch.<</if>></li>
+<li><<if setup.lanternIsLit("Brass Lantern")>><i class="fas fa-lightbulb"></i> The Brass Lantern shines gold and ticks softly.<<else>><i class="far fa-lightbulb"></i> The Brass Lantern is dark. It is quiet.<</if>></li>
+<li><<if setup.lanternIsLit("Storyteller\u2019s Lantern")>><i class="fas fa-lightbulb"></i> The Storyteller's Lantern shines violet.<<else>><i class="far fa-lightbulb"></i> The Storyteller's Lantern is dark. Its pages are blank.<</if>></li>
+<li><<if setup.lanternIsLit("Dragonfire Lantern")>><i class="fas fa-lightbulb"></i> The Dragonfire Lantern glows orange.<<else>><i class="far fa-lightbulb"></i> The Dragonfire Lantern is dark. It waits for a spark.<</if>></li>
+</ul>
+<p>No lantern needs a fight. Each one needs a kind heart and a clever idea.</p>
+<</nobr>>
+:: Dialog - Sorrel Flight Talk [Dialog]
+<<nobr>>
+<<if $sorrelIslandReunion == 1>>
+<p>Sorrel nudges you with his nose. “I will carry you through any door,” he says. “Tell me where, and I will fly. The wind knows the way.”</p>
+<<if (($lanterns || []).length) gt 0>><p>“Look at that lantern,” he adds. “You did that. I only gave you a ride.”</p><</if>>
+<p>He grins. “When it is time, I will carry you home too.”</p>
+<<else>>
+<p>Your friend Sorrel is nowhere near. The sky is quiet, and the doors wait.</p>
+<</if>>
+<</nobr>>
+:: Voyage Home - From the Sky
+<<nobr>>
+<<if $sorrelIslandReunion == 1>>
+<p>Sorrel lifts you onto his back. “Home?” he asks. “Home,” you say.</p>
+<p>The stars fall behind. Below, the sea shimmers, and then the candy canes lean in the breeze. You know this road. You are almost home.</p>
+<<else>>
+<p>Your shoe-boat floats down through the clouds. The sea shimmers below, and then you see candy canes leaning in the breeze. You are almost home.</p>
+<</if>>
+<<set $north to "[[Walk Up to the Castle Gate->Voyage - Home Wind 1]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moon Island
+<<nobr>>
+<<setAct 4>>
+<p>Moon Island is pale and round. Silver grass sways, though there is no wind. A mist of white glitter drifts across the hills.</p>
+<<if $pearlMet != 1>>
+<p>A fluffy moth with wings like paper lanterns lands on your shoe-boat. “Hello,” it yawns. “I am Pearl. I am the moon's night nurse.”</p>
+<<else>>
+<p>Pearl the moon-moth flutters near your shoulder, humming a sleepy tune.</p>
+<</if>>
+<<if setup.starIsLit("moon")>>
+<p>The Moon Star shines over the glade. It is lit.</p>
+<<else>>
+<p>Past the hill is a glade with a still pool. The Moon Star floats above it, dark.</p>
+<</if>>
+<<set $action to [{text: "Talk to Pearl", dialog: "Dialog - Talk to Pearl", goto: "Moon Island"}]>>
+<<set $north to "[[Walk to the Moonpetal Glade->Moon Island - Moonpetal Glade]]">>
+<<set $south to "[[Back to the Boat->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Pearl [Dialog]
+<<nobr>>
+<<set $pearlMet to 1>>
+<<addClue "pearl" "Pearl says the moon grows a little each night until it is round and full. The Moonpetal opens only on the full moon.">>
+<p>“The moon is shy,” says Pearl. “She grows a little every night. First she is dark. Then a thin sliver. Then half. Then full and round.”</p>
+<p>“The Moonpetal opens only when she is full. That is when the Moon Star can wake. Count the nights, and you will know.”</p>
+<</nobr>>
+:: Moon Island - Moonpetal Glade
+<<nobr>>
+<p>A round pool lies in the glade. It shows the moon's face, from tonight and from nights to come. Tall flowers lean around the edge, with closed buds.</p>
+<<if $inventory.has("Moonpetal Flower") != false>>
+<p>Your Moonpetal glows in your pocket. It wants to join its cousins.</p>
+<<else>>
+<p>One bud in the middle glows faintly. It is a Moonpetal, a cousin of the flower on the Island of Echoes.</p>
+<</if>>
+<<if $moonPhasesSolved != 1>>
+<p>The Moon Star waits above the pool. It will not light until you read the moon's nights.</p>
+<<else>>
+<p>The flowers have opened, and the Moon Star glows. Silver petals drift in the air.</p>
+<</if>>
+<<set $action to []>>
+<<if $moonPhasesSolved != 1>><<set $action.push({text: "Read the Moon Pool", dialog: "Dialog - Moon Phases", goto: "Moon Island - Moonpetal Glade"})>><</if>>
+<<if $moonPhasesSolved == 1 and $moonMasterSolved != 1>><<set $action.push({text: "Count the Slow Moon", dialog: "Dialog - Moon Cycle Master", goto: "Moon Island - Moonpetal Glade"})>><</if>>
+<<set $south to "[[Back to the Hill->Moon Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Moon Phases [Dialog]
+<<nobr>>
+<<answerbox "moonphases" `{answers: [setup.isCozy() ? "2" : "4"], type: "digits", hints: ["The moon grows one step each night. Count the steps from tonight to the full moon.", setup.isCozy() ? "The steps are: dark, sliver, half, full. Tonight is the sliver. Count the steps after it." : "The steps are: dark, sliver, half, big, full. Tonight is dark. Count each step after it.", setup.isCozy() ? "The answer is: 2." : "The answer is: 4."]}`>>
+<<if setup.isCozy()>>
+<p>The pool shows four moons in a row: dark, sliver, half, full. Tonight the moon is the sliver.</p>
+<p>The moon grows one step each night. How many nights until she is full?</p>
+<<else>>
+<p>The pool shows five moons in a row: dark, sliver, half, big, full. Tonight the moon is dark.</p>
+<p>The moon grows one step each night. How many nights until she is full?</p>
+<</if>>
+<<onright>>
+<<set $moonPhasesSolved to 1>><<run setup.lightStar("moon")>><<addClue "moonStar" "The moon grows one step each night. The Moonpetal blooms on the night she is full.">><<if $inventory.has("Moonpetal Flower") != false>><<addStar "moonpetalBloom" "Your Moonpetal bloomed">><</if>>Pearl cheers. The flowers open, and the Moon Star glows. Close this window to go on.
+<<onwrong>>
+Count only the nights. Do not count tonight.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Moon Cycle Master [Dialog]
+<<nobr>>
+<<answerbox "mooncycle" `{answers: ["6", "six"], type: "digits", master: true, hints: ["Half to full is more than one step. Count the quarters.", "From half to full is two quarters. Each quarter takes three nights.", "The answer is: 6."]}`>>
+<p><em>(Master Challenge)</em> A slow moon grows one quarter every three nights. Tonight she is half. How many nights until she is full?</p>
+<<onright>>
+<<set $moonMasterSolved to 1>><<addDeed "moonWatcher" "Moon Watcher" "You counted a slow moon from half to full.">>Six nights. Pearl glows with pride. Close this window to go on.
+<<onwrong>>
+Count the quarters first. Then count the nights for each quarter.
+<</answerbox>>
+<</nobr>>
+:: Cloud Island
+<<nobr>>
+<<setAct 4>>
+<p>Cloud Island is a soft, fat cloud. It bounces when you step on it. Pale breezes whistle past your ears.</p>
+<<if $fennMet != 1>>
+<p>A boy-sized cloud-sheep herder in a wool hat waves a long crook. “Mind your hat!” he calls. “I am Fenn. The wind has been silly today.”</p>
+<<else>>
+<p>Fenn leans on his crook as small cloud-lambs bounce around him.</p>
+<</if>>
+<<if setup.starIsLit("cloud")>>
+<p>The Cloud Star floats steady and bright.</p>
+<<else>>
+<p>The Cloud Star hangs on a long string, and the wind keeps pushing it off to the side.</p>
+<</if>>
+<<set $action to [{text: "Talk to Fenn", dialog: "Dialog - Talk to Fenn", goto: "Cloud Island"}]>>
+<<set $north to "[[Climb to the Weather Loft->Cloud Island - Weather Loft]]">>
+<<set $west to "[[Back to the Boat->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Fenn [Dialog]
+<<nobr>>
+<<set $fennMet to 1>>
+<<addClue "fenn" "Fenn says a scale balances when both sides weigh the same. Add pebbles to the lighter side.">>
+<p>“Wind pushes the star,” says Fenn. “But weights can hold it. I keep two baskets on a long beam. When both sides weigh the same, the beam is still.”</p>
+<p>“Add pebbles to the lighter side. Count how many you need.”</p>
+<</nobr>>
+:: Cloud Island - Weather Loft
+<<nobr>>
+<p>A little loft sits on top of the cloud. A long wooden beam rests in the middle. A basket hangs at each end, full of smooth gray pebbles.</p>
+<p>A silver string runs from the beam to the Cloud Star. When the beam tips, the star swings wildly.</p>
+<<if $cloudWindSolved != 1>>
+<p>You must make the two baskets weigh the same.</p>
+<<else>>
+<p>The beam sits flat and still. The Cloud Star floats steady above it.</p>
+<</if>>
+<<set $action to []>>
+<<if $cloudWindSolved != 1>><<set $action.push({text: "Balance the Baskets", dialog: "Dialog - Cloud Balance", goto: "Cloud Island - Weather Loft"})>><</if>>
+<<if $cloudWindSolved == 1 and $cloudMasterSolved != 1>><<set $action.push({text: "Weigh the Big Stones", dialog: "Dialog - Cloud Weights Master", goto: "Cloud Island - Weather Loft"})>><</if>>
+<<set $south to "[[Back to the Cloud->Cloud Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Cloud Balance [Dialog]
+<<nobr>>
+<<answerbox "cloudbalance" `{answers: [setup.isCozy() ? "2" : "4"], type: "digits", hints: ["Find the difference between the two baskets.", setup.isCozy() ? "The left basket has 6 pebbles. The right basket has 4. How many are missing on the right?" : "Work out the left basket first. 2 stones of 4 pebbles each, plus 1 pebble.", setup.isCozy() ? "The answer is: 2." : "The answer is: 4."]}`>>
+<<if setup.isCozy()>>
+<p>The left basket holds 6 pebbles. The right basket holds 4 pebbles. Each pebble weighs the same.</p>
+<p>How many pebbles go in the right basket to balance the beam?</p>
+<<else>>
+<p>The left basket holds 2 big stones and 1 pebble. A big stone weighs as much as 4 pebbles. The right basket holds 5 pebbles.</p>
+<p>How many pebbles go in the right basket to balance the beam?</p>
+<</if>>
+<<onright>>
+<<set $cloudWindSolved to 1>><<run setup.lightStar("cloud")>><<addClue "cloudStar" "To balance a beam, make both sides weigh the same. Add weight to the lighter side.">>The beam settles flat. The wind slides around the star, and the Cloud Star glows. Close this window to go on.
+<<onwrong>>
+Count each side first. Then find the difference.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Cloud Weights Master [Dialog]
+<<nobr>>
+<<answerbox "cloudweights" `{answers: ["4", "four"], type: "digits", master: true, hints: ["Turn the big stones into pebbles first. Then add up each side.", "A big stone is 3 pebbles. Left: 3 big stones and 2 pebbles. Right: 2 big stones and 1 pebble.", "Left is 11 pebbles. Right is 7. The answer is: 4."]}`>>
+<p><em>(Master Challenge)</em> Fenn sets a harder test. A big stone weighs as much as 3 pebbles.</p>
+<p>The left basket holds 3 big stones and 2 pebbles. The right basket holds 2 big stones and 1 pebble. How many pebbles must you add to the right?</p>
+<<onright>>
+<<set $cloudMasterSolved to 1>><<addDeed "cloudWeigher" "Cloud Weigher" "You balanced a beam with big stones and pebbles.">>Fenn tosses his hat into the air. “You weigh like a grown-up shepherd!” Close this window to go on.
+<<onwrong>>
+Change every big stone into pebbles first.
+<</answerbox>>
+<</nobr>>
+:: Lullaby Island
+<<nobr>>
+<<setAct 4>>
+<p>Lullaby Island hums. The hills are shaped like sleeping animals. Soft bells ring in the grass whenever you step.</p>
+<<if $hushMet != 1>>
+<p>A large owl in a nightcap blinks down from a rock. “Shhh,” she says kindly. “I am Mistress Hush. I keep the night-harp.”</p>
+<<else>>
+<p>Mistress Hush hums quietly on her rock, her nightcap bobbing.</p>
+<</if>>
+<<if setup.starIsLit("lullaby")>>
+<p>The Lullaby Star glimmers above the cave and hums along.</p>
+<<else>>
+<p>The Lullaby Star is dark. It sits above a cave in the hillside, where the night-harp sleeps.</p>
+<</if>>
+<<set $action to [{text: "Talk to Mistress Hush", dialog: "Dialog - Talk to Hush", goto: "Lullaby Island"}]>>
+<<set $north to "[[Walk to the Harp Cave->Lullaby Island - Harp Cave]]">>
+<<set $east to "[[Back to the Boat->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Hush [Dialog]
+<<nobr>>
+<<set $hushMet to 1>>
+<<addClue "hush" "The night-harp has three kinds of notes: low, mid and high. Play them in the same order Mistress Hush plays.">>
+<p>“The harp plays by echo,” says Mistress Hush. “I sing a tune, and you sing it back. A harp has three kinds of notes: low, mid and high.”</p>
+<p>“Listen well. Say the notes in the same order I play them.”</p>
+<</nobr>>
+:: Lullaby Island - Harp Cave
+<<nobr>>
+<p>A great harp stands in the cave. Its strings glow like moonlight. Three big pegs carry the names: low, mid and high.</p>
+<<if $lullabySolved != 1>>
+<p>Mistress Hush plucks a little tune. The strings ring, one after another. Then the cave goes quiet and waits for you.</p>
+<<else>>
+<p>The harp sings the lullaby by itself now, soft and slow. The Lullaby Star hums along.</p>
+<</if>>
+<<set $action to []>>
+<<if $lullabySolved != 1>><<set $action.push({text: "Play the Tune Back", dialog: "Dialog - Lullaby Tune", goto: "Lullaby Island - Harp Cave"})>><</if>>
+<<if $lullabySolved == 1 and $lullabyMasterSolved != 1>><<set $action.push({text: "Play It Backwards", dialog: "Dialog - Lullaby Backwards", goto: "Lullaby Island - Harp Cave"})>><</if>>
+<<set $south to "[[Back to the Hill->Lullaby Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Lullaby Tune [Dialog]
+<<nobr>>
+<<answerbox "lullabytune" `{answers: [setup.isCozy() ? "low,high,low" : "mid,high,mid,low"], type: "seq", vocab: ["low", "mid", "high"], hints: ["Say the notes in the same order you heard them. Separate them with commas.", setup.isCozy() ? "The tune starts low, goes up high, then comes down again." : "The tune starts in the middle. It goes up, then back to the middle, then down.", setup.isCozy() ? "Type: low, high, low" : "Type: mid, high, mid, low"]}`>>
+<<if setup.isCozy()>>
+<p>Mistress Hush plays three notes: low, high, low.</p>
+<p>Type the same tune back. Use the words low, mid and high.</p>
+<<else>>
+<p>Mistress Hush plays four notes: mid, high, mid, low.</p>
+<p>Type the same tune back. Use the words low, mid and high.</p>
+<</if>>
+<<onright>>
+<<set $lullabySolved to 1>><<run setup.lightStar("lullaby")>><<addClue "lullabyStar" "The night-harp answers by echo. Repeat the notes in the same order.">>The harp rings the tune back. A soft glow rises. The Lullaby Star wakes. Close this window to go on.
+<<onwrong>>
+Listen again in your mind. Which note came first?
+<</answerbox>>
+<</nobr>>
+:: Dialog - Lullaby Backwards [Dialog]
+<<nobr>>
+<<answerbox "lullabyback" `{answers: ["high,high,mid,low"], type: "seq", vocab: ["low", "mid", "high"], master: true, hints: ["Backwards means last note first.", "The tune is low, mid, high, high. Read it from the end.", "Type: high, high, mid, low"]}`>>
+<p><em>(Master Challenge)</em> The night-harp loves a trick. Mistress Hush plays: low, mid, high, high.</p>
+<p>Now play it backwards. Type the notes with the last note first.</p>
+<<onright>>
+<<set $lullabyMasterSolved to 1>><<addDeed "backwardsBard" "Backwards Bard" "You played a lullaby backwards.">>Mistress Hush hoots with delight. “Backwards! Even my grandmother could not do that.” Close this window to go on.
+<<onwrong>>
+Say the last note first, and the first note last.
+<</answerbox>>
+<</nobr>>
+:: Comet Island
+<<nobr>>
+<<setAct 4>>
+<p>Comet Island is a rocky little island with a long glowing track. The air smells like warm pennies and peppermint. Dust sparkles as it falls.</p>
+<<if $zipMet != 1>>
+<p>A tiny fox-shaped spark whizzes past your ear. “Hi, hi, hi!” it squeals. “I am Zip! The comet goes round and round! Do not blink!”</p>
+<<else>>
+<p>Zip zooms in circles around you, leaving a shining ribbon in the air.</p>
+<</if>>
+<<if setup.starIsLit("comet")>>
+<p>The Comet Star burns bright on its hook.</p>
+<<else>>
+<p>The Comet Star is dark. It needs to be lit by the passing comet, and only at the right time.</p>
+<</if>>
+<<set $action to [{text: "Talk to Zip", dialog: "Dialog - Talk to Zip", goto: "Comet Island"}]>>
+<<set $south to "[[Walk to the Tail Track->Comet Island - Tail Track]]">>
+<<set $north to "[[Back to the Boat->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Zip [Dialog]
+<<nobr>>
+<<set $zipMet to 1>>
+<<addClue "zip" "The comet comes round on a steady beat. Add the same number of hours each time to find the next visit.">>
+<p>“The comet is very punctual!” says Zip. “It comes round on a steady beat. Every few hours, always the same. If you know when it came last, you can know when it comes next.”</p>
+<p>“Be at the hook on the right hour. Add up the hours!”</p>
+<</nobr>>
+:: Comet Island - Tail Track
+<<nobr>>
+<p>A long shining track curves around the island. At one end stands a tall iron hook, and a clock hangs from it. The Comet Star dangles from the hook, waiting.</p>
+<<if $cometTimed != 1>>
+<p>The comet's tail swishes past, bright and fast. You must be at the hook at the right hour.</p>
+<<else>>
+<p>The comet sails by again and kisses the star. A bright spark settles on it, and the star stays lit.</p>
+<</if>>
+<<set $action to []>>
+<<if $cometTimed != 1>><<set $action.push({text: "Time the Comet", dialog: "Dialog - Comet Timing", goto: "Comet Island - Tail Track"})>><</if>>
+<<if $cometTimed == 1 and $cometMasterSolved != 1>><<set $action.push({text: "Watch Two Comets", dialog: "Dialog - Comet Two Tails", goto: "Comet Island - Tail Track"})>><</if>>
+<<set $north to "[[Back to the Island->Comet Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Comet Timing [Dialog]
+<<nobr>>
+<<answerbox "comettiming" `{answers: setup.isCozy() ? ["5"] : ["3", "15"], type: "digits", hints: ["Add the same number of hours each time.", setup.isCozy() ? "The comet came at 2 o'clock. It comes back every 3 hours. 2 plus 3 is the next visit." : "The comet came at 3 o'clock and returns every 4 hours. Its visits are 7, 11, and then the third one.", setup.isCozy() ? "The answer is: 5 o'clock." : "The answer is: 3 o'clock (that is 15 on the big clock)."]}`>>
+<<if setup.isCozy()>>
+<p>The comet last passed at 2 o'clock. It passes again every 3 hours.</p>
+<p>At what o'clock will it pass next?</p>
+<<else>>
+<p>The comet last passed at 3 o'clock. It passes again every 4 hours.</p>
+<p>The star must be lit on the third visit from now. At what o'clock is that? (The clock goes 1 to 12, then starts over.)</p>
+<</if>>
+<<onright>>
+<<set $cometTimed to 1>><<run setup.lightStar("comet")>><<addClue "cometStar" "A comet comes round on a steady beat. Add the same hours each time to find the next visit.">>You stand at the hook on the right hour. Whoosh! The comet kisses the star, and it flares bright. Close this window to go on.
+<<onwrong>>
+Add the hours one visit at a time. Write down each one.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Comet Two Tails [Dialog]
+<<nobr>>
+<<answerbox "cometmaster" `{answers: ["12", "twelve"], type: "digits", master: true, hints: ["Make two lists. List each comet's visits and look for the first time they match.", "Blue: 3, 6, 9, 12. Silver: 4, 8, 12.", "The answer is: 12."]}`>>
+<p><em>(Master Challenge)</em> Zip points at two comets. A blue comet passes every 3 hours. A silver comet passes every 4 hours. They both pass now, at hour 0.</p>
+<p>In how many hours will they pass together again?</p>
+<<onright>>
+<<set $cometMasterSolved to 1>><<addDeed "cometWatcher" "Comet Watcher" "You found when two comets pass together.">>Zip spins so fast it makes a little rainbow. “Twelve! Twelve! Twelve!” Close this window to go on.
+<<onwrong>>
+Write each comet's hours in a list, and find the first one they share.
+<</answerbox>>
+<</nobr>>

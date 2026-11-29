@@ -1,0 +1,242 @@
+:: D3 Echoes Script [script]
+/* D3: Sea and Island of Echoes (part 2: the island and Carvello's camp). Nearby links, actions and the map pins for the island.
+   Registrations wait for :storyready because deep-core.twee and systems.twee compile around this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  $(document).one(':storyready', function () {
+    setup.addNearby("Island of Echoes", "Echo Beach", "Stroll to Echo Beach");
+    setup.addNearby("Island of Echoes", "Bell Meadow", "Wander into Bell Meadow");
+    setup.addNearby("Island of Echoes", "Old Orchard", "Peek into the Old Orchard");
+    setup.addNearby("Island of Echoes", "Carvello's Camp", "Visit Carvello's Camp");
+    setup.addNearby("Whispering Garden", "Lantern Pond", "Follow the lights to Lantern Pond");
+    setup.addNearby("Mirrorwood", "Whisper Steps", "Climb the Whisper Steps");
+    setup.mapAdd('echoes', ['Echo Beach', 'Bell Meadow', 'Lantern Pond', 'Whisper Steps', 'Old Orchard', "Carvello's Camp"]);
+    setup.addAction("Island of Echoes", { text: "Talk to the Echo Spirit", dialog: "Dialog - Echo Spirit Visit 2", gate: () => V().crownFound == 1 });
+    setup.addAction("Island of Echoes", { text: "Chat with Carvello again", dialog: "Dialog - Carvello Visit 2", gate: () => V().carvelloLetter == 1 });
+    setup.addAction("Island of Echoes", { text: "Sit with Carvello for a while", dialog: "Dialog - Carvello Visit 3", gate: () => flag('carvello2') && (setup.errand.isDone('carvelloLetter') || setup.bit.count('frag') > 5) });
+    setup.addAction("Island of Echoes", { text: "Say the three sounds aloud", dialog: "Errand - Word Returned", gate: () => setup.errand.stage('echoWord') === 2 });
+  });
+})();
+:: Echo Beach
+<<nobr>>
+<p>The pearly sand curves along the water. Call out here, and the beach calls back, but never quite the same. It takes your last word and turns it a little.</p>
+<p><<link "Call out “sun”">><<replace "#eb-line">>“Sun!” you call. The beach answers: “Fun... fun... fun.”<</replace>><</link>> <<link "Call out “moon”">><<replace "#eb-line">>“Moon!” you call. The beach answers: “Soon... soon... soon.”<</replace>><</link>></p>
+<p id="eb-line">Try one and listen.</p>
+<p><<look "Pick up the humming shell" "Shell - Echo Beach Shell">> <<look "Ask who is there" "Fragment - The Echo's Half Name">></p>
+<<companion "Echo Beach Greeting">>
+<<set $south to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - The Echo's Half Name [fragment]
+<<addFragment "The Echo's Half Name">>
+<<nobr>>
+<p>“Who is there?” you call. The beach does not copy you. It starts a word of its own: <em>“G... Gr...”</em></p>
+<p>Then it stops, and it laughs a small, shy laugh. <em>Not yet,</em> it whispers. It sounds like someone who almost told a secret, and is glad they did not.</p>
+<</nobr>>
+:: Shell - Echo Beach Shell [collect]
+<<addCollect "shell" "Echo Beach Shell">>
+<<nobr>>
+<p>The shell is round and silvery. When you hold it to your ear, it hums a line of a tune. Then it hums the same line again, exactly the same, like it is practicing. You could listen for hours.</p>
+<</nobr>>
+:: Moment - Echo Beach Greeting [moment]
+<<nobr>>
+<p>Sorrel cups his claws around his mouth. “HELLO!” he booms. The whole beach shivers.</p>
+<p>The echo answers, soft and kind: <em>“Hello, friend. Hello, friend.”</em> Sorrel goes very still. Then he whispers, “Hello,” back, more gently, and smiles the whole way to his ears.</p>
+<</nobr>>
+:: Bell Meadow
+<<nobr>>
+<p>Bells grow in the grass like flowers. They are cup-shaped, with little clappers inside. They sway in the breeze, but they make no sound at all. The meadow is hushed and soft.</p>
+<p><<look "Peek inside the bell with the tag" "Fragment - Bell That Rings for No One">></p>
+<<include "Choice - Ring the Bell">>
+<<answerbox "bellmaster" `{answers: ["24"], type: "digits", master: true, hints: ["Count the bells in each row, then add the rows.", "The rows go 3, 4, 3, 4, 3, 4, 3.", "3 + 4 + 3 + 4 + 3 + 4 + 3 = 24."]}`>>
+<p><em>(Master Challenge)</em> The bells grow in seven rows. The rows have 3, 4, 3, 4, 3, 4 and 3 bells. How many silent bells are in the meadow?</p>
+<<onright>>
+All the bells nod at once, as if they are clapping with no sound.
+<<onwrong>>
+Not yet. Add the rows one at a time.
+<</answerbox>>
+<<companion "Bell Meadow Nap">>
+<<set $south to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Bell That Rings for No One [fragment]
+<<addFragment "Bell That Rings for No One">>
+<<nobr>>
+<p>One bell is bigger than the others and has a paper tag tied to its clapper. The tag says <em>For when the visitor comes.</em></p>
+<p>The ribbon is faded. The tag has been retied many times, by careful hands, as if somebody hoped every year.</p>
+<</nobr>>
+:: Choice - Ring the Bell [choice]
+<<nobr>>
+<<choose "bellRing">>
+<<opt "a" "Ring a bell">>You flick one with your finger. No sound comes out, but a ring of light spreads over the grass and every bell glows for a moment. It feels like a hello.<<nudge "brave" 1>>
+<<opt "b" "Leave them be">>You tiptoe past and let the bells rest. The meadow seems to sigh with relief, and the air feels a bit warmer.<<nudge "kind" 1>>
+<<opt "c" "Listen closely">>You kneel and hold your breath. Somewhere deep in the quiet, a note waits, so soft you cannot hear it, but you can feel it in your chest.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Bell Meadow Nap [moment]
+<<nobr>>
+<p>A single sunbeam falls between the silent bells. Sorrel curls up inside it with a sigh. “Just a minute,” he mumbles. He is asleep before the minute starts.</p>
+<p>A bell sways above his nose. It does not ring. He snores softly instead, and that is the only sound in the meadow.</p>
+<</nobr>>
+:: Lantern Pond
+<<nobr>>
+<p>A round pond glows in the evening shade. Small paper lights float on it, each with a candle that never burns down. They drift in slow circles and bump into each other like friendly boats.</p>
+<p>On the far side, something round and grey sits by the water. When you wave, it waves back shyly and fades into the mist. It leaves a cup of tea steaming on a flat stone.</p>
+<p><<link "Blow on a light">><<replace "#lp-line">>The little light bobs across the pond and bumps a friend. They spin together for a moment, then drift on.<</replace>><</link>> <span id="lp-line"></span></p>
+<<companion "Lantern Pond Wish">>
+<<set $south to "[[Back to the Garden->Whispering Garden]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Lantern Pond Wish [moment]
+<<nobr>>
+<p>Sorrel nudges a paper light with his nose. “If you could wish on one of these,” he says, “what would you wish for?” He is looking at the water, not at you, like it matters.</p>
+<</nobr>>
+<<choose "momPond">>
+<<opt "a" "A friend for everyone">>“A friend for everyone who is lonely,” you say. He nods slowly. “That is a good wish. I would sign my name on it.”<<nudge "kind" 1>><<warm "sorrel">>
+<<opt "b" "A faraway adventure">>“To see what is over the next sea,” you say. His eyes sparkle. “Then I will carry you there,” he promises.<<nudge "curious" 1>>
+<<opt "c" "A little courage">>“A bit more courage,” you say. He thinks. “You have more than you know. You crossed a barrier, a sea and a whale.”<<nudge "brave" 1>>
+<</choose>>
+:: Whisper Steps
+<<nobr>>
+<p>Stone steps climb the hill between the trees. Each step whispers a number when you put your foot on it. They do not speak very loudly. You have to hold your breath to hear.</p>
+<<answerbox "whispersteps" `{answers: [setup.isCozy() ? "10" : "32"], type: "digits", star: true, hints: ["Step on each one and write down the numbers.", setup.isCozy() ? "The steps whisper 2, 4, 6, 8. Each step adds two." : "The steps whisper 2, 4, 8, 16. Each step doubles.", "The next step whispers " + (setup.isCozy() ? "10." : "32.")]}`>>
+<p>The steps whisper <<if setup.isCozy()>>2, 4, 6, 8<<else>>2, 4, 8, 16<</if>>. What does the next step whisper?</p>
+<<onright>>
+The top step glows and shifts to the side, showing a hollow beneath it. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the numbers, and find what changes each time.
+<</answerbox>>
+<<if setup.solved("whispersteps")>><p><<look "Reach into the hollow" "Lost - Carvello's Chisel">></p><</if>>
+<<set $south to "[[Back to Mirrorwood->Mirrorwood]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Carvello's Chisel [collect]
+<<addCollect "lost" "Carvello's Chisel">>
+<<nobr>>
+<p>A small steel chisel lies wrapped in a cloth. The wooden handle is worn smooth by a thumb. On the end, someone burned a tiny sailboat. It is the first tool Carvello ever owned.</p>
+<</nobr>>
+:: Old Orchard
+<<nobr>>
+<p>Crooked trees lean toward each other like old friends sharing a secret. Their fruit hangs round and still. When one falls, it lands on the grass without a sound.</p>
+<p><<look "Open a quiet fruit" "Errand - Echo Seed">></p>
+<p><<link "Listen to the hanging book">><<replace "#oo-line">>A book hangs from a branch on a ribbon. It reads itself in whispers: “Once, in a quiet orchard...” and then waits, as if for you to finish the line.<</replace>><</link>> <span id="oo-line"></span></p>
+<<set $south to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Echo Seed [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "echoSeed")>>
+<<addClue "echoSeed" "A quiet fruit in the Old Orchard held a seed from the Island of Echoes. A friend with a garden might like it.">>
+<p>The fruit is soft and pale. Inside is one seed, round and silver, as light as a feather. It hums very quietly.</p>
+<p>It would grow something gentle. Someone who loves gardens, like a troll with a teacup, might want it. You wrap it in a leaf and keep it close.</p>
+<</nobr>>
+:: Carvello's Camp
+<<nobr>>
+<p>Carvello's camp sits in a grove of chiming trees. A sail makes the tent, and a ring of stones holds a small fire. A straw hat on a nail is full of tiny wooden puppets.</p>
+<<if setup.errand.stage("carvelloLetter") == 0>><p><<look "Ask what he is writing" "Errand - Carvello Writes Again">></p><<else>><p>The second letter is safe in your pocket.</p><</if>>
+<p><<look "Look at the puppet with the lantern" "Fragment - Carved Keeper">> <<look "Look at the wobbly stool" "Errand - Book in the Camp">></p>
+<<include "Choice - Carvello's Question">>
+<<companion "Carvello's Camp Supper">>
+<<set $south to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Carved Keeper [fragment]
+<<addFragment "Carved Keeper">>
+<<nobr>>
+<p>The puppet is a round little figure with a grey coat and a large lantern. Its eyes are painted looking at the ground. The paint on one cheek is rubbed off, as if somebody has held it many times.</p>
+<p>“I made it from a story,” Carvello says. “A story about a keeper who nobody visits.” He puts it back in the hat, very gently.</p>
+<</nobr>>
+:: Errand - Carvello Writes Again [errand]
+<<nobr>>
+<<errandStart "carvelloLetter">>
+<<run setup.bit.add("flag", "letter2")>>
+<<addTrophy "puppetGift">>
+<p>Carvello folds a second letter and rubs his thumb over the edge. “I wrote the first one a hundred times in my head,” he says. “This one I wrote on paper. Take it. If you meet a moon-kite, it can carry words far away.”</p>
+<p>He tucks a tiny wooden puppet into your pocket. “For luck,” he says. “And so you remember me.”</p>
+<</nobr>>
+:: Errand - Letter Waits [errand]
+<<nobr>>
+<<errandDone "carvelloLetter">>
+<<warm "carvello">>
+<p>The moon-kite comes home with a note tied to its tail. The writing is quick and tidy, with a smudge of oil. <em>Dear Father, I read your letter three times and then I stopped counting. I am not angry. I never was. I will come to see you. I have a lot of clocks to show you. Marco.</em></p>
+<p>The kite wags its tail in a happy way. Carvello will love this.</p>
+<</nobr>>
+:: Errand - Book in the Camp [errand]
+<<nobr>>
+<<run setup.d3.book("bookCamp")>>
+<p>One leg of the stool is too short, and a thick book holds it up. A stamp inside the cover reads <em>Backwards Library. Please return.</em></p>
+<p>“Oh!” says Carvello. “It belongs to someone? I only borrowed it as a stool leg. I will find a flat stone.” He hands the book over with a shy smile.</p>
+<</nobr>>
+:: Choice - Carvello's Question [choice]
+<<nobr>>
+<p>Carvello watches the fire. “Tell me honestly,” he says. “Is my son angry with me, for being gone so long?”</p>
+<<choose "carvelloAsk">>
+<<opt "a" "Tell the whole truth">>“I do not know,” you say. “But a boy who is angry does not usually keep a father's carved boat for years. I think he misses you.” Carvello breathes out slowly, and nods.<<nudge "brave" 1>>
+<<opt "b" "Tell him a kind half">>“I know a father who writes so many letters is loved,” you say. You leave the rest for Marco to say himself. Carvello squeezes your hand.<<nudge "kind" 1>><<warm "carvello">>
+<<opt "c" "Ask him a question">>“What was he like when he was small?” you ask. Carvello's face lights up. For a long while he tells you about a boy with ink on his nose and gears in his pockets.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Carvello's Camp Supper [moment]
+<<nobr>>
+<p>Carvello stirs a pot of fish soup. Sorrel sniffs it politely. “What do you call a dragon at a campfire?” asks Sorrel. “A very good lighter!”</p>
+<p>Carvello laughs until he coughs. Then the laughing fades. They both gaze at the fire and go quiet, thinking about friends who are far away. Sorrel scoots a little closer to the old man.</p>
+<</nobr>>
+:: Dialog - Echo Spirit Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "echo2")>>
+<<if _new>><<visit "echospirit">><</if>>
+<<if _new>>
+<p>The Echo Spirit shimmers beside you. “You have your crown, and I have my memories,” it says. “I keep every word spoken here. But I like best the ones from people who are happy.”</p>
+<p>“Tell me,” it asks. “Which memory on your journey was the happiest?”</p>
+<p><<link "Meeting Sorrel">><<replace "#es-line">>“Ah,” says the Echo Spirit. “A friend in a cave. I will remember that one with the sound of a very big smile.”<</replace>><</link>> <<link "Crossing the sea">><<replace "#es-line">>“Wind and water and wonder,” says the Echo Spirit. “I will keep the sound of the sails.”<</replace>><</link>> <<link "Escaping the whale">><<replace "#es-line">>“A great song and a brave laugh,” says the Echo Spirit. “I will keep both.”<</replace>><</link>></p>
+<p id="es-line"></p>
+<<else>>
+<p>“Every happy memory,” says the Echo Spirit, “echoes longer than the sad ones. That is the secret of this island.” It fades, smiling.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Carvello Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "carvello2")>>
+<<if _new>><<visit "carvello">><</if>>
+<<if _new>>
+<p>Carvello turns a little block of wood in his hands. “Tell me,” he says, “what does a clockmaker named Marco look like? I will tell you what he looked like at seven: a boy with ink on his nose and a gear in each pocket.”</p>
+<p>He holds his thumb and finger apart. “He was this tall. Now I suppose he is as tall as a door.”</p>
+<<else>>
+<p>“Ink on his nose, and a gear in each pocket,” Carvello murmurs, smiling at the wood. “I wonder if he still carries gears.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Carvello Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "carvello3")>>
+<<if _new>><<visit "carvello">><<warm "carvello">><</if>>
+<<if _new>>
+<p>Carvello pats the log beside him. You sit, and he starts to carve. A small bird comes out of the wood, with a curved wing and a round eye. It takes him a long time, and he does not talk.</p>
+<p>When it is done, he sets it in your hand. “Thank you for listening,” he says. “It has been a long time since I had someone to sit with.”</p>
+<<else>>
+<p>Carvello hums while he carves. The wooden bird on your palm looks as though it might fly away.</p>
+<</if>>
+<</nobr>>
+:: Errand - Word Returned [errand]
+<<nobr>>
+<<errandDone "echoWord">>
+<<run setup.bit.add("flag", "wordSaid")>>
+<<warm "echospirit">>
+<<addClue "echoWelcome" "I gave the Echo Spirit its lost word. It was welcome.">>
+<p>You stand before the Echo Spirit and say the three sounds, one by one, then all together: <strong>“Welcome.”</strong></p>
+<p>The Spirit goes still. It has said that word to every traveler, but nobody ever said it back. Light spills through it like sunrise through a window. “Welcome,” it whispers. “To you, too. Thank you.”</p>
+<</nobr>>
+:: Errand - Book on the Reef [errand]
+<<nobr>>
+<<run setup.d3.book("bookReef")>>
+<p>A soggy book floats in the ring of bottles, held up by two very fat corks. A stamp on the cover says <em>Backwards Library. Overdue.</em> Its pages are damp but still readable.</p>
+<p>You dry it in the sun on the ship's rail. A bat named Quill would like it back.</p>
+<</nobr>>
+:: Errand - Books Mailed [errand]
+<<nobr>>
+<<errandDone "quillMail">>
+<<warm "quill">>
+<p>The moon-kite comes back with a note in tiny, upside-down writing. <em>Two books returned by kite! The library has never been so excited. I hung from the ceiling and read them both at once. Love, Quill.</em></p>
+<p>There is a small ink footprint at the bottom.</p>
+<</nobr>>

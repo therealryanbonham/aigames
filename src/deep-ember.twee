@@ -1,0 +1,301 @@
+:: D6 Ember Script [script]
+/* D6, part 2: Emberhollow. New places hang off the M9 places with the nearby registry (no edits to the M9 passages).
+   Hook edit: the Flame Door in Dreamway Observatory now leads to Voyage - Ember Wind 1 (Emberhollow - Arrival is the Landing's link).
+   Pip becomes a mini-companion once Errand - First Flame Lit sets $pipFriend. setup.pipHere() is the check D7 passages use. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const stage = k => setup.errand.stage(k);
+  setup.pipHere = () => V().pipFriend == 1;
+  $(document).one(':storyready', function () {
+    setup.voyage.define('emberwind', {
+      title: 'The Ember Wind',
+      lines: { a: 'You followed a bright spark, and it led you down the warm wind.', b: 'You followed the smell of bread, and the whole sky smelled of toast.', c: 'You followed a low hum, and the wind sang the rest.' }
+    });
+    setup.errand.define('firstFlame', { title: "Pip's First Flame", steps: ['Pip wants to light a very small flame. Try the Practice Ring near the Trial Grounds.', 'Pip has practised. Go back to the Practice Ring and help light the small flame.'] });
+    setup.addNearby('Emberhollow Hollow', "Emberhollow - Pip's Nest", "Peek into Pip's Nest");
+    setup.addNearby('Emberhollow Hollow', 'Emberhollow - Cinder Market', 'Wander to the Cinder Market');
+    setup.addNearby('Emberhollow Hollow', 'Emberhollow - Ash Garden', 'Step into the Ash Garden');
+    setup.addNearby('Emberhollow Hollow', 'Emberhollow - Overlook', 'Climb to the Overlook');
+    setup.addNearby('Emberhollow - Trial Grounds', 'Emberhollow - Singing Rocks', 'Listen to the Singing Rocks');
+    setup.addNearby('Emberhollow - Trial Grounds', 'Trial Grounds - Practice Ring', 'Visit the Practice Ring');
+    setup.addNearby("Emberhollow - Elder's Den", "Elder's Den - Story Corner", 'Sit in the Story Corner');
+    setup.addNearby('Emberhollow - Egg Shelf', 'Egg Shelf - Cradle Room', 'Open the door to the Cradle Room');
+    setup.addNearby("Treehouse - Sorrel's Perch", "Treehouse - Pip's Basket", "Peek at Pip's Basket", () => V().pipFriend == 1);
+    setup.mapAdd('emberhollow', ["Emberhollow - Pip's Nest", 'Emberhollow - Cinder Market', 'Emberhollow - Ash Garden', 'Emberhollow - Overlook', 'Emberhollow - Singing Rocks',
+      'Trial Grounds - Practice Ring', "Elder's Den - Story Corner", 'Emberhollow - Warm Library', 'Egg Shelf - Cradle Room',
+      'Voyage - Ember Wind 1', 'Voyage - Ember Wind Event', 'Voyage - Ember Wind Landing']);
+    setup.addAction('Emberhollow Hollow', { text: 'Chat with Pip again', dialog: 'Dialog - Pip Visit 2', gate: () => (V().lanterns || []).length > 0 });
+    setup.addAction('Emberhollow Hollow', { text: 'Tease Sorrel with his cousins', dialog: 'Dialog - Cousins Visit 2', gate: () => V().cousinsMet == 1 });
+    setup.addAction("Emberhollow - Elder's Den", { text: 'Sit quietly with Cinderwing', dialog: 'Dialog - Cinderwing Visit 2', gate: () => V().sorrelStoryTold == 1 });
+  });
+})();
+:: Emberhollow - Pip's Nest
+<<nobr>>
+<p>Pip's nest is a ring of warm scarves, piled high. Most are red, and some are gold. There is a dent in the middle, shaped exactly like a small dragon. It is still warm.</p>
+<<include "Choice - Pip's Warm Spot">>
+<<companion "Pip's Nest">>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Pip's Warm Spot [choice]
+<<nobr>>
+<p>Pip bounces over. “The warm spot is the best spot,” the hatchling says. “It is warm all the way through.”</p>
+<<choose "pipSpot">>
+<<opt "a" "Let Pip sit in it">>“It is yours,” you say. Pip curls up with a happy hiss. A small puff of steam rises like a sigh.<<nudge "kind" 1>><<warm "pip">>
+<<opt "b" "Share it with Pip">>You squeeze in beside him. The nest is a little crowded, and very warm. Pip rests his chin on your knee.<<nudge "kind" 1>>
+<<opt "c" "Lead Pip to a better spot">>“Let's find a bigger one,” you say. Pip follows. You find a spot in the sun by the window. “Better!” says Pip, and flops down.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Pip's Nest [moment]
+<<nobr>>
+<p>Sorrel lowers his head to look in. He is much too big to fit, and he knows it. He goes down on his belly and puts one claw gently on a scarf.</p>
+<p>“I had a nest like this once,” he whispers. Pip peeks out and offers him a corner. Sorrel takes it with great care, like a prince taking a crown.</p>
+<</nobr>>
+:: Emberhollow - Cinder Market
+<<nobr>>
+<p>Small stalls glow along a lane of warm stone. One sells scarves. One sells mugs. One sells nothing but nice smells. Each seller waves a little paddle fan and calls out prices in embers.</p>
+<<answerbox "marketwarm" `{answers: [setup.isCozy() ? "12" : "1"], type: "digits", star: true, hints: ["Work out the cost first.", setup.isCozy() ? "A warm stone costs 3 embers, and you buy 4 stones." : "3 scarves at 7 embers, and 2 mugs at 4 embers. Add the two costs, then take the total from 30.", setup.isCozy() ? "4 times 3 is 12." : "21 plus 8 is 29. Then 30 take away 29 is 1."]}`>>
+<p><<if setup.isCozy()>>A warm stone costs 3 embers. You buy 4 stones. How many embers do you pay?<<else>>A scarf costs 7 embers and a mug costs 4 embers. You buy 3 scarves and 2 mugs, and pay with 30 embers. How many embers do you get back?<</if>></p>
+<<onright>>
+The seller beams and slides you a small gift. <<link "Look at the gift">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Find the cost of the whole bunch first.
+<</answerbox>>
+<<if setup.solved("marketwarm")>>
+<<addClue "cinderToken" "A seller at the Cinder Market gave me a warm token for good counting. It stays warm in my pocket all day.">>
+<p>The seller gives you a round token, warm as a fresh roll. “For good counting,” says the seller. It stays warm all day.</p>
+<</if>>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow - Ash Garden
+<<nobr>>
+<p>A garden of soft grey ash lies by the river. Plants grow out of it, with leaves like feathers. They are dark now, and quiet, like lamps waiting for a match.</p>
+<p><<look "Look at the words written in the ash" "Fragment - Ash Writing">></p>
+<<include "Choice - Ash Garden Truth">>
+<<if setup.chose("ashTruth") == "a" or setup.chose("ashTruth") == "b">><p><<look "Look at the glowing seed pod" "Errand - Ember Seed">></p><</if>>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Ash Garden Truth [choice]
+<<nobr>>
+<p>A plant near the path leans toward you. A sign says <em>Tell me something true, and I will glow.</em></p>
+<<choose "ashTruth">>
+<<opt "a" "Tell a small truth">>“I like toast,” you say. The plant glows a soft gold. Its pod swells and shines, as if it is happy to be told something so plain.<<nudge "kind" 1>>
+<<opt "b" "Tell a big truth">>“I miss someone,” you say. The whole garden glows, warm and low. The plant leans against your shoulder, and neither of you says anything for a while.<<nudge "brave" 1>>
+<<opt "c" "Tell a joke">>“Why did the dragon bring a ladder?” you say. “To reach the high notes!” The plant shakes with giggles. It does not glow, but it seems to enjoy itself.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Fragment - Ash Writing [fragment]
+<<addFragment "Ash Writing">>
+<<nobr>>
+<p>Words are written in the ash, in a careful hand. <em>I kept the shelves tidy, in case.</em> The letters are crisp, as if written yesterday. They have been there much longer.</p>
+<p>Next to the words is a small round print, like a paw. You do not step on it.</p>
+<</nobr>>
+:: Errand - Ember Seed [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "emberSeed")>>
+<<addClue "emberSeed" "A glowing seed from the Ash Garden in Emberhollow. It was given when I told the plant something true. It might grow in the Treehouse garden.">>
+<p>The pod pops open with a little puff. Inside lies a seed like a tiny coal. It glows orange, and it is warm, though it does not burn.</p>
+<p>The plant gives a nod of its leaves. You slip the seed into your pocket, where it keeps your hand warm.</p>
+<</nobr>>
+:: Emberhollow - Singing Rocks
+<<nobr>>
+<p>Rocks of three sizes sit by the path, each with a hole in the top. When the wind blows through, they hum. The big ones are low. The small ones are high. Together they make a chord.</p>
+<<answerbox "rockchord" `{answers: ["high"], type: "text", star: true, hints: ["Listen for the pattern in the notes.", setup.isCozy() ? "The rocks hum low, high, low, high, low." : "The rocks hum low, mid, high, mid, low, mid. It goes up, and then down.", setup.isCozy() ? "Low and high take turns. After low comes high." : "The pattern goes up and down. After mid comes high."]}`>>
+<p><<if setup.isCozy()>>The rocks hum low, high, low, high, low, and then wait. What note comes next?<<else>>The rocks hum low, mid, high, mid, low, mid, and then wait. What note comes next?<</if>></p>
+<<onright>>
+The rocks hum the note, and then the whole chord rolls over the hill. <<link "Listen again">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say each note in your head, and listen for how they repeat.
+<</answerbox>>
+<<if setup.solved("rockchord")>><p><<look "Pick up the humming shell" "Shell - Page Shell">></p><</if>>
+<<companion "Singing Rocks">>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Page Shell [collect]
+<<addCollect "shell" "Page Shell">>
+<<nobr>>
+<p>A pale, curled shell rests on the top rock. It looks like a page turned at the corner. When you hold it to your ear, it hums a lullaby in a soft voice, like someone reading to a sleepy child.</p>
+<</nobr>>
+:: Moment - Singing Rocks [moment]
+<<nobr>>
+<p>Sorrel listens to the rocks with his head on one side. Then he takes a breath and hums the lowest note. A rock hums back, right on time. He tries a higher note, and the middle rock joins in.</p>
+<p>“It works,” he says, in a small voice. “I am in the chord.” He looks as pleased as he has ever looked.</p>
+<</nobr>>
+:: Trial Grounds - Practice Ring
+<<nobr>>
+<p>A ring of smooth stones is set into the ground. Inside is soft sand. A sign says <em>A safe place for small fires. And big mistakes.</em> A bucket sits by the stones, just in case.</p>
+<<if setup.errand.stage("firstFlame") == 1>>
+<p><<look "Practise a spark with Pip" "Errand - First Flame Practice">></p>
+<<elseif setup.errand.stage("firstFlame") == 2>>
+<p><<look "Light Pip's small flame" "Errand - First Flame Lit">></p>
+<<elseif setup.errand.isDone("firstFlame")>>
+<p>A tiny, proud scorch mark sits in the middle of the sand. Pip points at it whenever he walks by.</p>
+<</if>>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Pip Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "pip2")>>
+<<if _new>><<visit "pip">><</if>>
+<<if _new>>
+<p>Pip scuffs one foot. “You have been to lots of places,” the hatchling mumbles. “<<if visited("Lighthouse Isle") > 0>>I heard there is a lighthouse that makes light. I wish I could make light.<<else>>I heard there is a Star Keeper who lights all the stars. I wish I could light just one thing.<</if>>”</p>
+<p>Pip looks at the floor. “I can only make hiccups. Little ones. Smoky ones.”</p>
+<<include "Errand - First Flame Asked">>
+<<else>>
+<p>Pip is practising a very small hiccup. “It is almost a spark,” says the hatchling. “If I squint.”</p>
+<</if>>
+<</nobr>>
+:: Errand - First Flame Asked [errand]
+<<nobr>>
+<<errandStart "firstFlame">>
+<p>“Would you help me practise?” Pip asks. “Not for the big fire. Just for a little one, like a candle. Sorrel says the Practice Ring is a safe spot.”</p>
+<</nobr>>
+:: Errand - First Flame Practice [errand]
+<<nobr>>
+<<errandStage "firstFlame" 2>>
+<p>You sit on one side of the ring. Pip sits on the other. You count to three. Pip hiccups, and a small gray puff of smoke rises. “Again,” you say.</p>
+<p>Pip tries ten times. On the tenth, a tiny gold spark pops out and goes out again. Pip gasps. “Did you see?” You nod. Tomorrow, the small flame.</p>
+<</nobr>>
+:: Errand - First Flame Lit [errand]
+<<nobr>>
+<<errandDone "firstFlame">>
+<<set $pipFriend to 1>>
+<<warm "pip">>
+<p>Pip takes a deep breath. A very small, very proud flame appears on his nose. It is no bigger than a bead. It glows, steady and warm, for a whole second.</p>
+<p>“I did it,” Pip whispers. Then he leaps into your arms, and the flame goes out with a tiny pop. “Can I come with you? Only a little. I will not be any trouble!”</p>
+<p>You say yes. Pip is your friend now.</p>
+<</nobr>>
+:: Dialog - Cinderwing Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "cinderwing2")>>
+<<if _new>><<visit "cinderwing">><<warm "cinderwing">><</if>>
+<<if _new>>
+<p>Elder Cinderwing is looking at the fire. She does not turn around. “He told you his story,” she says. “That is a gift, little one. Dragons do not tell it often.”</p>
+<p><<if $sorrelStoryAnswer == "kept">>“And you said friends are kept in the heart. That was kind.”<<elseif $sorrelStoryAnswer == "honest">>“And you said true things, even when they were hard. That was brave.”<<else>>“And you made him a promise. That was brave, and kind.”<</if>></p>
+<p>She lowers her head, and her eyes close. “May your road stay warm,” she says. It is a quiet blessing, and it fits you like a scarf.</p>
+<<else>>
+<p>Cinderwing nods without opening her eyes. “May your road stay warm,” she says again. The fire gives a small sigh, as if it agrees.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Cousins Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "cousins2")>>
+<<if _new>><<visit "cousins">><</if>>
+<<if _new>>
+<p>Green and Gold are whispering and snickering behind a rock. “We heard Sorrel was shy as a hatchling,” says Green. “He once hid in a teapot,” says Gold.</p>
+<<if setup.companionHere()>><p>Sorrel turns a very deep orange. “It was a large teapot,” he says. “It was a good hiding place.” You cannot help it. You laugh. Then Sorrel laughs. Then the cousins laugh so hard that a whole stack of rocks falls over.</p><<else>><p>You grin. When Sorrel is back, you will have to ask him about the teapot.</p><</if>>
+<<else>>
+<p>Green and Gold are practising a teapot impression. It is not very good. It is very funny.</p>
+<</if>>
+<</nobr>>
+:: Elder's Den - Story Corner
+<<nobr>>
+<p>A corner of the den is piled with cushions, in every shade of red. Small dragons nod off here when the Elder tells a story. A faint smell of cinnamon hangs in the air.</p>
+<p><<look "Pick up the warm stone with the handprint" "Fragment - Warm Stone Handprint">></p>
+<<set $east to "[[Go into the Warm Library->Emberhollow - Warm Library]]">>
+<<set $south to "[[Back to the Elder's Den->Emberhollow - Elder's Den]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Warm Stone Handprint [fragment]
+<<addFragment "Warm Stone Handprint">>
+<<nobr>>
+<p>The stone is warm, though no fire is near. A small handprint is pressed in the top, the size of a child's. It has been there for years. The stone is smooth where it was held.</p>
+<p>You put your hand in it. It almost fits. You wonder who it belonged to, and if they ever came back.</p>
+<</nobr>>
+:: Emberhollow - Warm Library
+<<nobr>>
+<p>Shelves of scrolls line the walls, each tied with a red ribbon. They stay warm, so the words stay soft. A dragon-sized chair sits by a lamp, with a human-sized one beside it.</p>
+<<answerbox "warmlibrary" `{answers: ["6"], type: "digits", master: true, hints: ["Find how many scrolls there are in all, then how many are read.", "4 shelves with 6 scrolls make 24 scrolls. Three quarters of 24 is 18.", "24 take away 18 is 6."]}`>>
+<p>Master twist: Each of 4 shelves holds 6 scrolls. Elder Cinderwing has read three quarters of all the scrolls. How many scrolls has she not read yet?</p>
+<<onright>>
+A scroll falls open on the desk, and it is blank. A note says <em>Write the next one.</em>
+<<onwrong>>
+Not yet. Find the total, then find a quarter of it.
+<</answerbox>>
+<<if setup.solved("warmlibrary")>><<addClue "warmScroll" "In the Warm Library, a blank scroll said: Write the next one. Maybe I will.">><</if>>
+<<set $south to "[[Back to the Story Corner->Elder's Den - Story Corner]]">>
+<<include Navigation>>
+<</nobr>>
+:: Egg Shelf - Cradle Room
+<<nobr>>
+<p>A small round room is full of rocking cradles. In each one sits an egg, and each rocks a little, back and forth. A dragon-nurse sings low. The air is soft and warm.</p>
+<<answerbox "cradlerock" `{answers: [setup.isCozy() ? "8" : "24"], type: "digits", star: true, hints: ["Look at how the numbers grow.", setup.isCozy() ? "The cradles rock 2, then 4, then 6 times." : "The cradles rock 3, 6, 12 times. Each one is double the one before.", setup.isCozy() ? "Each cradle rocks 2 more times. After 6 comes 8." : "Double 12 is 24."]}`>>
+<p><<if setup.isCozy()>>The cradles rock 2, 4 and 6 times a minute. How many times does the next cradle rock?<<else>>The cradles rock 3, 6 and 12 times a minute. The next one rocks double the last. How many times does it rock?<</if>></p>
+<<onright>>
+The next cradle begins to rock, right on time. <<link "Look closer">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Look at how much each number grows.
+<</answerbox>>
+<<if setup.solved("cradlerock")>><p><<look "Look at the egg with the little tag" "Fragment - Egg with No Name">></p><</if>>
+<<companion "Cradle Room">>
+<<set $south to "[[Back to the Egg Shelf->Emberhollow - Egg Shelf]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Egg with No Name [fragment]
+<<addFragment "Egg with No Name">>
+<<nobr>>
+<p>One egg has a tag tied with red thread. Most tags have a name. This one says <em>For when someone stays.</em> The egg is old. It is a little dusty, and very warm.</p>
+<p>You do not move it. You tuck the blanket round it, and you hope it does not have to wait much longer.</p>
+<</nobr>>
+:: Moment - Cradle Room [moment]
+<<nobr>>
+<p>Sorrel sits down by a cradle. He watches the egg rock. His eyes go soft. “What do you think waiting is?” he asks. “Is it a kind of sleeping? Or a kind of hoping?”</p>
+<p>You think about it. “Maybe both,” you say. He nods. “That is what I think too,” he says. “I am glad to wait here with you.”</p>
+<</nobr>>
+:: Emberhollow - Overlook
+<<nobr>>
+<p>A ledge juts over the valley. Warm rivers curl far below, in orange and gold. The air shimmers. Smoke from a hundred chimneys rises like slow, soft ribbons.</p>
+<<companion "Emberhollow Overlook">>
+<p><<link "Count the rivers">><<replace "#ov-line">>One, two, three, four. A fifth hides behind a hill, and shows only a gleam. You decide it counts.<</replace>><</link>> <span id="ov-line"></span></p>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Emberhollow Overlook [moment]
+<<nobr>>
+<p>Sorrel stands at the edge with the warm wind in his wings. He looks down at the valley for a long time. “If I could say one thing to my family,” he says slowly, “I would say...”</p>
+<<choose "momOverlook">>
+<<opt "a" "Ask him to say it out loud">>“Say it,” you tell him. “I will listen.” He breathes in, and says, “I am sorry I stayed away so long. I love you all.” The valley seems to hum in answer.<<nudge "brave" 1>><<warm "sorrel">>
+<<opt "b" "Say it with him">>“I will say it with you,” you say. Together you call it out across the valley. His voice is deep, and yours is small. The echo is the same.<<nudge "kind" 1>>
+<<opt "c" "Wait quietly beside him">>You stand beside him and say nothing. After a while, he says, “Thank you.” He did not say the words. He did not need to.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Voyage - Ember Wind 1 [voyage]
+<<nobr>>
+<<voyage "emberwind">>
+<p>The Flame Door opens on a warm wind. It smells of toast and woodsmoke. Small lanterns drift past you, like fireflies, each with a wick of gold.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel breathes in deep. “It smells like home,” he says quietly. He spreads his wings, and the wind lifts you both.</p><<else>><p>The wind lifts you off your feet, as gently as a hand.</p><</if>>
+<p>You float up, with the lanterns all around you.</p>
+<p>[[Drift on->Voyage - Ember Wind Event]]</p>
+<p>[[Skip the voyage->Voyage - Ember Wind Landing]]</p>
+<</nobr>>
+:: Voyage - Ember Wind Event [voyage]
+<<nobr>>
+<p>The wind splits into three warm streams. One carries a single bright spark. One carries a smell of fresh bread. One carries a low, soft hum. Which one will you follow?</p>
+<<choose "emberFollow">>
+<<opt "a" "Follow the spark">>You chase the spark. It zips and loops, and you zip and loop after it. It leads you through a ring of lanterns, and you laugh all the way.<<nudge "brave" 1>>
+<<opt "b" "Follow the smell of bread">>You sniff, and follow. The bread smell is warm and sweet. It leads you past a window where someone is baking, and they wave.<<nudge "kind" 1>>
+<<opt "c" "Follow the hum">>You follow the hum. It is low and slow, like a lullaby. It leads you in a long lazy curve, and you feel half asleep and fully happy.<<nudge "curious" 1>>
+<</choose>>
+<p>[[Keep drifting->Voyage - Ember Wind Landing]]</p>
+<</nobr>>
+:: Voyage - Ember Wind Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("emberFollow")>>
+<<voyageDone "emberwind" _h>>
+<p>The wind sets you down on warm stone. It is smooth, and it glows a little under your feet. The lanterns float away, one by one, like a good dream ending.</p>
+<<if _h == "a">><p>Your cheeks are pink from the chase.</p><<elseif _h == "b">><p>You still smell fresh bread on your sleeve.</p><<elseif _h == "c">><p>The hum is still in your ears, soft as a blanket.</p><</if>>
+<p>[[Step out into Emberhollow->Emberhollow - Arrival]]</p>
+<</nobr>>
+:: Treehouse - Pip's Basket [treehouse]
+<<nobr>>
+<p>A small round basket sits by the Perch, lined with a red scarf. Pip is curled in it, nose under one wing. A little puff of warm air rises with each breath.</p>
+<p><<if setup.trait("kind") == "high">>He opens one eye. “You are always kind to me,” he mumbles. “I will remember.”<<elseif setup.trait("brave") == "high">>He opens one eye. “I want to be brave like you,” he mumbles. “Maybe I will, tomorrow.”<<else>>He opens one eye. “Is it morning?” he mumbles. “No. Good. I will sleep a bit more.”<</if>></p>
+<p><<link "Tuck the scarf around him">><<replace "#pb-line">>You pull the scarf up to his chin. He sighs, and a little spark pops out of his nose and goes out. He smiles in his sleep.<</replace>><</link>> <span id="pb-line"></span></p>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>

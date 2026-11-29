@@ -1,0 +1,220 @@
+:: D7 Hollow Script [script]
+/* D7, part 1: the Hollow of Forgotten Dreams. New places hang off the M10 places with the nearby registry.
+   Hook edits: the Silver Door links in Dreamway Observatory lead to Voyage - Silver Stair 1 (its Landing links to Forgotten Hollow - Arrival).
+   setup.fragBand() is the Forgotten Dream band that Wisp and Grimble read: few 0 to 9, some 10 to 19, many 20 to 29, all 30. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const stage = k => setup.errand.stage(k);
+  setup.fragBand = function () {
+    const n = setup.bit.count('frag');
+    return n >= 30 ? 'all' : (n >= 20 ? 'many' : (n >= 10 ? 'some' : 'few'));
+  };
+  setup.d7 = setup.d7 || {};
+  setup.d7.lamps = () => ['wordLampA', 'wordLampB', 'wordLampC'].filter(k => setup.bit.has('flag', k)).length;
+  setup.d7.pickLamp = function (key) {
+    if (stage('wispWords') !== 1 || !setup.bit.add('flag', key)) { return; }
+    if (setup.d7.lamps() >= 3) { setup.errand.set('wispWords', 2); }
+  };
+  $(document).one(':storyready', function () {
+    setup.voyage.define('silverstair', {
+      title: 'The Silver Stair',
+      lines: { a: 'You counted the steps down the silver stair, and you lost count with a smile.', b: 'You hummed on the silver stair, and the stair hummed along.', c: 'You said hello to the dark on the silver stair, and the dark was polite.' }
+    });
+    setup.errand.define('wispWords', { title: "Wisp's Lost Words", steps: [
+      'Wisp has lost three word-lamps. Look near the Lantern Shelf, the Sunny Corner and the Rest Landing.',
+      'You have all three word-lamps. Take them to Wisp\u2019s Bench.'] });
+    setup.addNearby('Dream Library', 'Dream Library - Lantern Shelf', 'Visit the Lantern Shelf');
+    setup.addNearby('Memory Maze', 'Memory Maze - Sunny Corner', 'Find the Sunny Corner');
+    setup.addNearby('Staircase to Nowhere', 'Staircase - Rest Landing', 'Climb to the Rest Landing');
+    setup.addNearby('Forgotten Hollow', 'Forgotten Hollow - Dream Pond', 'Walk to the Dream Pond');
+    setup.addNearby("Forgotten Hollow - Wisp's Bench", 'Forgotten Hollow - Fragments Tally', 'Read your Journal to Wisp');
+    setup.addAction('Forgotten Hollow', { text: 'Chat with Wisp again', dialog: 'Dialog - Wisp Visit 2', gate: () => V().wispTalked == 1 && (V().dreamSeeds | 0) > 0 });
+    setup.addAction('Forgotten Hollow', { text: 'Say a last goodnight to Wisp', dialog: 'Dialog - Wisp Visit 3', gate: () => (V().seedLog || []).includes('wispGift') });
+    setup.addAction("Forgotten Hollow - Wisp's Bench", { text: 'Hear Wisp read the words', dialog: 'Errand - Words Spoken', gate: () => stage('wispWords') === 2 });
+    setup.mapAdd('hollow', ['Dream Library - Lantern Shelf', 'Memory Maze - Sunny Corner', 'Staircase - Rest Landing', 'Forgotten Hollow - Dream Pond',
+      'Forgotten Hollow - Fragments Tally', 'Voyage - Silver Stair 1', 'Voyage - Silver Stair Event', 'Voyage - Silver Stair Landing']);
+  });
+})();
+:: Dream Library - Lantern Shelf
+<<nobr>>
+<p>A low shelf of tiny lanterns stands at the back of the library. Each one has a paper tag with a name on it. Some names are plain, like Tom and May. Some are odd, like Quiet Tuesday.</p>
+<p>A small wooden stool waits in front. <<look "Look at the worn stool" "Fragment - The Keeper's Stool">></p>
+<<include "Choice - Lantern Tag">>
+<<if setup.errand.stage("wispWords") == 1 and !setup.bit.has("flag", "wordLampA")>><p><<link "Pick up the small word-lamp">><<run setup.d7.pickLamp("wordLampA")>><<replace "#lamp-here">><<include "Errand - Words Found">><</replace>><</link>> <span id="lamp-here"></span></p><</if>>
+<<companion "Dream Library Steps">>
+<<set $south to "[[Back to the Library->Dream Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Lantern Tag [choice]
+<<nobr>>
+<p>One lantern has a blank tag and a pencil on a string. Whose name should go on it?</p>
+<<choose "lanternTag">>
+<<opt "a" "Your own name">>You write it in neat letters. The lantern glows a little. It is nice to be remembered by yourself.<<nudge "brave" 1>>
+<<opt "b" "A friend's name">>You write the name of someone you love. The lantern glows warm and gold, as if that friend just smiled.<<nudge "kind" 1>><<warm "wisp">>
+<<opt "c" "A made-up name">>You write “Duchess Teacup.” The lantern giggles and glows pink. Even a made-up friend deserves a light.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Fragment - The Keeper's Stool [fragment]
+<<addFragment "The Keeper's Stool">>
+<<nobr>>
+<p>The stool is worn smooth on top. In the middle of the seat is a small dent, the size of a small person. Somebody sat here every night, for years, and kept an eye on the lanterns.</p>
+<p>A cold cup of tea sits on the floor beside it. The cup has a chip, like a smile.</p>
+<</nobr>>
+:: Moment - Dream Library Steps [moment]
+<<nobr>>
+<p>Sorrel walks into the library on tiptoe. It is very funny to watch. Every claw lands softly, one at a time.</p>
+<p>“I do not want to wake the books,” he whispers. Then he asks, “Do you think a dream can be forgotten, and still be a good dream?” He waits. He really wants to know.</p>
+<</nobr>>
+:: Errand - Words Found [errand]
+<<nobr>>
+<<if setup.d7.lamps() gte 3>>
+<p>The third lamp wakes in your hand. Now all three glow. Take them to Wisp's Bench.</p>
+<<else>>
+<p>The lamp wakes with a soft glow. It hums a word, but the word is not clear yet. More lamps are hiding nearby.</p>
+<</if>>
+<</nobr>>
+:: Memory Maze - Sunny Corner
+<<nobr>>
+<p>The maze walls bend, and there is a corner of warm yellow light. It smells of toast. A shelf by the wall has a sign that says <em>Unfinished</em>. A cup of tea on it is still steaming.</p>
+<p><<look "Look at the quiet shelf" "Fragment - The Quiet Shelf">></p>
+<<if setup.errand.stage("wispWords") == 1 and !setup.bit.has("flag", "wordLampB")>><p><<link "Pick up the small word-lamp">><<run setup.d7.pickLamp("wordLampB")>><<replace "#lamp-here">><<include "Errand - Words Found">><</replace>><</link>> <span id="lamp-here"></span></p><</if>>
+<<companion "Maze Turn">>
+<<set $south to "[[Back to the Maze->Memory Maze]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - The Quiet Shelf [fragment]
+<<addFragment "The Quiet Shelf">>
+<<nobr>>
+<p>The sign says <em>Unfinished</em>. On the shelf sit a half-knitted sock, a book with no last page, and a drawing with no sky. Everything looks like it is waiting for someone to come back.</p>
+<p>The tea is still warm. Someone was here just a moment ago. Or the shelf wants you to think so.</p>
+<</nobr>>
+:: Moment - Maze Turn [moment]
+<<nobr>>
+<p>Sorrel takes a wrong turn on purpose. Then another. He walks into a wall, sits down on his tail, and says, “Oh no. I am lost. Whatever shall I do?” in the silliest voice you ever heard.</p>
+<p>You laugh so hard you forget to be worried. “There,” he says, and winks. “Now you are not lost. You are with a lost dragon. Much better.”</p>
+<</nobr>>
+:: Staircase - Rest Landing
+<<nobr>>
+<p>A landing floats between two flights of stairs that stop in the sky. A chair sits by a round window. A tiny lantern burns on the sill. Beyond the glass are slow, silver clouds.</p>
+<p><<look "Look at the chair" "Fragment - Chair Worn Smooth">> <<look "Look at the wall by the window" "Drawing - Staircase Wall">></p>
+<<if setup.errand.stage("wispWords") == 1 and !setup.bit.has("flag", "wordLampC")>><p><<link "Pick up the small word-lamp">><<run setup.d7.pickLamp("wordLampC")>><<replace "#lamp-here">><<include "Errand - Words Found">><</replace>><</link>> <span id="lamp-here"></span></p><</if>>
+<<companion "Staircase Landing">>
+<<set $south to "[[Back to the Staircase->Staircase to Nowhere]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Chair Worn Smooth [fragment]
+<<addFragment "Chair Worn Smooth">>
+<<nobr>>
+<p>The chair is worn smooth on both arms. Somebody held on here, a long time, while looking out. The tiny lantern on the sill is trimmed and clean. It has been lit every night.</p>
+<p>A folded blanket lies on the seat. It is the size of a small, round person.</p>
+<</nobr>>
+:: Drawing - Staircase Wall [collect]
+<<addCollect "draw" "Staircase Wall">>
+<<nobr>>
+<p>Under the window, someone drew on the wall in soft chalk. A small round figure waves from a window. Far below, a tiny crown shape waves back. A line of stairs connects the two.</p>
+<p>The chalk is smudged. It looks like someone has been rubbing it with a thumb.</p>
+<</nobr>>
+:: Moment - Staircase Landing [moment]
+<<nobr>>
+<p>Sorrel does not say anything. He sits down by the chair, folds his wings, and looks out of the window with you. The silver clouds drift by.</p>
+<p>After a while, his tail curls around your feet. You do not need to talk. It is a good kind of quiet, and it is shared.</p>
+<</nobr>>
+:: Forgotten Hollow - Dream Pond
+<<nobr>>
+<p>A still pond lies at the foot of the Hollow. Slow rings spread across it, one after another. Wisp says each ring is a dream that came true somewhere.</p>
+<<if setup.pipHere()>><p>Pip skips a small pebble on the pond. It makes three rings, and Pip cheers louder than the pebble.</p><</if>>
+<<answerbox "pondripples" `{answers: [setup.isCozy() ? "12" : "24"], type: "digits", star: true, hints: ["Add up the ripples ring by ring.", setup.isCozy() ? "Each ring has 3 ripples, and there are 4 rings." : "The rings have 3, 5, 7 and 9 ripples.", setup.isCozy() ? "4 times 3 is 12." : "3 plus 5 is 8. 8 plus 7 is 15. 15 plus 9 is 24."]}`>>
+<p><<if setup.isCozy()>>Each ring has 3 ripples. There are 4 rings. How many ripples in all?<<else>>The first ring has 3 ripples, the next has 5, then 7, then 9. How many ripples in all?<</if>></p>
+<<onright>>
+The pond glows. Look up!
+<<onwrong>>
+The ripples fade. Count them again, ring by ring.
+<</answerbox>>
+<<if setup.solved("pondripples")>><p>The pond glows, and the sky above it brightens. <<look "Look up at the sky" "Drawing - Hollow Ceiling">></p><</if>>
+<<set $south to "[[Back to the Hollow->Forgotten Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Drawing - Hollow Ceiling [collect]
+<<addCollect "draw" "Hollow Ceiling">>
+<<nobr>>
+<p>The slow stars above the pond join up into a picture. It shows a round figure with a lamp, sitting on a hill. A line of small lights runs from the figure to a far-off castle.</p>
+<p>One light on the line is brighter than the rest. It is shaped like a crown.</p>
+<</nobr>>
+:: Forgotten Hollow - Fragments Tally
+<<nobr>>
+<<set $fragBandSeen to setup.fragBand()>>
+<<set _n to setup.bit.count("frag")>>
+<p>You open your Journal to the Forgotten Dreams page. Wisp reads it slowly, by the light of its own small glow.<<if !setup.isCozy()>> There are <<print _n>> of thirty.<</if>></p>
+<<if _n == 0>>
+<p>The page is blank. “That is all right,” says Wisp. “You came with open hands. Grimble likes people who come that way.”</p>
+<<elseif setup.fragBand() == "few">>
+<p>“Each one is precious,” says Wisp. “You do not have many, but you looked after each one.” Wisp thinks. “Grimble is shy. He keeps things close. I think he will like that you did the same.”</p>
+<<elseif setup.fragBand() == "some">>
+<p>“You found a good handful,” says Wisp. “Look. This one was on a shelf. So was this one. I think Grimble looked after shelves once. Maybe a whole library of them.”</p>
+<<elseif setup.fragBand() == "many">>
+<p>“So many!” says Wisp. Its light flickers. “These were all lit, once, for visitors. Grimble kept the light on, always. I think he never stopped hoping somebody would come.”</p>
+<<else>>
+<p>Wisp glows so bright that the stars blink. “You found all of them,” it whispers. “Every single one. Please go to the Castle and tell Grimble. He will want to say thank you.”</p>
+<</if>>
+<<set $south to "[[Back to Wisp's Bench->Forgotten Hollow - Wisp's Bench]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Wisp Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "wisp2")>>
+<<if _new>><<visit "wisp">><</if>>
+<p>Wisp bobs up, bright. “You have so many seeds now,” it says. “May I ask about your wish? The one you made at a pond, long ago.”</p>
+<<if setup.chose("pondWish") == "b">><p>“You wished for someone else. Grimble would like that. He never wishes for himself.”</p>
+<<elseif setup.chose("pondWish") == "c">><p>“You kept your wish quiet. Grimble keeps his quiet too. You two will get along.”</p>
+<<elseif setup.chose("pondWish") == "a">><p>“You wished for yourself. That is allowed! Grimble never has. I hope you teach him how.”</p>
+<<else>><p>“You do not have a pond wish yet. That is fine. A wish can wait for the right pond.”</p><</if>>
+<<if _new>><<include "Errand - Words Asked">><<else>><p>Wisp hums. “The lamps are still lost. I do not mind. I like the looking.”</p><</if>>
+<</nobr>>
+:: Errand - Words Asked [errand]
+<<nobr>>
+<<errandStart "wispWords">>
+<p>“Could you help me find three word-lamps?” Wisp asks. “I put them down somewhere in the Hollow, and I forgot where. One is on a shelf of lanterns. One is in a sunny corner. One is on a landing with a chair.”</p>
+<</nobr>>
+:: Errand - Words Spoken [errand]
+<<nobr>>
+<<errandDone "wispWords">>
+<<addSeed "wisp">>
+<<warm "wisp">>
+<p>Wisp holds the three lamps in a ring. They glow gold, green and blue. The words rise out of them like small bubbles.</p>
+<p>“Stay,” reads Wisp. “Home. Thank you.” The words settle into your pouch as a new Dream Seed. Wisp is glowing so hard that it hiccups.</p>
+<</nobr>>
+:: Dialog - Wisp Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "wisp3")>>
+<<if _new>><<visit "wisp">><</if>>
+<p>Wisp drifts down and rests on your hand. It weighs no more than a thought.</p>
+<p>“The Dream Heart hums,” it says. “It never hummed before you came. Thank you for being gentle with my Hollow.”</p>
+<p><<if setup.fragBand() == "all">>“You know every dream in here. You are almost a keeper yourself.”<<elseif setup.fragBand() == "few">>“Come again, and look in the corners. The Hollow has many more.”<<else>>“There are still some dreams out there. They are waiting, and they are patient.”<</if>> Wisp dims to a soft, sleepy glow. “Goodnight.”</p>
+<</nobr>>
+:: Voyage - Silver Stair 1 [voyage]
+<<nobr>>
+<<voyage "silverstair">>
+<p>The Silver Door opens on a stair that is made of pale light. It goes down, and down, and every step hums a little as you put your foot on it.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel follows with one wing on the rail. “Quiet place,” he says. He says it very quietly.</p><<else>><p>The stair is wide and the rail is smooth. It feels very safe.</p><</if>>
+<p>[[Go down->Voyage - Silver Stair Event]]</p>
+<p>[[Skip the voyage->Voyage - Silver Stair Landing]]</p>
+<</nobr>>
+:: Voyage - Silver Stair Event [voyage]
+<<nobr>>
+<p>Halfway down, the stair gets darker. It is only a gentle dark, like a blanket. Soft lights drift past. What do you do?</p>
+<<choose "silverStep">>
+<<opt "a" "Count the steps">>“One, two, three...” you count. The stair counts along with you in a whisper. You reach fifty, and lose count, and start again, and it is fun.<<nudge "curious" 1>>
+<<opt "b" "Hum a tune">>You hum a tune you know. The stair hums the next note. The lights bob in time. By the end, it is a duet.<<nudge "kind" 1>>
+<<opt "c" "Say hello to the dark">>“Hello,” you say, in a clear voice. “I am just passing through.” The dark seems to bow. A small light blinks, as if to say, “Welcome.”<<nudge "brave" 1>>
+<</choose>>
+<p>[[Keep going->Voyage - Silver Stair Landing]]</p>
+<</nobr>>
+:: Voyage - Silver Stair Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("silverStep")>>
+<<voyageDone "silverstair" _h>>
+<p>The stair ends at a soft gray-purple meadow. The door fades behind you, like a dream you will remember.</p>
+<<if _h == "a">><p>You are still counting under your breath.</p><<elseif _h == "b">><p>The tune is still in your head.</p><<elseif _h == "c">><p>You feel very brave, and very calm.</p><</if>>
+<p>[[Step into the Hollow->Forgotten Hollow - Arrival]]</p>
+<</nobr>>

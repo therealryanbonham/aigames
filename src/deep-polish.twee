@@ -1,0 +1,277 @@
+:: D8 Polish Script [script]
+/* D8: balance and polish. Postcards and late replies on the Errand Board (after the Castle ending), four last Treehouse rooms,
+   two small choices and five help dialogs. No new $ variables and no new flags: postcards read state that already exists.
+   setup.d8.cards lists every postcard and reply with its gate. The panels postcards, maproom, lostbox and hammock are added to setup.treePanels.
+   The Journal's Goals panel gets a Help section (a Help tab would break the rule that tabs appear only once they have an entry). Registrations sit in :storyready because this file compiles before deep-core. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const el = (tag, cls, text) => { const $e = $(document.createElement(tag)); if (cls) { $e.addClass(cls); } if (text != null) { $e.text(text); } return $e; };
+  const done = k => setup.errand.isDone(k);
+  setup.d8 = setup.d8 || {};
+  setup.d8.cards = [
+    { label: 'Postcard from Madam Marzipan', passage: 'Dialog - Postcard Marzipan', icon: 'envelope', gate: () => V().journalTutorial == 1 },
+    { label: 'Postcard from Thistlebump', passage: 'Dialog - Postcard Thistlebump', icon: 'envelope', gate: () => V().trollFriend == 1 },
+    { label: 'Postcard from Keeper Hollis', passage: 'Dialog - Postcard Hollis', icon: 'envelope', gate: () => V().lampLit == 1 },
+    { label: 'Postcard from Carvello', passage: 'Dialog - Postcard Carvello', icon: 'envelope', gate: () => V().carvelloLetter == 1 },
+    { label: 'Postcard from Warden Hoarfrost', passage: 'Dialog - Postcard Hoarfrost', icon: 'envelope', gate: () => V().wardenLaughed == 1 },
+    { label: 'Postcard from Quill', passage: 'Dialog - Postcard Quill', icon: 'envelope', gate: () => V().quillMet == 1 },
+    { label: 'Note from Baker Pim', passage: 'Errand - Reply Pim', icon: 'envelope-open', gate: () => done('pimTrail') },
+    { label: 'Note from Wafer', passage: 'Errand - Reply Wafer', icon: 'envelope-open', gate: () => done('wobblyWheel') },
+    { label: 'Note from Jelly', passage: 'Errand - Reply Jelly', icon: 'envelope-open', gate: () => done('hideSeek') },
+    { label: 'Note from Granny Tipple', passage: 'Errand - Reply Tipple', icon: 'envelope-open', gate: () => done('tippleSpoon') },
+    { label: 'Note from Pendle', passage: 'Errand - Reply Pendle', icon: 'envelope-open', gate: () => done('hourGone') },
+    { label: 'Note from Flip-Flop', passage: 'Errand - Reply Flip-Flop', icon: 'envelope-open', gate: () => done('hatGone') },
+    { label: 'Note from Captain Crumpet', passage: 'Errand - Reply Crumpet', icon: 'envelope-open', gate: () => done('crumpetPoem') },
+    { label: 'Note from Conductor Tamsin', passage: 'Errand - Reply Tamsin', icon: 'envelope-open', gate: () => done('tamsinNote') }
+  ];
+  setup.d8.openCards = () => (V().endingReached == 1 ? setup.d8.cards.filter(c => { try { return !!c.gate(); } catch (e) { return false; } }) : []);
+  setup.d8.cardCount = () => setup.d8.openCards().length;
+  setup.d8.placesSeen = () => setup.mapPlaces.filter(p => setup.placeSeen(p)).length;
+  function install() {
+    const P = setup.treePanels;
+    if (!P) { return; }
+    P.postcards = function ($p) {
+      const list = setup.d8.openCards();
+      if (!list.length) { el('p', 'journal-empty', 'No postcards yet. After the Castle feast, far friends write back.').appendTo($p); return; }
+      const $u = el('ul', 'postcard-list').appendTo($p);
+      list.forEach(function (c) {
+        $('<button type="button" class="look-btn"></button>').html('<i class="fas fa-' + c.icon + '" aria-hidden="true"></i> ').append(document.createTextNode(c.label))
+          .on('click', function () { setup.openPassageDialog(c.label, c.passage); }).appendTo(el('li').appendTo($u));
+      });
+    };
+    P.maproom = function ($p) {
+      const n = setup.d8.placesSeen();
+      el('p', null, n === 1 ? 'One place glows on the map.' : (n + ' places glow on the map.')).appendTo($p);
+      if (!setup.isCozy()) { el('p', 'journal-empty', 'There are ' + setup.mapPlaces.length + ' pins in all.').appendTo($p); }
+      $('<button type="button" class="look-btn"></button>').html('<i class="fas fa-map" aria-hidden="true"></i> Open the big map')
+        .on('click', function () { setup.openMap(); }).appendTo(el('p').appendTo($p));
+    };
+    P.lostbox = function ($p) {
+      const keys = setup.bit.keys('lost');
+      if (!keys.length) { el('p', 'journal-empty', 'The box is empty. Lost things you find will wait here for their owners.').appendTo($p); return; }
+      el('p', null, 'These lost things are safe in the box:').appendTo($p);
+      const $u = el('ul', 'lost-list').appendTo($p);
+      keys.forEach(k => el('li', null, k).appendTo($u));
+      if (!setup.isCozy()) { el('p', 'journal-empty', keys.length + ' of ' + setup.reg.lost.length + ' found.').appendTo($p); }
+    };
+    P.hammock = function ($p) {
+      const n = setup.bit.count('page');
+      if (n >= 3) { el('p', null, 'Your story pages are stacked beside the hammock. Open the reader and they will be read in order.').appendTo($p); }
+      else { el('p', null, 'A small stack of story pages waits here. Find three pages in the world, and the reader will open.').appendTo($p); }
+    };
+  }
+  const HELP = [['Where was I?', 'Dialog - Where Was I'], ['What do Cozy and Brave change?', 'Dialog - Difficulty Notes'], ['How does Read Aloud work?', 'Dialog - Read Aloud Help'],
+    ['Notes for grown-ups', 'Dialog - Grown-Ups Notes'], ['Credits', 'Dialog - Credits']];
+  setup.d8.addHelp = function ($panel) {
+    $('<h3>Help</h3>').appendTo($panel);
+    HELP.forEach(function (h) {
+      $('<button type="button" class="look-btn help-btn"></button>').text(h[0]).on('click', function () { setup.openPassageDialog(h[0], h[1]); }).appendTo(el('p').appendTo($panel));
+    });
+  };
+  $(document).one(':storyready', function () {
+    install();
+    const baseOpen = setup.openJournal;
+    setup.openJournal = function (tab) {
+      baseOpen(tab);
+      const $g = $('#ui-dialog-body .journal-panel[data-panel="goals"]');
+      if ($g.length && !$g.find('.help-btn').length) { setup.d8.addHelp($g); }
+    };
+    setup.addAction("Treehouse", { text: "Where was I?", dialog: "Dialog - Where Was I" });
+    setup.addAction("Treehouse", { text: "Difficulty notes", dialog: "Dialog - Difficulty Notes" });
+    setup.addAction("Treehouse", { text: "Read Aloud help", dialog: "Dialog - Read Aloud Help" });
+    setup.addAction("Treehouse", { text: "Notes for grown-ups", dialog: "Dialog - Grown-Ups Notes" });
+    setup.addAction("Treehouse", { text: "Credits", dialog: "Dialog - Credits" });
+    setup.addAction("Treehouse - Starlight Roof", { text: "Where was I?", dialog: "Dialog - Where Was I" });
+  });
+})();
+
+:: Treehouse - Map Room [treehouse]
+<<nobr>>
+<p>A big map is pinned to the wall with a brass tack in every corner. Places you have visited glow softly, like tiny lamps.</p>
+<<tree "maproom">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Treehouse - Lost and Found Box [treehouse]
+<<nobr>>
+<p>A wooden box sits by the door. It has a little brass label: <em>Lost and Found</em>. Things you find for friends rest here until their owners come by.</p>
+<<tree "lostbox">>
+<p>[[Send a note by Moon-Post->Treehouse - Moon-Post]]</p>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Treehouse - Reading Hammock [treehouse]
+<<nobr>>
+<p>A soft hammock hangs between two beams. A quilt is folded at one end. It is the best place in the Treehouse for a long story.</p>
+<<tree "hammock">>
+<<if setup.bit.count("page") >= 3>><p>[[Open the bedtime reader->Treehouse - Reader Cover]]</p><</if>>
+<p><strong>Read Aloud tip.</strong> Press Speak in the menu and the page is read to you. It uses a voice that lives on your own device. Press Speak again to stop.</p>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Treehouse - Starlight Roof [treehouse]
+<<nobr>>
+<p>A small hatch opens onto the roof. The branches make a soft green fence around a flat, warm place to lie down. The sky is full of stars. Some of them are lanterns you lit.</p>
+<p>This is a good place to stop. Your game is safe. You can come back whenever you like.</p>
+<<include "Choice - Treehouse Wish">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Choice - Treehouse Wish [choice]
+<<nobr>>
+<p>A shooting star slides across the sky. It is a good time to make a wish for the Treehouse. What would you like to hang there?</p>
+<<choose "treeWish">>
+<<opt "a" "A lamp">>The star dips low. A tiny lamp appears on a hook by the window. It glows when you make a wish.<<addTrophy "wishLamp">>
+<<opt "b" "A bell">>The star hums. A small bell appears by the door. It rings so softly that only friends can hear it.<<addTrophy "wishBell">>
+<<opt "c" "A swing">>The star sparkles. A rope swing appears under the roof. It sways by itself, just a little.<<addTrophy "wishSwing">>
+<</choose>>
+<</nobr>>
+
+:: Choice - Postcard Reply [choice]
+<<nobr>>
+<p>A blank card and a pencil wait on the board. How will you answer your friends?</p>
+<<choose "postcardReply">>
+<<opt "a" "With a drawing">>You draw a small sailboat with a dragon on the deck. The kite takes it away, and it makes a lot of friends smile.<<nudge "curious" 1>>
+<<opt "b" "With a kind word">>You write “Thank you for being my friend.” It is only six words. It is enough.<<nudge "kind" 1>>
+<<opt "c" "With a smile">>You hold the card up and smile at it. The kite takes the smile with it. Brave things can be small.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+
+:: Dialog - Postcard Marzipan [Dialog postcard]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>The scouts came to the market today. They were not shy at all! They sold <<if setup.bit.count("recipe") >= 3>>your recipes<<else>>cookies<</if>> from a tiny cart. Baker Pim sent flour. Everything smells like sugar.</p>
+<p><em>Come and trade any time. Madam Marzipan</em></p>
+<</nobr>>
+
+:: Dialog - Postcard Thistlebump [Dialog postcard]
+<<nobr>>
+<p><em>Friend,</em></p>
+<p><<if setup.bit.count("seed") >= 5>>The garden is full! Tall sunflowers and blue beans grow by the bridge, and a little silver vine too.<<else>>The garden is small, but it is mine. A few seeds grow by the bridge.<</if>> I sit with them in the evenings. It is very good to sit.</p>
+<p><em>Thistlebump</em></p>
+<</nobr>>
+
+:: Dialog - Postcard Hollis [Dialog postcard]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>The lamp shines on the whole bay now. The ships say it looks like a big, friendly moon. Conductor Tamsin hums along from the reef each night. I think the sea likes it.</p>
+<p><em>Keeper Hollis</em></p>
+<</nobr>>
+
+:: Dialog - Postcard Carvello [Dialog postcard]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p><<if setup.errand.isDone("marcoNote")>>Marco's reply came by moon-kite. He is bringing a clock for the bench!<<else>>The bench has a spot for clocks. I hope Marco comes to see it.<</if>> I carved a puppet with your smile. It sits on the shelf and waves.</p>
+<p><em>Carvello</em></p>
+<</nobr>>
+
+:: Dialog - Postcard Hoarfrost [Dialog postcard]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>I laughed again today, at nothing at all. Mitten stared at me. Then I wrote it down in the big book, so I will remember it. The snow is soft, and the hall is warm.</p>
+<p><em>Warden Hoarfrost</em></p>
+<</nobr>>
+
+:: Dialog - Postcard Quill [Dialog postcard]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>The Book Drive list is done!<<if setup.d7.books() >= 5>> You brought home <<print setup.d7.books()>> of my books. That is a lot of reading.<<else>> Every book you carried made a shelf happier.<</if>> Pendle says the Tower of Tuesday has a reading hour now.</p>
+<p><em>Quill</em></p>
+<</nobr>>
+
+:: Errand - Reply Pim [Dialog errand]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>The crumbs led us right to the sack, and the sack led to a cake! Here is the secret: add a spoon of honey. Tuft helped to eat it. He says thank you with his whole tail.</p>
+<p><em>Baker Pim</em></p>
+<</nobr>>
+
+:: Errand - Reply Wafer [Dialog errand]
+<<nobr>>
+<p><em>Hi, friend!</em></p>
+<p>The wheel rolls! It rolls so well that it rolled past the bakery, down the hill and back again. Why did the wheel win the race? It had a very good turn. Hee hee.</p>
+<p><em>Wafer</em></p>
+<</nobr>>
+
+:: Errand - Reply Jelly [Dialog errand]
+<<nobr>>
+<p><em>To the best seeker,</em></p>
+<p>I found a new hiding spot! It is inside the big jam jar, which is much too small for me. You will never find me. Do not look in the jar.</p>
+<p><em>Jelly</em></p>
+<</nobr>>
+
+:: Errand - Reply Tipple [Dialog errand]
+<<nobr>>
+<p><em>Dear one,</em></p>
+<p>The silver spoon stirs my tea again. It once belonged to my mother, who lost it down a well. Now it is home. Come for a teacake, and I will tell you the whole story.</p>
+<p><em>Granny Tipple</em></p>
+<</nobr>>
+
+:: Errand - Reply Pendle [Dialog errand]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>The lost hour is back in its place. At noon the Clock Tower now chimes thirteen, just for you. Mayor Tuppence says her town clocks all agree with mine. That has never happened before.</p>
+<p><em>Pendle</em></p>
+<</nobr>>
+
+:: Errand - Reply Flip-Flop [Dialog errand]
+<<nobr>>
+<p><em>Hello hello!</em></p>
+<p>My hat is on my head, and my head is on my crab. I wave it at everyone. Mako and Tavi wave back from the village. The hat is waving with me. It is very good at waving.</p>
+<p><em>Flip-Flop</em></p>
+<</nobr>>
+
+:: Errand - Reply Crumpet [Dialog errand]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>Your poem is carved on the side of the ship, in gold paint. Every sailor reads it twice. Keeper Hollis shines his lamp on it at night. A poem can be a lighthouse, too.</p>
+<p><em>Captain Crumpet</em></p>
+<</nobr>>
+
+:: Errand - Reply Tamsin [Dialog errand]
+<<nobr>>
+<p><em>Dear friend,</em></p>
+<p>The reef sings your name now. It is only three notes, one low, one high and one in between. The fish join in. We practise every morning.</p>
+<p><em>Conductor Tamsin</em></p>
+<</nobr>>
+
+:: Dialog - Credits [Dialog help]
+<<nobr>>
+<p>Game by Ryan Bonham, inspired by his daughter Elizabeth.</p>
+<p>Music: “Tiny Kingdom”, “Pirate Dance” and “Beautiful Village” by David Fesliyan, from Fesliyan Studios.</p>
+<p>Words are set in Cinzel and Lora. Icons are Font Awesome Free. Both are kept on this game's own site.</p>
+<p>The title picture was made with an AI image tool. The game is built with Twine and SugarCube.</p>
+<</nobr>>
+
+:: Dialog - Grown-Ups Notes [Dialog help]
+<<nobr>>
+<p>This game has no accounts, no ads, no cookies and no tracking. Nothing is sent anywhere.</p>
+<p>Saves live in this browser, on this device. High scores live there too. To clear scores, open the Arcade Corner in the Treehouse, then High Scores, then press Clear.</p>
+<p>The player's name stays on this device. Read Aloud uses only voices installed on this device.</p>
+<</nobr>>
+
+:: Dialog - Difficulty Notes [Dialog help]
+<<nobr>>
+<p><strong>Cozy.</strong> Puzzles are smaller. Hints come after one try. The Journal shows only the things you found, with no counts.</p>
+<p><strong>Brave.</strong> Puzzles are full size. Hints come after three tries. The Journal and the Hall of Deeds show counts.</p>
+<p>You can switch in the Journal at any time. Nothing is lost. Extra puzzles marked for Master players are only for fun.</p>
+<</nobr>>
+
+:: Dialog - Read Aloud Help [Dialog help]
+<<nobr>>
+<p>Press Speak in the menu. The page is read to you in a voice from your own device.</p>
+<p>Press Speak again to stop. Some devices have no voice installed. Then Read Aloud stays quiet, so no words are sent to anyone else. A grown-up can read the page aloud instead.</p>
+<</nobr>>
+
+:: Dialog - Where Was I [Dialog help]
+<<nobr>>
+<<set _goals to setup.currentGoals()>>
+<p>You were here: <strong><<print passage()>></strong>.</p>
+<<if _goals && _goals.length>><p>Next, you might: <<print _goals[0]>></p><</if>>
+<p>You can stop at any time. Your game is saved when you use Save in the menu.</p>
+<</nobr>>

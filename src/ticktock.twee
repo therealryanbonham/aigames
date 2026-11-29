@@ -1,0 +1,384 @@
+:: M7 Tick-Tock Styles [stylesheet]
+/* ===== M7: Tick-Tock Town (Act VI) ===== */
+.clank-grid { font-family: monospace; font-size: 1.3em; letter-spacing: .4em; line-height: 1.5; background: rgba(214, 170, 80, .2); padding: .4em .8em; border-radius: .4em; display: inline-block; }
+.lamp-chip { display: inline-block; min-width: 3.2em; text-align: center; padding: 0 .4em; border-radius: .6em; margin: .1em .15em; font-weight: bold; }
+.lamp-on { background: #ffe27a; color: #3a2a00; }
+.lamp-off { background: #4a4a52; color: #e8e8ee; }
+
+:: Tick-Tock Town - Arrival
+<<nobr>>
+<<set $tickMet to 1>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel carries you through the gear door. Warm brass light fills the air.</p><<else>><p>You step through the gear door. Warm brass light fills the air.</p><</if>>
+<p>Tick, tock, tick. Little clocks chime from every rooftop. Brass lamps hum along the street.</p>
+<p>A small clockwork helper rolls over and bows with a squeak. “Cogsby is glad you came,” it says. “The town needs a friend with a good head. Come to the square!”</p>
+<<set $north to "[[Follow Cogsby to the Square->Tick-Tock Town Square]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Tick-Tock Town Square
+<<nobr>>
+<<set $tickMet to 1>>
+<p>The square is round, like the face of a clock. A great brass tower stands in the middle. Its hands are stuck at a quarter past nine.</p>
+<<if $tickTockDone == 1>>
+<p>The tower ticks again, and the Brass Lantern glows warm and gold. Every clock in town chimes together.</p>
+<<else>>
+<p>Beside the tower stands a tall lantern of brass. It is dark and quiet. “The Brass Lantern needs a clock to keep its time,” says Cogsby. “But our clock has stopped.”</p>
+<</if>>
+<p>Lanes lead to a workshop, a gear gallery and a street of lamps.</p>
+<p>[[Visit the Town Hall->Tick-Tock Town - Mayor's Hall]]</p>
+<<set $action to [{text: "Talk to Cogsby", dialog: "Dialog - Talk to Cogsby", goto: "Tick-Tock Town Square"}]>>
+<<set $north to "[[Cogsby's Workshop->Cogsby's Workshop]]">>
+<<set $east to "[[The Gear Gallery->Gear Gallery]]">>
+<<set $west to "[[Lamp Street->Lamp Street]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Talk to Cogsby [Dialog]
+<<nobr>>
+<<set $clankMet to 1>>
+<<addClue "clank" "Cogsby is a clockwork helper. Three things in town need fixing: Cogsby's commands, the gear gallery and the lamps. Then the Mayor can open the way to Marco.">>
+<p>“Cogsby does what Cogsby is told,” says the little helper. “But Cogsby cannot think of steps alone. Cogsby needs a teacher.”</p>
+<p>“Three things need help. Cogsby's commands. The gears in the gallery. The lamps on Lamp Street.”</p>
+<p>“Do those, and the Mayor will listen. Then we can find the clockmaker.”</p>
+<</nobr>>
+
+:: Tick-Tock Town - Mayor's Hall
+<<nobr>>
+<<set $mayorMet to 1>>
+<p>The Town Hall has a floor of black and white tiles. Clocks of every size tick on the walls, and each one tells a slightly different time. A round person in a tall brass hat bustles about.</p>
+<<if (($clankLessonSeen == 1) and ($teachSolved == 1) and ($gearsSolved == 1) and ($lampsSolved == 1))>>
+<p>“Splendid!” cries the Mayor. “Cogsby thinks, the gears turn and the lamps shine. Now you may meet our clockmaker.”</p>
+<<else>>
+<p>“Welcome, welcome! I am Mayor Tuppence Gearwhistle. Pardon the noise. Nothing in town runs on time just now.”</p>
+<</if>>
+<<set $action to [{text: "Talk to the Mayor", dialog: "Dialog - Talk to Mayor", goto: "Tick-Tock Town - Mayor's Hall"}]>>
+<<if $teachSolved == 1 and $gearsSolved == 1 and $lampsSolved == 1>><<set $north to "[[Go to Marco's Clock Shop->Marco's Clock Shop]]">><</if>>
+<<set $south to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Talk to Mayor [Dialog]
+<<nobr>>
+<<set $mayorTalked to 1>>
+<<addClue "mayor" "Mayor Gearwhistle says the Great Clock stopped. The Brass Lantern ticks along with it, so the lantern cannot light until the clock runs.">>
+<p>“Our Great Clock stopped,” says the Mayor. “The Brass Lantern ticks along with it. No clock, no light.”</p>
+<p>“Only one person knows the Great Clock inside out. Marco, our clockmaker. He is shy, and he will not climb the tower alone.”</p>
+<<if $teachSolved == 1 and $gearsSolved == 1 and $lampsSolved == 1>>
+<p>“You have done everything I asked. Go on. His shop is just north.”</p>
+<<else>>
+<p>“Help Cogsby, the gallery and Lamp Street first. Marco likes folks who finish things.”</p>
+<</if>>
+<</nobr>>
+
+:: Cogsby's Workshop
+<<nobr>>
+<<set $clankMet to 1>>
+<p>Cogsby's workshop smells of oil and warm metal. Jars of bolts line the shelves. A small cart sits by the door, loaded with brass parts.</p>
+<<if $teachSolved == 1>>
+<p>Cogsby rolls through its new steps with a happy whir. The cart arrives at the door without a bump.</p>
+<<else>>
+<p>“Cogsby wants to carry the parts,” it says. “But Cogsby only knows arrow steps. Up, down, left, right. Will you teach me?”</p>
+<</if>>
+<<set $action to [{text: "Ask About Commands", dialog: "Dialog - Cogsby's Commands", goto: "Cogsby's Workshop"}]>>
+<<set $north to "[[Go to the Parts Bench->Cogsby's Workshop - Parts Bench]]">>
+<<set $south to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Cogsby's Commands [Dialog]
+<<nobr>>
+<<set $clankLessonSeen to 1>>
+<<addClue "clankSteps" "Cogsby moves one square for each arrow step: up, down, left or right. Rocks and walls block it. A repeat card does the same steps again.">>
+<p>“Cogsby moves one square for each step,” says Cogsby. “Up. Down. Left. Right. Cogsby will not go through a wall.”</p>
+<p>“Cogsby also knows a REPEAT card. If you say repeat 3 times: right, then Cogsby goes right three times. It saves a lot of cards.”</p>
+<p>“Give Cogsby the steps in order, and Cogsby will go.”</p>
+<</nobr>>
+
+:: Cogsby's Workshop - Parts Bench
+<<nobr>>
+<p>The long bench is covered with a grid of squares, painted in brass. Cogsby stands at one corner. A little flag marks the workshop door.</p>
+<<if $teachSolved != 1>>
+<p>You must write the steps that take Cogsby to the door.</p>
+<<else>>
+<p>Cogsby reaches the door every time now. “Cogsby is learning!” it chirps.</p>
+<</if>>
+<<set $action to []>>
+<<if $teachSolved != 1>><<set $action.push({text: "Teach Cogsby", dialog: "Dialog - Teach Cogsby", goto: "Cogsby's Workshop - Parts Bench"})>><</if>>
+<<if $teachSolved == 1 and $teachMasterSolved != 1>><<set $action.push({text: "Teach Cogsby to Repeat", dialog: "Dialog - Teach Cogsby Repeat", goto: "Cogsby's Workshop - Parts Bench"})>><</if>>
+<<set $south to "[[Back to the Workshop->Cogsby's Workshop]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Teach Cogsby [Dialog]
+<<nobr>>
+<<answerbox "teachclank" `{answers: setup.isCozy() ? ["right right down down"] : ["right down down right down right", "right down down right right down"], type: "seq", vocab: ["up", "down", "left", "right"], hints: ["Cogsby moves one square at a time. Rocks (#) block the way. Trace a path from C to D.", setup.isCozy() ? "C cannot go down. Go along the top row first." : "Start with right, then go down the open column.", setup.isCozy() ? "The answer is: right, right, down, down." : "The answer is: right, down, down, right, down, right."]}`>>
+<p>Cogsby starts at <strong>C</strong>. Take Cogsby to the door <strong>D</strong>. <strong>#</strong> is a rock.</p>
+<<if setup.isCozy()>>
+<p class="clank-grid">C . .<br># # .<br>. . D</p>
+<<else>>
+<p class="clank-grid">C . # .<br># . # .<br>. . . .<br># # . D</p>
+<</if>>
+<p>Type the steps with words, such as: right, down, left, up.</p>
+<<onright>>
+<<set $teachSolved to 1>><<addClue "teachCogsby" "To teach a machine, give it small steps in the right order. Check each step before you run it.">>Cogsby follows your steps and rolls right up to the door. “Cogsby did it!” it cries. Close this window to go on.
+<<onwrong>>
+Cogsby stopped at a rock. Trace the path with your finger first.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Teach Cogsby Repeat [Dialog]
+<<nobr>>
+<<answerbox "clankrepeat" `{answers: ["10"], type: "digits", master: true, hints: ["Work out what the repeat card does. Then add the extra steps.", "Repeat 4 times: right, down. That is two steps, four times.", "Four times two is 8. Add left and left. The answer is: 10."]}`>>
+<p><em>(Master Challenge)</em> Cogsby has a short program with a REPEAT card:</p>
+<p class="clank-grid">repeat 4 times:<br>&nbsp;&nbsp;right, down<br>then: left, left</p>
+<p>Without the repeat card, how many arrow steps would you need to write in all?</p>
+<<onright>>
+<<set $teachMasterSolved to 1>><<addDeed "clankTeacher" "Cogsby's Teacher" "You taught a clockwork helper to repeat its steps.">>Cogsby's eyes blink in a happy pattern. “Short cards, same trip!” it says. Close this window to go on.
+<<onwrong>>
+Write out the steps from the repeat card, one by one. Then count them.
+<</answerbox>>
+<</nobr>>
+
+:: Gear Gallery
+<<nobr>>
+<<set $galleryMet to 1>>
+<p>The Gear Gallery is a long hall of glass cases. Gears of every size sit inside, from tiny as a button to big as a wagon wheel. Each one is polished until it shines.</p>
+<<if $gearsSolved != 1>>
+<p>A sign hangs by the far door: “To turn the Great Clock, make the gears pass the turn along.”</p>
+<<else>>
+<p>The gears turn together now, all in a row. Soft ticks fill the hall.</p>
+<</if>>
+<<set $action to [{text: "Read the Gear Rules", dialog: "Dialog - Gear Rules", goto: "Gear Gallery"}]>>
+<<set $north to "[[Enter the Great Wheel Room->Gear Gallery - Great Wheel Room]]">>
+<<set $west to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Gear Rules [Dialog]
+<<nobr>>
+<<addClue "gearRules" "Gears that touch turn opposite ways. A big gear turns slower than a small gear it touches, because it has more teeth to pass. Gears on one rod turn together.">>
+<p>The sign shows three rules.</p>
+<p><strong>One.</strong> Two gears that touch turn in opposite ways.</p>
+<p><strong>Two.</strong> Count the teeth that pass by. A small gear spins more often than a big gear.</p>
+<p><strong>Three.</strong> Two gears on one rod turn together, at the same speed.</p>
+<</nobr>>
+
+:: Gear Gallery - Great Wheel Room
+<<nobr>>
+<p>A great hand crank stands in the middle of the room. Gears are fixed to the wall in a chain, ending at a shaft that leads up the tower.</p>
+<<if $gearsSolved != 1>>
+<p>Only the right turns will pass the motion to the top.</p>
+<<else>>
+<p>The chain hums along. Far above, something gives a small click.</p>
+<</if>>
+<<set $action to []>>
+<<if $gearsSolved != 1>><<set $action.push({text: "Study the Gear Chain", dialog: "Dialog - Gear Train", goto: "Gear Gallery - Great Wheel Room"})>><</if>>
+<<if $gearsSolved == 1 and $gearMasterSolved != 1>><<set $action.push({text: "Study the Double Chain", dialog: "Dialog - Gear Master", goto: "Gear Gallery - Great Wheel Room"})>><</if>>
+<<set $south to "[[Back to the Gallery->Gear Gallery]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Gear Train [Dialog]
+<<nobr>>
+<<answerbox "geartrain" `{answers: setup.isCozy() ? ["counterclockwise", "counter clockwise", "anticlockwise", "anti clockwise"] : ["1"], type: setup.isCozy() ? "text" : "digits", hints: ["Follow the chain one gear at a time, starting at the crank.", setup.isCozy() ? "A turns clockwise. B touches A, so B turns the other way. Then C, then D." : "A turns 6 times. Count teeth: 6 times 10 is 60. B has 20 teeth, so B turns 3 times. C is on the rod with B.", setup.isCozy() ? "A clockwise, B counterclockwise, C clockwise, D counterclockwise. The answer is: counterclockwise." : "B turns 3 times, C turns 3 times. C passes 30 teeth. D has 30 teeth. The answer is: 1."]}`>>
+<<if setup.isCozy()>>
+<p>Four gears touch in a row: <strong>A, B, C, D</strong>. The crank turns gear A <strong>clockwise</strong>.</p>
+<p>The clock hand sits on gear D. Which way does D turn?</p>
+<p>Type: clockwise or counterclockwise.</p>
+<<else>>
+<p>Gear <strong>A</strong> has 10 teeth. It touches gear <strong>B</strong>, which has 20 teeth. Gear <strong>C</strong> has 10 teeth and sits on the same rod as B. C touches gear <strong>D</strong>, which has 30 teeth.</p>
+<p>The crank turns A <strong>6 times</strong>. How many times does D turn?</p>
+<</if>>
+<<onright>>
+<<set $gearsSolved to 1>><<addClue "gearTrain" "A chain of gears passes a turn along. Touching gears turn opposite ways, and big gears turn slowly.">>The crank turns. Gear after gear takes up the motion. Far above, the great shaft gives a deep, happy clunk. Close this window to go on.
+<<onwrong>>
+Follow the chain gear by gear. What does each one do to the next?
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Gear Master [Dialog]
+<<nobr>>
+<<answerbox "gearmaster" `{answers: ["5"], type: "digits", master: true, hints: ["Count the teeth that pass each time. Teeth passed is turns times teeth.", "A passes 10 times 12, which is 120 teeth. B has 8 teeth, so B turns 15 times. C is on B's rod.", "C passes 15 times 6, which is 90 teeth. D has 18 teeth, so D turns 5 times. The answer is: 5."]}`>>
+<p><em>(Master Challenge)</em> A second chain runs beside the first. Gear <strong>A</strong> has 12 teeth. Gear <strong>B</strong> has 8 teeth and touches A. Gear <strong>C</strong> has 6 teeth and shares B's rod. Gear <strong>D</strong> has 18 teeth and touches C.</p>
+<p>The crank turns A <strong>10 times</strong>. How many times does D turn?</p>
+<<onright>>
+<<set $gearMasterSolved to 1>><<addDeed "gearMaster" "Gear Master" "You counted the turns of a long gear chain.">>Both chains purr in time. A tiny brass gear pops out of the case and rolls into your hand. You set it back with a smile. Close this window to go on.
+<<onwrong>>
+Teeth passed is the same for touching gears. Use that to find each turn count.
+<</answerbox>>
+<</nobr>>
+
+:: Lamp Street
+<<nobr>>
+<<set $lampMet to 1>>
+<p>Tall brass poles line the street, each with a round lamp on top. Some glow warm gold. Some are dark. They blink slowly, as if talking to each other.</p>
+<<if $lampsSolved != 1>>
+<p>“The lamps must show a number,” says Cogsby. “The Mayor's rule. But nobody remembers how to read them.”</p>
+<<else>>
+<p>The lamps shine in neat rows. Cogsby hums in time with their glow.</p>
+<</if>>
+<<set $action to [{text: "Read the Lamp Rules", dialog: "Dialog - Lamp Rules", goto: "Lamp Street"}]>>
+<<set $north to "[[Go to the Lamp Door->Lamp Street - Lamp Door]]">>
+<<set $east to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Lamp Rules [Dialog]
+<<nobr>>
+<<addClue "lampRules" "Each lamp pole has a number on it: 1, 2, 4, 8, 16. A lit lamp adds its number. Add the lit lamps to find the number the row shows.">>
+<p>A plaque on the first pole says:</p>
+<p>“Each pole has a number. A <strong>lit</strong> lamp adds its number. A <strong>dark</strong> lamp adds nothing.”</p>
+<p>“The numbers go 1, 2, 4, 8, 16, and so on. Each one is double the last.”</p>
+<p>Example: lamps worth 2 and 1 are lit. That row shows 3.</p>
+<</nobr>>
+
+:: Lamp Street - Lamp Door
+<<nobr>>
+<p>At the end of the street stands a brass door. Above it, a row of lamps waits in a line. A plaque beside the door shows a number.</p>
+<<if $lampsSolved != 1>>
+<p>The lamps are all dark. Cogsby rolls up to the switches.</p>
+<<else>>
+<p>The lamps glow in the right pattern. The door clicks open and warm light spills out.</p>
+<</if>>
+<<set $action to []>>
+<<if $lampsSolved != 1>><<set $action.push({text: "Set the Lamps", dialog: "Dialog - Lamp Panels", goto: "Lamp Street - Lamp Door"})>><</if>>
+<<if $lampsSolved == 1 and $lampMasterSolved != 1>><<set $action.push({text: "Read the Door Lamps", dialog: "Dialog - Lamp Door", goto: "Lamp Street - Lamp Door"})>><</if>>
+<<set $south to "[[Back to Lamp Street->Lamp Street]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Lamp Panels [Dialog]
+<<nobr>>
+<<answerbox "lamppanels" `{answers: setup.isCozy() ? ["101"] : ["1011"], type: "digits", hints: ["Add the numbers of the lit lamps. You want the total on the plaque.", setup.isCozy() ? "Try the 4 lamp first. Then see what is left." : "Try the 8 lamp first. Then see what is left.", setup.isCozy() ? "4 and 1 make 5. Type 1 for lit and 0 for dark: 101." : "8 and 2 and 1 make 11. Type 1 for lit and 0 for dark: 1011."]}`>>
+<<if setup.isCozy()>>
+<p>The plaque says <strong>5</strong>. Three lamps are worth <strong>4, 2, 1</strong>.</p>
+<<else>>
+<p>The plaque says <strong>11</strong>. Four lamps are worth <strong>8, 4, 2, 1</strong>.</p>
+<</if>>
+<p>Which lamps should be lit? Type 1 for lit and 0 for dark, from left to right.</p>
+<<onright>>
+<<set $lampsSolved to 1>><<addClue "lampPanels" "A row of lamps can show any number. Add the lit lamps. The street speaks in light.">>The lamps flick on and off, and settle. The door gives a happy click. Close this window to go on.
+<<onwrong>>
+Add up the lit lamps. Is the total the number on the plaque?
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Lamp Door [Dialog]
+<<nobr>>
+<<answerbox "lampdoor" `{answers: ["22"], type: "digits", master: true, hints: ["Write each lamp's number under it. Count only the lit ones.", "The lamps are worth 16, 8, 4, 2, 1. Lit: 16, 4 and 2.", "16 plus 4 plus 2 is 22. The answer is: 22."]}`>>
+<p><em>(Master Challenge)</em> A second door has five lamps, worth <strong>16, 8, 4, 2, 1</strong> from left to right.</p>
+<p><span class="lamp-chip lamp-on">16 ON</span><span class="lamp-chip lamp-off">8 off</span><span class="lamp-chip lamp-on">4 ON</span><span class="lamp-chip lamp-on">2 ON</span><span class="lamp-chip lamp-off">1 off</span></p>
+<p>What number does the door lamp row show?</p>
+<<onright>>
+<<set $lampMasterSolved to 1>><<addDeed "lampReader" "Lamp Reader" "You read a row of lamps as a number.">>The second door swings open. Behind it hangs a tiny golden lamp. Cogsby puts it on its head like a hat. Close this window to go on.
+<<onwrong>>
+Add only the lit lamps. Leave out the dark ones.
+<</answerbox>>
+<</nobr>>
+
+:: Marco's Clock Shop
+<<nobr>>
+<<set $marcoMet to 1>>
+<p>The little shop is crowded with clocks. Cuckoo clocks, pocket clocks, clocks with moons on their faces. A man with gray-flecked hair bends over a tiny watch.</p>
+<<if $marcoReunion != 1>>
+<p>He looks up. “Oh! Visitors. Please do not touch the pendulums. I am Marco. Folks say you are fixing the town. Why come to a quiet shop like mine?”</p>
+<<else>>
+<p>Marco hums as he sorts his tools. A small wooden sailor stands on the shelf above his bench, facing the door.</p>
+<</if>>
+<<set $action to []>>
+<<if $marcoReunion != 1>><<set $action.push({text: "Talk to Marco", dialog: "Dialog - Marco and the Sailor", goto: "Marco's Clock Shop"})>><</if>>
+<<if $marcoReunion == 1 and $marcoLetterRead != 1>><<set $action.push({text: "Share Carvello's News", dialog: "Dialog - Carvello's Letter", goto: "Marco's Clock Shop"})>><</if>>
+<<if $marcoLetterRead == 1>><<set $north to "[[Climb to the Great Clock->Tick-Tock Town - Clock Tower]]">><</if>>
+<<set $south to "[[Back to the Town Hall->Tick-Tock Town - Mayor's Hall]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Marco and the Sailor [Dialog]
+<<nobr>>
+<<set $marcoReunion to 1>>
+<<addClue "marcoSailor" "Marco is Carvello's son. He keeps a wooden sailor his father carved for him.">>
+<p>You say you came from the sea, and that you met a shipwright named Carvello. Marco's hands go still.</p>
+<p>He reaches for the wooden sailor on the shelf. “My father carved this when I was small. I took it when I left. I sailed away to see the world, and then I was too shy to write.”</p>
+<p>“He is alive?” he whispers. “He is well?”</p>
+<p>You nod. “He talks about you all the time. He is carving, and waiting.”</p>
+<p>Marco's eyes shine. “Please. Tell me everything.”</p>
+<</nobr>>
+
+:: Dialog - Carvello's Letter [Dialog]
+<<nobr>>
+<<set $marcoLetterRead to 1>>
+<<addDeed "marcosFriend" "Marco's Friend" "You brought a father's kind words to his son.">>
+<<addStar "marcoReunion" "You gave Marco news of his father">>
+<<addSeed "marco">>
+<<addClue "marcoFamily" "Marco will sail to see his father. Friends can leave and still love their home. Home is where someone waits for you.">>
+<<if $carvelloLetter == 1>>
+<p>You hand Marco the folded note from Carvello. He reads it twice, then a third time. Part of it says: <em>“I am proud of every mile you sailed. A door is open for you. I am carving a new sailor to keep your first one company.”</em></p>
+<<else>>
+<p>You tell Marco what Carvello said. His father kept a wooden sailor for him and hoped each day. Marco listens with his hand on his heart.</p>
+<</if>>
+<p>“I stayed away too long,” he says. “Now I know the way. When the Great Clock ticks again, I will build a boat. I will sail to the Island of Echoes.”</p>
+<p>He wipes his eyes and smiles. “First, let us fix the clock. Come up to the tower!”</p>
+<</nobr>>
+
+:: Tick-Tock Town - Clock Tower
+<<nobr>>
+<p>The stairs wind up and up. Inside the tower, gears as big as carts turn slowly, then stop. A great face of glass looks out over the town. The Brass Lantern sits on a stand beside the clock.</p>
+<p>Marco touches the stopped hand. “The gears are mended and Cogsby can bring the parts. The lamps will light the face. Now we must set the clock.”</p>
+<<if $clockSet != 1>>
+<p>The lantern needs to be wound at the right time. Marco has written down the winding plan.</p>
+<<else>>
+<p>The clock hands are set. They tremble, ready to move.</p>
+<</if>>
+<<set $action to []>>
+<<if $clockSet != 1>><<set $action.push({text: "Set the Clock", dialog: "Dialog - Set the Clock", goto: "Tick-Tock Town - Clock Tower"})>><</if>>
+<<if $clockSet == 1>><<set $north to "[[Start the Great Clock->Tick-Tock Town - Lantern Lit]]">><</if>>
+<<set $south to "[[Back to the Shop->Marco's Clock Shop]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Set the Clock [Dialog]
+<<nobr>>
+<<answerbox "brasstime" `{answers: [setup.isCozy() ? "6" : "1"], type: "digits", hints: ["The lantern is wound, then it burns for a while. Then someone winds it again. Count the hours forward.", setup.isCozy() ? "It starts at 3 o'clock. Add 3 hours." : "It starts at 5 o'clock. Add 4 hours. Then add 4 more. A clock face stops at 12, then starts again at 1.", setup.isCozy() ? "3 plus 3 is 6. The answer is: 6." : "5 plus 4 is 9. 9 plus 4 is 13, which is 1 o'clock. The answer is: 1."]}`>>
+<<if setup.isCozy()>>
+<p>The Brass Lantern was wound at <strong>3 o'clock</strong>. It burns for <strong>3 hours</strong> before it needs winding again.</p>
+<p>At what o'clock must Marco wind it next?</p>
+<<else>>
+<p>The Brass Lantern was wound at <strong>5 o'clock</strong>. It burns for <strong>4 hours</strong> each time. Marco winds it twice, right when it runs out.</p>
+<p>At what o'clock does he wind it the second time?</p>
+<</if>>
+<<onright>>
+<<set $clockSet to 1>><<addClue "clockSet" "A clock keeps time by counting hours around a circle. After 12, it starts again at 1.">>Marco turns the hands to the right time. “Yes!” he says. Close this window to go on.
+<<onwrong>>
+Count forward on the clock face. What time is it after each winding?
+<</answerbox>>
+<</nobr>>
+
+:: Tick-Tock Town - Lantern Lit
+<<nobr>>
+<<if $tickTockDone != 1>>
+<<set $tickTockDone to 1>>
+<<lightLantern "Brass Lantern">>
+<<addStar "brassLantern" "You lit the Brass Lantern">>
+<<addDeed "brassLantern" "Keeper of Time" "You helped the town clock keep time and lit the Brass Lantern.">>
+<</if>>
+<p>Marco pulls a lever. Tick. Tock. The great gears wake and the long hand starts to move. The town begins to ring.</p>
+<p>Cogsby rolls up the stairs with the last brass part. The lamps below glow gold. The Brass Lantern lights with a soft click, and then it ticks along with the clock, steady as a heartbeat.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel peers through the window. Every chime makes his tail tap the roof in time.</p><</if>>
+<p>Mayor Gearwhistle claps her hands. “Right on time!” she cries. “For the first time in years, we are right on time.”</p>
+<<set $north to "[[Say Goodbye to Tick-Tock Town->Tick-Tock Town - Departure]]">>
+<<set $south to "[[Go Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Tick-Tock Town - Departure
+<<nobr>>
+<<addClue "brassPage" "Journal page, Tick-Tock Town: things made with love last. The Brass Lantern ticks and shines.">>
+<p>The whole town gathers at the gear door. Marco holds his wooden sailor. “I will sail soon,” he says. “Tell my father I am coming.”</p>
+<p>Cogsby waves a brass hand. “Cogsby will remember every step you taught,” it says. “Come back and see how we tick!”</p>
+<p>Behind you, the Brass Lantern glows gold. The gear door waits.</p>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<set $north to "[[Look Around the Town->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>

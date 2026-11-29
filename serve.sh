@@ -23,6 +23,18 @@ if [ ! -L "$BUILD_DIR/audio" ] && [ ! -d "$BUILD_DIR/audio" ]; then
     echo "Linked audio folder"
 fi
 
+# Ensure fonts symlink exists (self-hosted web fonts, no third-party requests)
+if [ ! -L "$BUILD_DIR/fonts" ] && [ ! -d "$BUILD_DIR/fonts" ]; then
+    ln -sf ../fonts "$BUILD_DIR/fonts"
+    echo "Linked fonts folder"
+fi
+
+# Ensure media symlink exists (locally hosted video, no third-party requests)
+if [ ! -L "$BUILD_DIR/media" ] && [ ! -d "$BUILD_DIR/media" ]; then
+    ln -sf ../media "$BUILD_DIR/media"
+    echo "Linked media folder"
+fi
+
 # Kill any existing server on this port
 lsof -ti:$PORT | xargs kill -9 2>/dev/null || true
 

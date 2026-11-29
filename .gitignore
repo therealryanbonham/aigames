@@ -7,7 +7,11 @@
 build/
 
 # Tweego binary and story formats
-tools/
+tools/tweego/
 
 # macOS
 .DS_Store
+
+# Local backups and agent task reports
+backups/
+.agents/

@@ -1,0 +1,455 @@
+:: D5 Tick-Tock Script [script]
+/* D5, part 2: Tick-Tock Town. New places hang off the M7 places with the nearby registry (no edits to the M7 passages).
+   Also holds the Lamp Panels game. Hook edit: the Gear Door in Dreamway Observatory now leads to Voyage - Cog Rail 1
+   (Tick-Tock Town - Arrival is the Landing's link). Registrations wait for :storyready because deep-core.twee compiles after this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  const stage = k => setup.errand.stage(k);
+  // ---------- Lamp Panels: press a panel to flip it and the panels beside it. Light them all with the fewest presses. ----------
+  setup.lampPanels = {
+    forcePresses: null,
+    make: function ($box, mode) {
+      const brave = mode !== 'cozy';
+      const N = 3, SIZE = 9, nPress = brave ? 4 : 2;
+      let lit = [], presses = 0, over = false;
+      $box.empty().addClass('lamppanels');
+      const $status = $('<p class="lp-status" role="status" aria-live="polite"></p>').appendTo($box);
+      const $grid = $('<div class="lp-grid" role="group" aria-label="Lamp panels"></div>').appendTo($box);
+      const $msg = $('<p class="lp-msg" aria-live="polite"></p>').appendTo($box);
+      const $btns = $('<p class="lp-buttons"></p>').appendTo($box);
+      const $again = $('<button type="button" class="lp-again">New puzzle</button>').appendTo($btns);
+      const cells = [];
+      for (let i = 0; i < SIZE; i++) { cells.push($('<button type="button" class="lp-panel"></button>').appendTo($grid)); }
+      const around = i => {
+        const r = Math.floor(i / N), c = i % N, out = [i];
+        if (r > 0) { out.push(i - N); } if (r < N - 1) { out.push(i + N); } if (c > 0) { out.push(i - 1); } if (c < N - 1) { out.push(i + 1); }
+        return out;
+      };
+      const flip = i => { around(i).forEach(j => { lit[j] = !lit[j]; }); };
+      const allLit = () => lit.every(Boolean);
+      function paint() {
+        cells.forEach(function ($c, i) {
+          const r = Math.floor(i / N) + 1, c = (i % N) + 1;
+          $c.toggleClass('lp-on', lit[i]).attr({ 'data-pos': i, 'data-lit': lit[i] ? 1 : 0, 'aria-label': 'Panel row ' + r + ' column ' + c + ', ' + (lit[i] ? 'lit' : 'dark') });
+          $c.html('<i class="' + (lit[i] ? 'fas' : 'far') + ' fa-lightbulb" aria-hidden="true"></i>').prop('disabled', over);
+        });
+        const n = lit.filter(Boolean).length;
+        $status.text(over ? 'All lit in ' + presses + ' presses.' : 'Presses: ' + presses + '. Lit panels: ' + n + ' of 9.');
+        $box.attr({ 'data-presses': presses, 'data-over': over ? 1 : 0, 'data-lit': lit.map(x => x ? 1 : 0).join('') });
+      }
+      function start() {
+        over = false; presses = 0; $msg.text('');
+        for (let tries = 0; tries < 20; tries++) {
+          lit = new Array(SIZE).fill(true);
+          let list = setup.lampPanels.forcePresses;
+          if (!list || !list.length) {
+            const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+            list = [];
+            for (let n = 0; n < nPress; n++) { list.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); }
+          }
+          list.forEach(flip);
+          if (!allLit()) { break; }
+        }
+        paint();
+      }
+      cells.forEach(function ($c, i) {
+        $c.on('click', function () {
+          if (over) { return; }
+          flip(i); presses++; $msg.text('');
+          if (allLit()) {
+            over = true;
+            const better = setup.arcade.report('lamppanels', presses, true);
+            $msg.text('Every lamp is lit! The street glows.' + (better ? ' That is your best so far.' : ''));
+          }
+          paint();
+        });
+      });
+      $again.on('click', start);
+      start();
+    }
+  };
+  Macro.add('lamppanels', { handler() { const $b = $('<div class="arcade-box"></div>').appendTo(this.output); setup.lampPanels.make($b, setup.mode()); } });
+  $(document).one(':storyready', function () {
+    setup.arcade.register('lamppanels', {
+      title: 'Lamp Panels',
+      lowerIsBetter: true,
+      unlock: () => typeof visited === 'function' && visited('Lamp Street') > 0,
+      start: function ($box, mode) { setup.lampPanels.make($box, mode); }
+    });
+    setup.voyage.define('cograil', {
+      title: 'The Cog Rail',
+      lines: { a: 'You pulled the big brass lever, and the rail car leapt ahead.', b: 'You rang the little bell, and the whole track rang back.', c: 'You counted the gears as they turned, and the ride felt like a song.' }
+    });
+    setup.errand.define('springFit', { title: "Cogsby's Left Knee", steps: ['Cogsby needs a new spring for his left knee. Look in the Spare Parts Yard.', 'You have a springy spring. Take it to Cogsby at the Workshop.'] });
+    setup.errand.define('paradeClocks', { title: "Tuppence's Parade", steps: ['Mayor Tuppence wants the tiny clocks in Ticking Park to tick together for a parade. Find when they tick as one.'] });
+    setup.errand.define('marcoNote', { title: 'A Note for Carvello', steps: ['Marco wrote a note for his father. A moon-kite from the Treehouse can carry it.'], moon: 1, reply: "Errand - Marco's Reply" });
+    // places off the town
+    setup.addNearby("Cogsby's Workshop", "Cogsby's Workshop - Spare Parts Yard", "Wander out to the Spare Parts Yard");
+    setup.addNearby("Tick-Tock Town Square", "Tick-Tock Clock Fountain", "Listen to the Clock Fountain");
+    setup.addNearby("Tick-Tock Town Square", "Tick-Tock Rooftop Walk", "Climb to the Rooftop Walk");
+    setup.addNearby("Tick-Tock Town Square", "Tick-Tock Bakery", "Follow the smell to the Bakery");
+    setup.addNearby("Tick-Tock Town Square", "Tick-Tock Post Office", "Visit the Post Office");
+    setup.addNearby("Tick-Tock Town - Mayor's Hall", "Mayor's Hall - Records Room", "Step into the Records Room");
+    setup.addNearby("Gear Gallery", "Gear Gallery - Music Box Room", "Open the door to the Music Box Room");
+    setup.addNearby("Lamp Street", "Lamp Street - Lamplighter's Shed", "Peek into the Lamplighter's Shed");
+    setup.addNearby("Lamp Street", "Ticking Park", "Stroll into Ticking Park");
+    setup.addNearby("Lamp Street - Lamplighter's Shed", "Arcade - Lamp Panels", "Try the Lamp Panels board");
+    setup.addNearby("Marco's Clock Shop", "Marco's Clock Shop - Back Bench", "Sit on the Back Bench", () => V().marcoMet == 1);
+    setup.addNearby("Tick-Tock Town - Clock Tower", "Clock Tower - Pendulum Stair", "Test the Pendulum Stair");
+    // maps
+    setup.mapAdd('ticktock', ["Cogsby's Workshop - Spare Parts Yard", 'Tick-Tock Clock Fountain', 'Tick-Tock Rooftop Walk', 'Tick-Tock Bakery', 'Tick-Tock Post Office', "Mayor's Hall - Records Room",
+      'Gear Gallery - Music Box Room', "Lamp Street - Lamplighter's Shed", 'Ticking Park', 'Arcade - Lamp Panels', "Marco's Clock Shop - Back Bench", 'Clock Tower - Pendulum Stair',
+      'Voyage - Cog Rail 1', 'Voyage - Cog Rail Event', 'Voyage - Cog Rail Landing']);
+    // return visits and errand actions
+    setup.addAction("Cogsby's Workshop", { text: "Chat with Cogsby again", dialog: "Dialog - Cogsby Visit 2", gate: () => V().teachSolved == 1 });
+    setup.addAction("Cogsby's Workshop", { text: "Fit the spring in Cogsby's knee", dialog: "Errand - Spring Fitted", gate: () => stage('springFit') === 2 });
+    setup.addAction("Cogsby's Workshop", { text: "Teach Cogsby a joke", dialog: "Dialog - Cogsby Visit 3", gate: () => flag('springFitted') });
+    setup.addAction("Tick-Tock Town - Mayor's Hall", { text: "Hear the Mayor's new plan", dialog: "Dialog - Tuppence Visit 2", gate: () => V().mayorTalked == 1 });
+    setup.addAction("Marco's Clock Shop", { text: "Sit with Marco a while", dialog: "Dialog - Marco Visit 2", gate: () => V().marcoReunion == 1 });
+    setup.addAction("Marco's Clock Shop", { text: "Give Marco Carvello's second letter", dialog: "Errand - Letter Delivered", gate: () => V().marcoReunion == 1 && flag('letter2') && stage('carvelloLetter') === 1 });
+    setup.addAction("Marco's Clock Shop", { text: "Ask what Marco will do about the island", dialog: "Dialog - Marco Visit 3", gate: () => setup.errand.isDone('carvelloLetter') && V().marcoReunion == 1 });
+  });
+})();
+
+:: D5 Styles [stylesheet]
+/* D5: Sliding Blocks and Lamp Panels. Plain colours only. No images, no web fonts. */
+.slideblocks .sb-grid { display: grid; grid-template-columns: repeat(3, 4.2em); gap: 0.35em; justify-content: center; margin: 0.8em 0; }
+.slideblocks .sb-tile { height: 4.2em; font-size: 1.4em; border-radius: 0.6em; background: rgba(160, 210, 240, 0.35); border: 2px solid rgba(255, 255, 255, 0.5); color: inherit; }
+.slideblocks .sb-tile.sb-empty { background: transparent; border-style: dashed; }
+.slideblocks .sb-tile:disabled { opacity: 0.85; }
+.slideblocks .sb-buttons, .lamppanels .lp-buttons { text-align: center; }
+.lamppanels .lp-grid { display: grid; grid-template-columns: repeat(3, 4.2em); gap: 0.35em; justify-content: center; margin: 0.8em 0; }
+.lamppanels .lp-panel { height: 4.2em; font-size: 1.5em; border-radius: 0.6em; background: rgba(60, 50, 40, 0.55); border: 2px solid rgba(255, 255, 255, 0.35); color: #9a8f7d; }
+.lamppanels .lp-panel.lp-on { background: rgba(243, 211, 107, 0.55); color: #fff3b8; border-color: #f3d36b; }
+.slideblocks .sb-status, .lamppanels .lp-status, .slideblocks .sb-goal { text-align: center; }
+
+:: Cogsby's Workshop - Spare Parts Yard
+<<nobr>>
+<p>Behind the workshop lies a yard heaped with springs, wheels and tiny gears. They glint in the sun like a pile of silver fish. A sign on a post says <em>Take only what you need.</em></p>
+<<answerbox "partsort" `{answers: [setup.isCozy() ? "15" : "19"], type: "digits", star: true, hints: ["Count the bins first. Then count what is in each bin.", setup.isCozy() ? "There are 3 bins, and each bin holds 5 springs." : "There are 6 bins with 4 gears each. Five of the gears are bent.", setup.isCozy() ? "3 times 5 is 15." : "6 times 4 is 24. Take away 5 bent gears to get 19."]}`>>
+<p><<if setup.isCozy()>>There are 3 bins. Each bin holds 5 springs. How many springs are there?<<else>>There are 6 bins with 4 gears in each bin. Five of the gears are bent. How many gears are straight and good?<</if>></p>
+<<onright>>
+A little drawer clanks open at the bottom of the heap. <<link "Look inside">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Count one bin at a time.
+<</answerbox>>
+<<if setup.solved("partsort")>><p><<look "Look in the little drawer" "Lost - Cogsby's Key Wheel">></p><</if>>
+<<if setup.errand.stage("springFit") == 1>><p><<look "Dig out a bouncy spring" "Errand - Spring Hunt">></p><</if>>
+<p><<look "Look at the brass seed pod" "Errand - Gear Seed">></p>
+<<set $south to "[[Back to the Workshop->Cogsby's Workshop]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Cogsby's Key Wheel [collect]
+<<addCollect "lost" "Cogsby's Key Wheel">>
+<<nobr>>
+<p>The drawer holds a small gold wheel with a hole in the middle. It is the right size for a key. A tag says <em>Cogsby, wind me.</em></p>
+<p>You turn it once with your finger. It goes <em>click</em>, very sweetly, as if it has been missing that sound.</p>
+<</nobr>>
+:: Errand - Gear Seed [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "gearSeed")>>
+<<addClue "gearSeed" "A brass seed pod from the Spare Parts Yard in Tick-Tock Town. It ticks very softly. It might grow in the Treehouse garden.">>
+<p>The pod is made of tiny brass petals. When you hold it close, it ticks, like a very small clock. Inside is a seed, shaped like a gear.</p>
+<p>You put it carefully in your pocket. It keeps good time.</p>
+<</nobr>>
+:: Tick-Tock Clock Fountain
+<<nobr>>
+<p>A round fountain stands in a quiet corner of the square. The water does not splash. It drips, <em>tick, tock, tick, tock</em>, as if every drop is counting. The basin is lined with tiny brass numbers.</p>
+<<companion "Clock Fountain">>
+<p><<link "Cup your hands under the water">><<replace "#cf-line">>The drops land in your palm one by one. Each one is cool and exactly on time. You count to twelve and then lose track.<</replace>><</link>> <span id="cf-line"></span></p>
+<<set $south to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Clock Fountain [moment]
+<<nobr>>
+<p>Sorrel bends down and takes a long drink from the fountain. He swallows. A moment later he says, “Hic.” Then, “Tick.” Then, “Hic-tick.”</p>
+<p>“I think the water is on time,” he says, very serious. “And now so am I.” He hiccups again. A small brass number pops out of his mouth. You both stare at it, and then you laugh.</p>
+<</nobr>>
+:: Mayor's Hall - Records Room
+<<nobr>>
+<p>Shelves of old timetables fill the room. Each is tied with a string and marked with a year. The paper smells of dust and old tea. A small brass bell sits on the desk.</p>
+<<answerbox "timetable" `{answers: [setup.isCozy() ? "8" : "60"], type: "digits", star: true, hints: ["Look at how much the time changes each time.", setup.isCozy() ? "The trams leave at 2, 4 and 6. The time goes up by 2." : "The first tram leaves at 3:00. Another leaves 15 minutes later, and again 15 minutes after that.", setup.isCozy() ? "6 plus 2 is 8." : "Trams 2, 3, 4 and 5 are 15, 30, 45 and 60 minutes after the first."]}`>>
+<p><<if setup.isCozy()>>The trams leave at 2, 4 and 6 o'clock. At what hour does the next tram leave?<<else>>A tram leaves at 3:00, and then every 15 minutes. How many minutes after 3:00 does the fifth tram leave?<</if>></p>
+<<onright>>
+The bell on the desk rings once, brightly. A timetable falls open to a page that says <em>All trams run on time. Mostly.</em>
+<<onwrong>>
+Not yet. Add the same amount each time.
+<</answerbox>>
+<<answerbox "timetablemaster" `{answers: ["24"], type: "digits", master: true, hints: ["The bell and the whistle ring together at the start. When do they next ring together?", "The bell rings at 6, 12, 18 and 24. The whistle rings at 8, 16 and 24.", "They next ring together at the first number in both lists: 24."]}`>>
+<p>Master twist: a bell rings every 6 minutes, and a whistle every 8 minutes. They ring together at noon. After how many minutes do they next ring together?</p>
+<<onright>>
+Both ring at once, and the room hums. You feel clever.
+<<onwrong>>
+Not yet. List the times for each, and find where they meet.
+<</answerbox>>
+<<set $south to "[[Back to the Mayor's Hall->Tick-Tock Town - Mayor's Hall]]">>
+<<include Navigation>>
+<</nobr>>
+:: Gear Gallery - Music Box Room
+<<nobr>>
+<p>Hundreds of music boxes sit on shelves, with their keys sticking out like tiny wings. Some are shaped like birds. Some are shaped like houses. Each plays a different song, very softly, all at once.</p>
+<p><<look "Look at the box with a note tied on" "Fragment - Music Box Winding Down">></p>
+<<include "Choice - Music Box Tune">>
+<<companion "Music Box Room">>
+<<set $south to "[[Back to the Gallery->Gear Gallery]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Music Box Winding Down [fragment]
+<<addFragment "Music Box Winding Down">>
+<<nobr>>
+<p>The music box is old, with a worn-out key. When you lift the lid, it plays one slow song, and it plays more slowly with every turn. The note on the string says <em>For the quiet one.</em></p>
+<p>The song ends in the middle of a phrase. The box seems to wait politely for someone to finish.</p>
+<</nobr>>
+:: Choice - Music Box Tune [choice]
+<<nobr>>
+<p>A small silver music box sits alone on the bench, its key half-turned.</p>
+<<choose "musicTune">>
+<<opt "a" "Wind it fast">>You wind it quick, tick-tick-tick. The tune dashes out like a hopping mouse, and every other box on the shelf tries to keep up.<<nudge "brave" 1>>
+<<opt "b" "Wind it slow">>You wind it gently, one notch at a time. The tune stretches like a yawn, and every note has time to glow before it fades.<<nudge "kind" 1>>
+<<opt "c" "Leave it be">>You leave the key where it is. After a moment, the box plays one soft note all by itself, as if it were saying thank you for not rushing it.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Music Box Room [moment]
+<<nobr>>
+<p>Sorrel picks up a little music box and turns the key. He keeps turning. “Is it meant to click like that?” he asks. It clicks, and clicks, and then the song starts at three times the speed.</p>
+<p>It sounds like a choir of mice. He holds the box at arm's length. His shoulders shake. He puts a claw over his mouth, and a small, quiet laugh leaks out around it.</p>
+<</nobr>>
+:: Lamp Street - Lamplighter's Shed
+<<nobr>>
+<p>A narrow shed leans against the last lamp post. Inside hang coils of wire, jars of wicks and glass shades in every size. On the wall is a board of nine panels. A card says <em>Press one, and its neighbours flip.</em></p>
+<p><<link "Peek in a jar of wicks">><<replace "#lls-line">>The jar is full of fine white thread. It smells faintly of warm candles. A label reads <em>Gentle Glow, ten for a penny.</em><</replace>><</link>> <span id="lls-line"></span></p>
+<<set $south to "[[Back to Lamp Street->Lamp Street]]">>
+<<include Navigation>>
+<</nobr>>
+:: Marco's Clock Shop - Back Bench
+<<nobr>>
+<p>Behind the shop is a plain wooden bench. A pocket watch hangs on a nail above it, with a little brush beside it. The window shows a view of the road that leads out of town.</p>
+<p><<look "Look at the watch on the nail" "Fragment - Visiting Hours Watch">></p>
+<p><<link "Sit on the bench">><<replace "#bb-line">>The bench is worn smooth in one place, where somebody has sat for a long time, looking at the road. You sit in the same spot, and look too.<</replace>><</link>> <span id="bb-line"></span></p>
+<<set $south to "[[Back to the Shop->Marco's Clock Shop]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Visiting Hours Watch [fragment]
+<<addFragment "Visiting Hours Watch">>
+<<nobr>>
+<p>The watch face is painted by hand. Under the numbers it says <em>Visiting hours: always.</em> There is a little dust on the hands, but the glass is polished, as if someone wipes it every day.</p>
+<p>You do not ask who it is for. You put it back on its nail, very gently.</p>
+<</nobr>>
+:: Tick-Tock Rooftop Walk
+<<nobr>>
+<p>A narrow path runs along the rooftops. You can see the whole town from here: the round square, the brass tower, the crooked lanes. Chimneys puff little clouds, and every cloud has a clock face.</p>
+<p><<look "Look at the little bird on the chimney" "Page - The Clockwork Bird">></p>
+<<companion "Rooftop Walk">>
+<p><<link "Wave at the whole town">><<replace "#rw-line">>A hundred windows blink in the sun. Somewhere below, a tiny bell rings back.<</replace>><</link>> <span id="rw-line"></span></p>
+<<set $south to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Rooftop Walk [moment]
+<<nobr>>
+<p>Sorrel stands at the edge of the roof and looks out. He is quiet for a long time.</p>
+<p>“It looks like a map a boy once drew for me,” he says. “He put a tiny clock on every corner.” He smiles at the town below. “I think he would have liked it here.”</p>
+<</nobr>>
+:: Page - The Clockwork Bird [collect]
+<<addCollect "page" "The Clockwork Bird">>
+<<nobr>>
+<p>The page is warm from the sun. <em>A little bird made of brass had one song, and she sang it every morning. The town grew tired of it. Then one day she was too tired to sing, and the whole town went quiet. They missed it terribly. They wound her up, and she sang it again, and no one ever grew tired of it after that.</em></p>
+<</nobr>>
+:: Clock Tower - Pendulum Stair
+<<nobr>>
+<p>A great pendulum swings through the middle of the stairwell, back and forth, back and forth. The stairs wind around it, and each step has a small brass tick mark.</p>
+<<include "Choice - Pendulum Stair">>
+<<set $south to "[[Back to the Clock Tower->Tick-Tock Town - Clock Tower]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Pendulum Stair [choice]
+<<nobr>>
+<<choose "pendulumStair">>
+<<opt "a" "Step on every tick">>You step down each tick mark, in time with the swing. Tick, tock, tick, tock. By the end you feel like part of the clock.<<nudge "brave" 1>>
+<<opt "b" "Skip a few">>You skip every second step. The pendulum swings by, and you swing by too. It is the nicest kind of off-beat.<<nudge "curious" 1>>
+<<opt "c" "Ride the swing">>You hop onto the pendulum and ride one swing across. The stair rushes by, and then you hop off, grinning. The pendulum does not seem to mind.<<nudge "kind" 1>>
+<</choose>>
+<</nobr>>
+:: Tick-Tock Bakery
+<<nobr>>
+<p>The bakery is warm, and it smells like butter. Loaves of bread sit on the shelves, each with a little brass clock stuck in the crust. The baker says bread rises on time, or not at all.</p>
+<<addClue "bakeryHint" "The Tick-Tock baker says good bread needs patience, warmth and a pinch of salt. Never hurry the dough.">>
+<p><<link "Tap a dough clock">><<replace "#tb-line">>It ticks twice and then goes <em>ding</em>. A loaf nearby swells up as if it heard its name.<</replace>><</link>> <span id="tb-line"></span></p>
+<<set $south to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+:: Tick-Tock Post Office
+<<nobr>>
+<p>The post office is small and painted green. A brass sign over the door says <em>Letters Sorted on Time.</em> On the wall is a round hole with a silver rim. A card says <em>Moon-kites only.</em></p>
+<<if setup.errand.stage("marcoNote") == 1>><p>Marco's note could go through a moon-kite from the Treehouse. The clerk nods at it, and says it will fly well.</p><</if>>
+<p><<link "Look into the round slot">><<replace "#po-line">>Behind the slot is a cloudy dark, with a few faint stars. Something far away goes <em>whoosh</em>, like a kite taking off.<</replace>><</link>> <span id="po-line"></span></p>
+<<set $south to "[[Back to the Square->Tick-Tock Town Square]]">>
+<<include Navigation>>
+<</nobr>>
+:: Ticking Park
+<<nobr>>
+<p>The little park has paths and benches. In the flowerbeds grow tiny clocks, in rows, like daisies. They tick very quietly. Some ticks come fast, some come slow, and the park sounds like a whisper of rain.</p>
+<<answerbox "parkclocks" `{answers: [setup.isCozy() ? "6" : "36"], type: "digits", star: true, hints: ["Find the first time both clocks tick at the same moment.", setup.isCozy() ? "One clock ticks at 2, 4, 6. The other ticks at 3, 6." : "The clocks tick at 4, 8, 12 and so on; 6, 12, 18; and 9, 18, 27, 36. Which number is in every list?", setup.isCozy() ? "Both lists have 6." : "All three lists have 36."]}`>>
+<p><<if setup.isCozy()>>One clock ticks every 2 seconds. Another ticks every 3 seconds. They tick together at the start. After how many seconds do they tick together again?<<else>>Three clocks tick every 4, 6 and 9 seconds. They tick together at the start. After how many seconds do all three tick together again?<</if>></p>
+<<onright>>
+Every little clock in the bed ticks as one, and the whole park hums.
+<<onwrong>>
+Not yet. List the ticks for each clock, and find where they meet.
+<</answerbox>>
+<p><<look "Pick the clock-flower with a shell petal" "Shell - Brass Shell">></p>
+<<if setup.errand.stage("paradeClocks") == 1 and setup.solved("parkclocks")>><p><<look "Set the park clocks together" "Errand - Parade Gears Set">></p><</if>>
+<<set $south to "[[Back to Lamp Street->Lamp Street]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Brass Shell [collect]
+<<addCollect "shell" "Brass Shell">>
+<<nobr>>
+<p>The shell is small, round and brass-coloured, with ridges like tiny gears. Hold it to your ear and you hear a ticking song, with a little ping at the end of every line. You tap your foot without meaning to.</p>
+<</nobr>>
+:: Errand - Parade Gears Set [errand]
+<<nobr>>
+<<errandDone "paradeClocks">>
+<<run setup.bit.add("flag", "paradeSet")>>
+<<addClue "paradeBooked" "Mayor Tuppence booked the town clocks to march in a parade at the Castle, on a very happy day.">>
+<<warm "tuppence">>
+<p>You set the little clocks one by one. Tick, tock, tick, tock, all together. A bell rings in the square. The Mayor's hat flies in the air.</p>
+<p>“It is booked!” cries Tuppence. “The Castle's feast, all together, on a very happy day!”</p>
+<</nobr>>
+:: Dialog - Cogsby Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "cogsby2")>>
+<<if _new>><<visit "cogsby">><</if>>
+<<if _new>>
+<p>Cogsby stands very straight. “Cogsby thanks you for the lessons. Cogsby can now think of three steps at once.”</p>
+<<include "Errand - Spring Asked">>
+<<else>>
+<p>Cogsby wobbles on one leg. “Cogsby's left knee goes squeak. Cogsby would like a spring. A spring would go boing.” His eyes glow a hopeful brass.</p>
+<</if>>
+<</nobr>>
+:: Errand - Spring Asked [errand]
+<<nobr>>
+<<errandStart "springFit">>
+<p>“Cogsby's left knee has gone flat,” he says. “Cogsby needs a bouncy spring. The Spare Parts Yard has a hundred. Cogsby cannot tell which are bouncy. Could you?”</p>
+<</nobr>>
+:: Errand - Spring Hunt [errand]
+<<nobr>>
+<<if setup.errand.stage("springFit") == 1>><<errandStage "springFit" 2>><</if>>
+<p>You press each spring in the pile, one at a time. Most go <em>thud</em>. One goes <em>boing</em>, and bounces right out of your hand. You catch it, and it bounces again. This is the one.</p>
+<</nobr>>
+:: Errand - Spring Fitted [errand]
+<<nobr>>
+<<errandDone "springFit">>
+<<run setup.bit.add("flag", "springFitted")>>
+<<warm "cogsby">>
+<<addClue "cogsbyGear" "Cogsby gave me a little brass gear for my pocket. He says it is a thank-you.">>
+<p>You hold the spring up to Cogsby's knee, and it clicks into place. He takes one step. <em>Boing.</em> Then he takes another. <em>Boing.</em> His eyes spin like pinwheels.</p>
+<p>“Cogsby bounces!” he cries. He presses a little brass gear into your hand. “For you. It is not a spare.”</p>
+<</nobr>>
+:: Dialog - Cogsby Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "cogsby3")>>
+<<if _new>><<visit "cogsby">><</if>>
+<<if _new>>
+<p>Cogsby bounces over. “Cogsby has heard of jokes. Cogsby does not understand them. Teach Cogsby one.”</p>
+<p>You think. “Why is a clock never lonely? It always has company: tick and tock.” Cogsby is silent for a moment. Then he says, “Ha. Ha. Ha.” He counts. “That is three. Is three right?”</p>
+<p>“Three is perfect,” you say.</p>
+<<else>>
+<p>Cogsby is practising. “Ha. Ha. Ha,” he says to a teapot. The teapot does not laugh. Cogsby bounces on his spring and tries again.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Tuppence Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "tuppence2")>>
+<<if _new>><<visit "tuppence">><</if>>
+<<if _new>>
+<p>Mayor Tuppence waves a long scroll. “Every great town needs a parade,” she says. “I want the tiny clocks of Ticking Park to march in time.”</p>
+<<include "Errand - Parade Asked">>
+<<else>>
+<p>The Mayor is practising a salute with a feather. “All in step,” she mutters. “One, two. One, two. Clocks must keep up.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Parade Asked [errand]
+<<nobr>>
+<<errandStart "paradeClocks">>
+<p>“The trouble is, they all tick at different speeds,” says Tuppence. “Find the moment they tick together, and set them there. Ticking Park is on Lamp Street.”</p>
+<</nobr>>
+:: Dialog - Marco Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "marco2")>>
+<<if _new>><<visit "marco">><</if>>
+<<if _new>>
+<p>Marco puts down his tools and looks at the wooden sailor on the shelf. “He carved that when I was small,” he says. “I moved it a hundred times, and it always ended up facing the door.”</p>
+<<if $carvelloLetter == 1>><p>“Does he still make puppets?” Marco asks. You nod. “Good,” he says. “That makes me glad.”</p><<else>><p>“I wonder if he is well,” Marco says. “I wonder if he still carves.”</p><</if>>
+<<else>>
+<p>Marco hums as he sorts his springs. Every little while, he glances at the wooden sailor, and straightens its hat.</p>
+<</if>>
+<</nobr>>
+:: Errand - Letter Delivered [errand]
+<<nobr>>
+<<errandDone "carvelloLetter">>
+<<errandStart "marcoNote">>
+<<run setup.bit.add("flag", "letterDelivered")>>
+<<warm "marco">>
+<p>Marco takes the second letter and reads it. He reads it again. Then he sits down, very slowly, and presses the paper to his chest.</p>
+<p>“I will write back,” he says, his voice thick. He scribbles a note and folds it small. “Please send it by moon-kite. I do not know how else to reach him.”</p>
+<</nobr>>
+:: Errand - Marco's Reply [errand]
+<<nobr>>
+<<errandDone "marcoNote">>
+<<warm "carvello">>
+<p>The moon-kite comes home with a scrap of paper tied to its tail. The writing is shaky and large, with a smear of sawdust. <em>Dear Marco, I am building a bench for two. It has a spot for clocks. Come when you can, or when you cannot, I will wait anyway. Father.</em></p>
+<p>The kite wags its tail. Marco will want to hear this.</p>
+<</nobr>>
+:: Dialog - Marco Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "marco3")>>
+<<if _new>><<visit "marco">><<warm "marco">><<addClue "marcoPlan" "Marco plans to sail to see his father once the Great Clock keeps good time.">><</if>>
+<<if _new>>
+<p>Marco sets down his tools and says, quite suddenly, “I will go.” He looks surprised at himself. “When the Great Clock keeps time on its own, I will sail to the island.”</p>
+<p>“Perhaps I will bring a clock,” he adds. “A small one. The kind you can hear from a bench.”</p>
+<<else>>
+<p>Marco is polishing a tiny travelling clock. “For the boat,” he says. “It must keep time on the water.” He smiles, and puts it in a little case lined with felt.</p>
+<</if>>
+<</nobr>>
+:: Voyage - Cog Rail 1 [voyage]
+<<nobr>>
+<<voyage "cograil">>
+<p>The Gear Door opens on a long brass rail that runs through a field of stars. A rail car waits there, with a seat, a bell and a big brass lever. Tiny gears turn along the rail.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel looks at the car. “I will fly alongside,” he says. “I do not think I fit on the seat.”</p><</if>>
+<p>You climb in. The wheels hum and click, and the car starts to roll.</p>
+<p>[[Look at the gears->Voyage - Cog Rail Event]]</p>
+<p>[[Skip the voyage->Voyage - Cog Rail Landing]]</p>
+<</nobr>>
+:: Voyage - Cog Rail Event [voyage]
+<<nobr>>
+<p>The rail runs on and on. The car clicks along, tick, tock, tick, tock. Ahead, the track curves. The lever, the bell and the gears are all in reach.</p>
+<<choose "railPull">>
+<<opt "a" "Pull the lever">>You pull the big brass lever. The car leaps ahead with a whoosh, and then settles into a fast, smooth glide. Your hair streams out behind.<<nudge "brave" 1>>
+<<opt "b" "Ring the bell">>You ring the little brass bell. <em>Ding!</em> Far down the track, another bell answers, and then another, like friends calling hello.<<nudge "kind" 1>>
+<<opt "c" "Count the gears">>You count the gears as they pass. One, two, three, all the way to forty. They turn together, like the notes of a song. You hum along.<<nudge "curious" 1>>
+<</choose>>
+<p>[[Ride on->Voyage - Cog Rail Landing]]</p>
+<</nobr>>
+:: Voyage - Cog Rail Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("railPull")>>
+<<voyageDone "cograil" _h>>
+<p>The rail car slows, and the wheels go quiet. It stops with a polite <em>clink</em> at a small brass platform. Beyond it, a town glows in the dark.</p>
+<<if _h == "a">><p>Your hand still tingles from the lever.</p><<elseif _h == "b">><p>You can still hear the bells, far away.</p><<elseif _h == "c">><p>You hum a gear song all the way off the platform.</p><</if>>
+<p>[[Step onto the platform->Tick-Tock Town - Arrival]]</p>
+<</nobr>>
+:: Arcade - Lamp Panels [arcade]
+<<nobr>>
+<p>The board has nine round panels. Each one is a lamp. Press a panel to flip it and the panels beside it. Light every lamp, and use as few presses as you can.</p>
+<<lamppanels>>
+<p><<look "How to play" "Dialog - Arcade Tips">></p>
+<<set $south to "[[Back to the Shed->Lamp Street - Lamplighter's Shed]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Arcade Tips [Dialog]
+<<nobr>>
+<p><strong>Sliding Blocks.</strong> Tiles sit in a frame with one empty spot. Press a tile next to the empty spot, and it slides in. Put the numbers in order. Fewer moves is better. Tip: solve the top row first, then the next.</p>
+<p><strong>Lamp Panels.</strong> Pressing a panel flips it and the panels above, below and beside it. Light them all. Fewer presses is better. Tip: pressing the same panel twice cancels out, so every panel needs only one press, or none.</p>
+<p>Your best scores stay on this device only.</p>
+<</nobr>>

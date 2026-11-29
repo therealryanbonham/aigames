@@ -1,0 +1,631 @@
+:: D4 Starfall Script [script]
+/* D4: Starfall Archipelago, the Observatory and the voyages between acts. New places hang off existing places with the nearby registry.
+   Hook edits: Echo Gate now leads to Voyage - Shoe-Boat 1 (the Landing links to Starfall Archipelago), and Sorrel Flight - To the Observatory
+   leads to Voyage - Sky Flight 1 (the Landing links to Dreamway Observatory). Registrations wait for :storyready because deep-core.twee
+   and systems.twee compile around this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  const stage = k => setup.errand.stage(k);
+  setup.d4 = {
+    // the telescope opens when all six chart pieces are in hand
+    chartComplete() { return setup.bit.count('chart') >= 6; },
+    lanternCount() { return (V().lanterns || []).length; }
+  };
+  $(document).one(':storyready', function () {
+    setup.voyage.define('shoeboat', {
+      title: 'The Shoe-Boat',
+      lines: { a: 'You steered the shoe-boat yourself, and it went where you pointed.', b: 'You sang to the stars, and the shoe-boat hummed along all the way to the islands.', c: 'You let the stars steer, and they took you the long, pretty way.' }
+    });
+    setup.voyage.define('skyflight', {
+      title: 'The Sky Flight',
+      lines: { a: 'You looked down at the little islands, and your stomach did a happy flip.', b: 'You looked up at the stars, and they looked back.', c: 'You held on tight to Sorrel, and he flew extra smoothly for you.' }
+    });
+    setup.errand.define('moonPie', { title: "Pearl's Moon Pie", steps: ['Pearl wants a moon pie. The tea stall at the Sky Market sells starberry jam for the filling.', 'You have the jam. Take it to Pearl on Moon Island.'] });
+    setup.errand.define('kiteTail', { title: "Fenn's Kite Tail", steps: ["Fenn's kite lost its tail. It may have landed in the Kite Garden.", 'You have the ribbon tail. Fly the kite for Fenn on Cloud Island.'] });
+    setup.errand.define('zipRibbon', { title: "Zip's Race Ribbon", steps: ['Zip lost a red race ribbon. Follow the comet dust trail in the Dust Workshop.', 'You have the ribbon. Tie it on Zip at the Starting Gate.'] });
+    setup.errand.define('hushLullaby', { title: "Hush's Lost Lullaby", steps: ["Mistress Hush lost the middle of a lullaby. It may have sunk in the Quiet Pond.", 'You found the middle. Sing it with Mistress Hush on Lullaby Island.'] });
+    setup.errand.define('starSeed', { title: 'A Star Seed for the Garden', steps: ["A silver seed from Cloud Island might grow in Thistlebump's garden. A moon-kite from the Treehouse can carry it far away."], moon: 1, reply: 'Errand - Star Seed Reply' });
+    setup.errand.define('starWheel', { title: 'A Star Wheel for the Float', steps: ["A silver star wheel from the Sky Market might shine on Mayor Fudge's float. A moon-kite from the Treehouse can carry it."], moon: 1, reply: 'Errand - Star Wheel Reply' });
+    // places off the archipelago, the islands and the Observatory
+    setup.addNearby("Starfall Archipelago", "Cloud Dock", "Float over to the Cloud Dock");
+    setup.addNearby("Starfall Archipelago", "Sky Market", "Drift to the Sky Market");
+    setup.addNearby("Star Keeper Lamp", "Star Keeper's Library", "Step into the Star Keeper's Library", () => V().starKeeperTalked == 1);
+    setup.addNearby("Star Keeper's Library", "Star Keeper - Lamp Attic", "Climb the ladder to the Lamp Attic");
+    setup.addNearby("Sky Market", "Sky Market - Tea Stall", "Visit the Tea Stall");
+    setup.addNearby("Sky Market", "Sky Market - Map Seller", "Visit the Map Seller");
+    setup.addNearby("Moon Island", "Moon Pool", "Tiptoe to the Moon Pool");
+    setup.addNearby("Moon Island", "Moon Island - Silver Steps", "Climb the Silver Steps");
+    setup.addNearby("Cloud Island", "Cloud Island - Kite Garden", "Wander into the Kite Garden");
+    setup.addNearby("Cloud Island - Weather Loft", "Cloud Island - Rain Cellar", "Go down to the Rain Cellar");
+    setup.addNearby("Lullaby Island", "Lullaby Meadow", "Stroll into the Lullaby Meadow");
+    setup.addNearby("Lullaby Meadow", "Lullaby Island - Pillow Hill", "Climb Pillow Hill");
+    setup.addNearby("Lullaby Meadow", "Lullaby Island - Quiet Pond", "Walk to the Quiet Pond");
+    setup.addNearby("Comet Island", "Comet Slide", "Look at the Comet Slide");
+    setup.addNearby("Comet Island", "Comet Island - Dust Workshop", "Peek into the Dust Workshop");
+    setup.addNearby("Comet Island - Tail Track", "Comet Island - Starting Gate", "Walk to the Starting Gate");
+    setup.addNearby("Dreamway Observatory", "Observatory - Roof Deck", "Climb to the Roof Deck", () => V().observatoryOpen == 1);
+    setup.addNearby("Dreamway Observatory", "Observatory - Dome Library", "Visit the Dome Library", () => V().observatoryOpen == 1);
+    // maps
+    setup.mapAdd('starfall', ['Cloud Dock', 'Sky Market', 'Sky Market - Tea Stall', 'Sky Market - Map Seller', "Star Keeper's Library", 'Star Keeper - Lamp Attic', 'Moon Pool', 'Moon Island - Silver Steps',
+      'Cloud Island - Kite Garden', 'Cloud Island - Rain Cellar', 'Lullaby Meadow', 'Lullaby Island - Pillow Hill', 'Lullaby Island - Quiet Pond', 'Comet Slide', 'Comet Island - Starting Gate',
+      'Comet Island - Dust Workshop', 'Voyage - Shoe-Boat 1', 'Voyage - Shoe-Boat 2', 'Voyage - Shoe-Boat Event', 'Voyage - Shoe-Boat Landing']);
+    setup.mapAdd('observatory', ['Observatory - Roof Deck', 'Observatory - Dome Library', 'Voyage - Sky Flight 1', 'Voyage - Sky Flight Event', 'Voyage - Sky Flight Landing']);
+    (setup.mapPlaces || []).push(
+      { id: 'secretisland', label: 'The Secret Island', x: 75, y: 23, p: ['Treehouse - Secret Island'], note: 'A tiny island you can only see through the Treehouse telescope.' }
+    );
+    // return visits and errand actions
+    setup.addAction("Star Keeper Lamp", { text: "Chat with the Star Keeper again", dialog: "Dialog - Star Keeper Visit 2", gate: () => setup.starCount() >= 2 });
+    setup.addAction("Star Keeper Lamp", { text: "Ask about the Keeper of Forgotten Dreams", dialog: "Dialog - Star Keeper Visit 3", gate: () => V().observatoryOpen == 1 && setup.bit.count('frag') > 0 });
+    setup.addAction("Moon Island", { text: "Talk with Pearl again", dialog: "Dialog - Pearl Visit 2", gate: () => V().moonPhasesSolved == 1 });
+    setup.addAction("Moon Island", { text: "Share the moon pie with Pearl", dialog: "Errand - Pie Shared", gate: () => stage('moonPie') === 2 });
+    setup.addAction("Cloud Island", { text: "Chat with Fenn again", dialog: "Dialog - Fenn Visit 2", gate: () => V().cloudWindSolved == 1 });
+    setup.addAction("Cloud Island", { text: "Fly Fenn's kite", dialog: "Errand - Kite Tail Returned", gate: () => stage('kiteTail') === 2 });
+    setup.addAction("Lullaby Island", { text: "Sit with Mistress Hush", dialog: "Dialog - Hush Visit 2", gate: () => V().lullabySolved == 1 });
+    setup.addAction("Lullaby Island", { text: "Sing the lost lullaby with Hush", dialog: "Errand - Lullaby Sung", gate: () => stage('hushLullaby') === 2 });
+  });
+})();
+:: Cloud Dock
+<<nobr>>
+<p>The shoe-boat's dock is made of cloud. Thick ropes of mist tie the boats to the sky. They feel cool and damp, and they hum when you pull them.</p>
+<p><<link "Pull a mist rope">><<replace "#cd-line">>The rope hums a low note. Far down the dock, another rope answers, and then another.<</replace>><</link>> <span id="cd-line"></span></p>
+<<companion "Cloud Dock Landing">>
+<<set $south to "[[Back to the Archipelago->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Cloud Dock Landing [moment]
+<<nobr>>
+<p>Sorrel lands on the dock with a flop and a bounce. The cloud goes <em>poof</em>, and he sinks up to his knees.</p>
+<p>“Who put a cloud here?” he grumbles. Then he sees you grinning. “It was a very rude cloud,” he says, with great dignity.</p>
+<</nobr>>
+:: Star Keeper's Library
+<<nobr>>
+<p>Round shelves climb the walls of the little house. Every book is thin and silver, with a star name on its spine. Ambrose says there is one for every star he ever lit.</p>
+<p><<link "Look for your name">><<replace "#skl-line">>Near the floor sits one thin book with <strong>$name</strong> on its spine. Inside is a single page with a small star on it. The star is not lit. “It is waiting for something,” says Ambrose from far away.<</replace>><</link>> <span id="skl-line"></span></p>
+<p><<look "Open the card tucked in a book" "Fragment - Library Card with No Name">></p>
+<<set $south to "[[Back to the Lamp->Star Keeper Lamp]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Library Card with No Name [fragment]
+<<addFragment "Library Card with No Name">>
+<<nobr>>
+<p>The card is old and soft, like cloth. The borrower's name has rubbed away. Only one line is left, in careful writing: <em>Kept for the Keeper.</em></p>
+<p>You turn it over. Someone has drawn a very small lantern on the back, and under it, a very small smile.</p>
+<</nobr>>
+:: Star Keeper - Lamp Attic
+<<nobr>>
+<p>A ladder leads up to a dusty attic under the roof. Old lamps sit in rows, each with a paper tag. Some are cracked. Some are very tiny. A little box tied with blue string sits by the window.</p>
+<<include "Choice - Lamp Attic Secret">>
+<p><<look "Look under the tilted lampshade" "Lost - Ambrose's Spectacles">></p>
+<<set $south to "[[Back down to the Library->Star Keeper's Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Lamp Attic Secret [choice]
+<<nobr>>
+<<choose "lampAttic">>
+<<opt "a" "Read the letter">>You untie the string. The letter says, <em>Dear Ambrose, thank you for mending my lamp. It kept me company. I will visit soon.</em> It has no name, and no date. You fold it back with care.<<nudge "curious" 1>>
+<<opt "b" "Close the box">>You leave the blue string tied. Some things are private, even in an attic. A soft light seems to glow a little brighter, as if the lamps agree.<<nudge "kind" 1>>
+<<opt "c" "Ask the Star Keeper">>You lean down the ladder and call. “Oh, that box!” says Ambrose. “Thank-you notes from lamps I mended. I keep them for gloomy days.” He sounds pleased you asked.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Lost - Ambrose's Spectacles [collect]
+<<addCollect "lost" "Ambrose's Spectacles">>
+<<nobr>>
+<p>Under the lampshade sit a pair of round gold spectacles. One arm is bent. A tiny strip of tape on the bridge says <em>A. Glimmer</em>.</p>
+<p>So that is why Ambrose squints at his lamps. You rub the lenses on your sleeve until they shine.</p>
+<</nobr>>
+:: Sky Market
+<<nobr>>
+<p>Little rafts drift together over a bed of cloud. Each raft is a stall, with a striped awning and a lantern. The sellers call in soft voices: “Moon-glass! Comet jam! Patched dreams!”</p>
+<p><<look "Look at the patched dream" "Fragment - Mended Dream">></p>
+<<if visited("Gingerbread Hamlet") gt 0>><p><<look "Ask about the silver wheel" "Errand - Float Star Wheel">></p><</if>>
+<<include "Choice - Market Swap">>
+<<set $south to "[[Back to the Archipelago->Starfall Archipelago]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Mended Dream [fragment]
+<<addFragment "Mended Dream">>
+<<nobr>>
+<p>A gray-haired seller holds up a small round cloud sewn with blue thread. “A dream,” she says. “Somebody brought it to me to mend. They never came back to get it.”</p>
+<p>The stitches are tiny and neat. “I dust it every week,” she adds. “In case.” A paper tag on it says <em>For when they are ready.</em></p>
+<</nobr>>
+:: Choice - Market Swap [choice]
+<<nobr>>
+<p>A seller waves a small folded map. “Swap you,” she says. “One keepsake for one map.” You pat your pocket. There is a ribbon in it, and a joke you just thought of.</p>
+<<choose "marketSwap">>
+<<opt "a" "Swap the ribbon">>She tucks the ribbon in her hat and presses the map into your hand. It is a map of the market, a little blurry. You like it anyway.<<nudge "curious" 1>>
+<<opt "b" "Keep the ribbon">>You smile and shake your head. “Good,” she says. “Ribbons like to be kept.” She gives you a sticky star-candy instead, for free.<<nudge "kind" 1>>
+<<opt "c" "Swap a joke">>You tell her the joke. She laughs so hard her awning shakes, and the map is yours. “Best price I ever took,” she wheezes.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Errand - Float Star Wheel [errand]
+<<nobr>>
+<<errandStart "starWheel">>
+<p>A seller holds up a silver wheel with star-shaped spokes. It spins without a sound. “Good for a parade float,” she says.</p>
+<p>You think of Mayor Fudge and his wobbly float. She wraps the wheel in paper. “A moon-kite from a Treehouse could carry this a long way,” she says.</p>
+<</nobr>>
+:: Sky Market - Tea Stall
+<<nobr>>
+<p>A cart steams quietly under a patched awning. A sign says <em>The tea tastes like the story you tell it.</em> The tea seller hands you a small cup and waits.</p>
+<p><<link "Tell it a story about a dragon">><<replace "#ts-line">>The tea tastes warm and smoky, like toast by a fire.<</replace>><</link>> <<link "Tell it a story about the sea">><<replace "#ts-line">>The tea tastes salty and bright, like wind on a sail.<</replace>><</link>> <<link "Tell it a story about home">><<replace "#ts-line">>The tea tastes like cinnamon, and it makes your toes warm.<</replace>><</link>></p>
+<p id="ts-line">Pick a story, and sip.</p>
+<<if setup.errand.stage("moonPie") == 1>><p><<look "Buy a jar of starberry jam" "Errand - Pie Ingredients">></p><</if>>
+<<set $south to "[[Back to the Market->Sky Market]]">>
+<<include Navigation>>
+<</nobr>>
+:: Sky Market - Map Seller
+<<nobr>>
+<p>A tiny raft is piled high with small maps. They are drawn on leaves, on sails, on a bit of cloud. The seller wears three pairs of glasses at once and peers at you through all of them.</p>
+<<answerbox "marketchange" `{answers: [setup.isCozy() ? "2" : "6"], type: "digits", star: true, hints: ["Take the price away from the coin you pay with.", setup.isCozy() ? "You pay 10 moon-coins and the map costs 8." : "Two maps cost 7 + 7. You pay 20 moon-coins.", setup.isCozy() ? "10 - 8 = 2." : "14 taken from 20 leaves 6."]}`>>
+<p><<if setup.isCozy()>>A small map costs 8 moon-coins. You pay with a 10-coin. How many coins does the seller give back?<<else>>Two small maps cost 7 moon-coins each. You pay with a 20-coin. How many coins come back as change?<</if>></p>
+<<onright>>
+The seller counts out your change and slides over a scrap with a torn corner. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Count what you pay, then take away the price.
+<</answerbox>>
+<<if setup.solved("marketchange")>><p><<look "Take the corner of the map" "Chart - Market Corner">></p><</if>>
+<<set $south to "[[Back to the Market->Sky Market]]">>
+<<include Navigation>>
+<</nobr>>
+:: Chart - Market Corner [collect]
+<<addCollect "chart" "Market Corner">>
+<<nobr>>
+<p>The scrap has a ragged edge and a little ink star. It shows a corner of a star map: a market raft, a lantern and a dotted line off the page.</p>
+<p>It fits beside the other pieces you hold, like a puzzle waiting to be finished.</p>
+<</nobr>>
+:: Moon Pool
+<<nobr>>
+<p>A still pool lies behind a ring of pale stones. Its water holds a hundred moons, a new one in every ripple. Some are thin and some are round, and they never quite touch.</p>
+<p><<look "Look into the pool" "Fragment - Moon Pool Reflection">> <<look "Look at the pattern on the stones" "Chart - Moon Pool Edge">></p>
+<<include "Choice - Moon Pool Dip">>
+<<companion "Moon Pool Reflection">>
+<<set $south to "[[Back to Moon Island->Moon Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Moon Pool Reflection [fragment]
+<<addFragment "Moon Pool Reflection">>
+<<nobr>>
+<p>You lean over the water. A small round grey shape sits in a window, far away, with a lamp beside it. It is not looking at you. It is looking out, as if it is waiting for someone.</p>
+<p>A ripple comes, and the picture breaks into a hundred moons. You wait, but it does not come back.</p>
+<</nobr>>
+:: Chart - Moon Pool Edge [collect]
+<<addCollect "chart" "Moon Pool Edge">>
+<<nobr>>
+<p>The pale stones are carved with tiny stars in a curve. A scrap of paper is tucked between two of them, as dry as a leaf.</p>
+<p>It shows a crescent moon and a thin line leading off the edge. It is one more piece of the old star chart.</p>
+<</nobr>>
+:: Choice - Moon Pool Dip [choice]
+<<nobr>>
+<<choose "moonDip">>
+<<opt "a" "Dip your hand">>The water is cool, and the moons gather around your fingers like shy fish. When you lift your hand, they float back to their places, one by one.<<nudge "curious" 1>>
+<<opt "b" "Make a ripple">>You blow across the water. Every moon wobbles, then slides together into one big round moon for a single breath. It looks like it is smiling.<<nudge "brave" 1>>
+<<opt "c" "Look away">>You turn your face up to the sky instead. The real moon hangs there, round and calm. You decide some things are best seen from far off.<<nudge "kind" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Moon Pool Reflection [moment]
+<<nobr>>
+<p>Sorrel peers into the pool. The reflection shows a small green dragon with very big eyes. “Is that how I look?” he asks. “I thought I was bigger.”</p>
+<<choose "momStar">>
+<<opt "a" "You are just right">>“Just right,” you say. He looks at the water a long moment. “Huh,” he says softly. “Maybe I am.”<<nudge "kind" 1>><<warm "sorrel">>
+<<opt "b" "You look brave">>“You look brave,” you say. He puffs out his chest, and the reflection puffs out its chest too. They both grin.<<nudge "brave" 1>>
+<<opt "c" "Wave at the pool">>You wave. Sorrel waves. The pool waves back, twice as slowly. Sorrel giggles all the way to his tail.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Moon Island - Silver Steps
+<<nobr>>
+<p>Silver steps climb a low hill. Each one rings like a coin when you step on it. The ring is clear and bright, and it hangs in the air for a moment.</p>
+<<answerbox "silversteps" `{answers: [setup.isCozy() ? "12" : "17"], type: "digits", star: true, hints: ["Count the rings on each step, then add them up.", setup.isCozy() ? "There are 6 steps, and each rings 2 times." : "Steps 1, 3, 5 and 7 ring 2 times. Steps 2, 4 and 6 ring 3 times.", setup.isCozy() ? "6 times 2 is 12." : "4 times 2 is 8. 3 times 3 is 9. 8 + 9 is 17."]}`>>
+<p><<if setup.isCozy()>>The hill has 6 steps. Every step rings twice. How many rings do you hear on the way up?<<else>>The hill has 7 steps. The odd steps ring twice. The even steps ring three times. How many rings do you hear on the way up?<</if>></p>
+<<onright>>
+The top step rings once more, and a tiny coin pops out of the hill into your hand. <<addClue "silverCoin" "A silver moon-coin from the Silver Steps. It rings when you tap it.">>
+<<onwrong>>
+Not yet. Take the steps one at a time and keep count.
+<</answerbox>>
+<<set $south to "[[Back to Moon Island->Moon Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Cloud Island - Kite Garden
+<<nobr>>
+<p>Kites grow here in rows, like flowers. Their long tails curl in the grass. When the wind blows, the whole garden lifts and bobs like a field of waving hands.</p>
+<p><<look "Look at the kite with a map on it" "Chart - Kite Tail Scrap">> <<look "Pick a silver seed pod" "Errand - Star Seed">></p>
+<<if setup.errand.stage("kiteTail") == 1>><p><<look "Pick up the ribbon in the grass" "Errand - Kite Tail Clue">></p><</if>>
+<<companion "Kite Garden">>
+<<set $south to "[[Back to Cloud Island->Cloud Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Kite Garden [moment]
+<<nobr>>
+<p>Sorrel grabs a kite and runs. The kite wobbles, drops, and then climbs. “Ha!” he shouts, as it soars over the clouds. “I am beating the wind!”</p>
+<p>The kite tugs him off his feet. He lands on his tail, still holding the string, and grins the whole way down.</p>
+<</nobr>>
+:: Chart - Kite Tail Scrap [collect]
+<<addCollect "chart" "Kite Tail Scrap">>
+<<nobr>>
+<p>One kite has a star map for a sail. Its tail ends in a scrap of paper that flaps in the breeze. You unknot it carefully.</p>
+<p>The scrap is another piece of the old star chart. It shows a swirl of wind and three small dots. It matches the other pieces you have.</p>
+<</nobr>>
+:: Errand - Star Seed [errand]
+<<nobr>>
+<<errandStart "starSeed">>
+<p>The silver pod pops open in your hand. Inside lies a round seed, cool as a pebble, with tiny stars floating on its skin.</p>
+<p>It would not mind a garden. Thistlebump has one, far away, full of friendly plants. A moon-kite from your Treehouse could carry the seed there.</p>
+<</nobr>>
+:: Errand - Star Seed Reply [errand]
+<<nobr>>
+<<errandDone "starSeed">>
+<<warm "troll">>
+<p>The moon-kite returns with a note tied to its tail. The writing is large and wobbly. <em>Dear Traveler, a small silver plant is growing in my garden. It glows at night! I told the beans all about it. They are jealous. Thistlebump.</em></p>
+<p>A pressed silver leaf is stuck to the bottom of the page.</p>
+<</nobr>>
+:: Cloud Island - Rain Cellar
+<<nobr>>
+<p>Stone stairs lead down to a cool cellar. Shelves hold bottles of rain: spring rain, gentle rain, rain that smells like pine. Each bottle drips softly, <em>tip, tip, tip.</em></p>
+<<answerbox "raincount" `{answers: [setup.isCozy() ? "12" : "22"], type: "digits", star: true, hints: ["Count the bottles on each shelf. Then count the shelves.", setup.isCozy() ? "There are 3 shelves with 4 bottles on each." : "The shelves hold 5, 6, 7 and 8 bottles. Four bottles are empty.", setup.isCozy() ? "3 times 4 is 12." : "5 + 6 + 7 + 8 is 26. Take away 4 empty bottles to get 22."]}`>>
+<p><<if setup.isCozy()>>The cellar has 3 shelves. Each shelf holds 4 bottles of rain. How many bottles are there?<<else>>The cellar has 4 shelves. They hold 5, 6, 7 and 8 bottles. Four bottles are empty. How many bottles are full of rain?<</if>></p>
+<<onright>>
+A hidden drawer slides out below the shelves. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Add up each shelf, and then check for empty ones.
+<</answerbox>>
+<<if setup.solved("raincount")>><p><<look "Open the little drawer" "Shell - Rain Cellar Shell">></p><</if>>
+<<set $south to "[[Back to the Weather Loft->Cloud Island - Weather Loft]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Rain Cellar Shell [collect]
+<<addCollect "shell" "Rain Cellar Shell">>
+<<nobr>>
+<p>The shell is the color of a gray, soft sky. Hold it to your ear, and it plays rain on a roof, quick at first, then slow. It makes you feel warm and dry and sleepy.</p>
+<</nobr>>
+:: Lullaby Meadow
+<<nobr>>
+<p>Dandelion clocks stand tall in the grass. Hold one to your ear, and it hums a low note, a different one every time. The whole meadow hums together, like a sleepy choir.</p>
+<p><<link "Hold a dandelion clock to your ear">><<replace "#lm-line">>It hums one slow note. You hold your breath, and the note gets a little longer, as if the flower is glad you listened.<</replace>><</link>> <span id="lm-line"></span></p>
+<<set $south to "[[Back to Lullaby Island->Lullaby Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lullaby Island - Pillow Hill
+<<nobr>>
+<p>The hill is round and soft as a pillow. You sink in a little when you sit. The air is warm, and everything feels slow, even the clouds.</p>
+<<include "Choice - Pillow Hill Song">>
+<<companion "Pillow Hill">>
+<<set $south to "[[Back to the Meadow->Lullaby Meadow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Pillow Hill Song [choice]
+<<nobr>>
+<<choose "pillowSong">>
+<<opt "a" "Sing a lullaby">>You sing out softly, a tune you half remember. The hill rises and falls like a breath, in time with you. A dandelion clock sways to the beat.<<nudge "brave" 1>>
+<<opt "b" "Hum along">>You hum without words. The meadow hums back, low and kind. For a moment you cannot tell which hum is yours.<<nudge "kind" 1>>
+<<opt "c" "Just listen">>You lie back and listen. A thousand tiny notes drift by, each one a little different. You try to count them, and fall happily behind.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Pillow Hill [moment]
+<<nobr>>
+<p>Sorrel flops onto the hill like a sack of warm bread. “Five minutes,” he says, and then he is snoring. His tail twitches in a dream. What do you do?</p>
+<<choose "momPillow">>
+<<opt "a" "Sit with him">>You sit beside him and watch the clouds. After a while, his tail curls around your feet without waking him up. It is a very good quiet.<<nudge "kind" 1>><<warm "sorrel">>
+<<opt "b" "Cover him with a cloud">>You pull a fluffy bit of cloud over his back. He sighs and snuggles under it. A small puff of smoke curls from his nose, like a happy sigh.<<nudge "curious" 1>>
+<<opt "c" "Hum him a tune">>You hum the tune the dandelions taught you. His snore changes to match it, and you both pretend that is not funny.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Lullaby Island - Quiet Pond
+<<nobr>>
+<p>A round pond lies in a dip in the meadow. It keeps every sound. Say a word near the water, and the word floats on the surface, shimmering, and then sinks slowly out of sight.</p>
+<p><<link "Whisper “hello” to the pond">><<replace "#qp-line">>The word floats up in silver letters. It drifts for a while, and then sinks, with a soft sound like a sigh.<</replace>><</link>> <span id="qp-line"></span></p>
+<<if setup.errand.stage("hushLullaby") == 1>><p><<look "Reach for the humming ripple" "Errand - Lullaby Hunt">></p><</if>>
+<<set $south to "[[Back to the Meadow->Lullaby Meadow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Comet Slide
+<<nobr>>
+<p>A long slide of glowing dust curves down the side of Comet Island, all the way to a soft puff of cloud. It tingles when you touch it, like a warm peppermint.</p>
+<p><<link "Take a slide">><<replace "#cs-line">>Whee! You zoom down in a shower of sparkles and land in the cloud with a <em>pomf</em>. Your hair tingles for an hour.<</replace>><</link>> <span id="cs-line"></span></p>
+<p><<look "Peel off the page stuck to the slide" "Page - The Sleepy Comet">></p>
+<<companion "Comet Slide">>
+<<set $south to "[[Back to Comet Island->Comet Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - The Sleepy Comet [collect]
+<<addCollect "page" "The Sleepy Comet">>
+<<nobr>>
+<p><strong>The Sleepy Comet. Page 4.</strong></p>
+<p>Every night the comet zoomed across the sky, and every night it grew a little more tired. One night it yawned. “Just a nap,” it said, and curled up on a cloud. The stars waited. Then, very softly, they hummed it a lullaby, and the comet woke up rested and zoomed again.</p>
+<</nobr>>
+:: Moment - Comet Slide [moment]
+<<nobr>>
+<p>“Race you down!” Sorrel yells. He launches off the top with his wings tucked in. You start a moment later, and your feet fly.</p>
+<p>At the bottom, he is lying in the cloud with his arms out. “You won,” he says. You are almost sure he slowed down. He winks.</p>
+<</nobr>>
+:: Comet Island - Starting Gate
+<<nobr>>
+<p>Two iron posts stand at the start of the Tail Track. Zip hops from one post to the other and back, too fast to count. A ribbon-shaped patch of fur on its tail looks bare.</p>
+<<if setup.errand.stage("zipRibbon") == 0>><p><<look "Ask why Zip looks sad" "Errand - Ribbon Asked">></p><<elseif setup.errand.stage("zipRibbon") == 2>><p><<look "Tie the red ribbon on Zip" "Errand - Ribbon Tied">></p><</if>>
+<<include "Choice - Race or Wait">>
+<<set $south to "[[Back to the Tail Track->Comet Island - Tail Track]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Race or Wait [choice]
+<<nobr>>
+<<choose "raceWait">>
+<<opt "a" "Race Zip">>You line up next to Zip and run. Zip is a blur. You lose by a lot, and you laugh so hard you cannot stop. “Again!” says Zip.<<nudge "brave" 1>>
+<<opt "b" "Wait at the finish">>You stroll to the end of the track and sit down. Zip arrives, huffing. “Why did you wait?” “So I could say well done,” you say. Zip glows.<<nudge "curious" 1>>
+<<opt "c" "Cheer from the gate">>You clap and cheer from the posts. Zip zips round the whole track twice, just for you. Every lap, a tiny comet-spark falls at your feet.<<nudge "kind" 1>>
+<</choose>>
+<</nobr>>
+:: Errand - Ribbon Asked [errand]
+<<nobr>>
+<<errandStart "zipRibbon">>
+<p>Zip skids to a stop. “I lost my race ribbon!” it squeaks. “It was red and bright. It blew away with the comet dust, and now I am not a real racer.”</p>
+<p>“Comet dust ends up in the Dust Workshop,” says Zip. “Follow the sparkles. Please? I will wait right here. Very fast.”</p>
+<</nobr>>
+:: Errand - Ribbon Hunt [errand]
+<<nobr>>
+<<if setup.errand.stage("zipRibbon") == 1>><<errandStage "zipRibbon" 2>><</if>>
+<p>A line of red sparkles runs along the floor and ends under a bin. You reach behind it and feel something silky. Out comes a bright red ribbon, a little dusty, with a bow at one end.</p>
+<p>It smells like peppermint and speed. Zip will be glad to see it.</p>
+<</nobr>>
+:: Errand - Ribbon Tied [errand]
+<<nobr>>
+<<errandDone "zipRibbon">>
+<<run setup.bit.add("flag", "speedyJig")>>
+<p>You tie the red ribbon on Zip's tail in a big, floppy bow. Zip freezes, and looks back, and gasps. Then it does a speedy little jig, so fast it leaves a trail of sparkles.</p>
+<p>“Now I am a real racer!” cries Zip. “You are the best friend a comet ever had!”</p>
+<</nobr>>
+:: Comet Island - Dust Workshop
+<<nobr>>
+<p>A tin-roofed shed is full of bins, and every bin holds comet dust. Red dust, blue dust, gold dust. It all glitters. Little brushes and scoops hang on hooks, and a dusty sign says <em>Sort me.</em></p>
+<<answerbox "dustsort" `{answers: [setup.isCozy() ? "blue" : "red"], type: "text", star: true, hints: ["Look at the pattern. What repeats?", setup.isCozy() ? "The dust falls red, blue, red, blue, red." : "The dust falls red, red, blue, red, red, blue, red.", setup.isCozy() ? "The pattern is red, blue. After red comes blue." : "The pattern is red, red, blue. After one red comes a second red."]}`>>
+<p><<if setup.isCozy()>>The dust falls in a line: red, blue, red, blue, red. What color falls next?<<else>>The dust falls in a line: red, red, blue, red, red, blue, red. What color falls next?<</if>></p>
+<<onright>>
+The right bin clicks open, and a folded paper slides out. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the colors in order and find the pattern.
+<</answerbox>>
+<<if setup.solved("dustsort")>><p><<look "Unfold the dusty paper" "Chart - Dust Workshop Map">></p><</if>>
+<<if setup.errand.stage("zipRibbon") == 1>><p><<look "Follow the red sparkles" "Errand - Ribbon Hunt">></p><</if>>
+<<set $south to "[[Back to Comet Island->Comet Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Chart - Dust Workshop Map [collect]
+<<addCollect "chart" "Dust Workshop Map">>
+<<nobr>>
+<p>The paper is covered in comet dust. You blow on it gently, and a star map shows underneath, with a circle drawn around one small island. The circle has been traced many times.</p>
+<p>It is a big piece, and it fits with the others you have.</p>
+<</nobr>>
+:: Observatory - Roof Deck
+<<nobr>>
+<p>A flat roof sits above the glass dome. The stars are so near you could pluck one. Below you, four lanterns glow through the glass like four small suns.</p>
+<p><<link "Count the stars">><<replace "#rd-line">>You count to ten. Then you lose your place and have to start over. It is a very good problem to have.<</replace>><</link>> <span id="rd-line"></span></p>
+<<companion "Observatory First Night">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Observatory First Night [moment]
+<<nobr>>
+<p>Sorrel lies on his back on the roof, counting lanterns on his claws. “Why did the gear get invited to every party?” he asks. “Because it always knew how to turn up!”</p>
+<p>He laughs at his own joke until he hiccups. Then he stops. “It is a good place,” he says, looking at the sky. “I am glad I came.”</p>
+<</nobr>>
+:: Observatory - Dome Library
+<<nobr>>
+<p>A small round library runs around the inside of the dome. Rolled maps fill the shelves, and a ladder on wheels slides along a rail. A reading lamp hangs on a chain, and a page sticks out of its shade.</p>
+<p><<look "Slide out the page in the lamp" "Page - Lullaby for a Lamp">></p>
+<<answerbox "domemaster" `{answers: ["33"], type: "digits", master: true, hints: ["Count all the drawings first. Then think about the ones drawn twice.", "There are 9 maps with 4 islands each. That is 36 drawings.", "Three islands are drawn twice, so take away 3. 36 - 3 = 33."]}`>>
+<p><em>(Master Challenge)</em> The shelf holds 9 maps. Each map shows 4 islands. Three of the islands are drawn on two maps each. How many different islands are there?</p>
+<<onright>>
+The ladder rolls itself to a tall shelf and stops, as if to say well done.
+<<onwrong>>
+Not yet. Some islands were counted twice.
+<</answerbox>>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - Lullaby for a Lamp [collect]
+<<addCollect "page" "Lullaby for a Lamp">>
+<<nobr>>
+<p><strong>Lullaby for a Lamp. Page 5.</strong></p>
+<p>“Little lamp, little lamp, the day is done. You have kept the dark away for everyone. Rest your light, let the moon take a turn, and wake up warm when the morning comes round.” A lamp on a hill listened all night, and in the morning it shone a little brighter.</p>
+<</nobr>>
+:: Dialog - Star Keeper Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "starkeeper2")>>
+<<if _new>><<visit "starkeeper">><</if>>
+<<if _new>>
+<p>The Star Keeper leans on his pole. “Two stars lit, and my sky is happier already,” he says. “Do you want to know a secret about the Observatory stairs?”</p>
+<p>“They wind up past the Library,” he says, “and end at a roof with no roof. Stand there on a clear night. You can see where the stars go to sleep.”</p>
+<<else>>
+<p>The Star Keeper polishes his lamp and hums. “Stairs that end at the sky,” he murmurs. “I never get tired of them.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Star Keeper Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "starkeeper3")>>
+<<if _new>><<visit "starkeeper">><<warm "starkeeper">><</if>>
+<<if _new>>
+<p>“You have a Forgotten Dream in your pocket,” says the Star Keeper. “I can tell by the glow. Have you heard of the Keeper of Forgotten Dreams?”</p>
+<p>“He is shy,” he says. “He lives in a hollow where lost things go. I send him lamp oil every year. He never writes back. But the oil is always gone.” He smiles, very softly.</p>
+<<else>>
+<p>The Star Keeper stares at the far dark. “Lamp oil, every year,” he says. “Always gone. That is how I know.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Pearl Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "pearl2")>>
+<<if _new>><<visit "pearl">><</if>>
+<<if _new>>
+<p>Pearl flutters up and lands on your hat. “You are the first to read my pool,” she says. “It makes me want a treat.”</p>
+<<include "Errand - Pie Asked">>
+<<else>>
+<p>Pearl yawns and fluffs her wings. “A moon pie,” she sighs. “Round and sweet. What a night that would be.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Pie Asked [errand]
+<<nobr>>
+<<errandStart "moonPie">>
+<p>“I want a moon pie,” says Pearl. “Round and creamy, with a starberry middle. But I cannot leave my glade. The Sky Market sells the jam. Could you fetch some?”</p>
+<</nobr>>
+:: Errand - Pie Ingredients [errand]
+<<nobr>>
+<<if setup.errand.stage("moonPie") == 1>><<errandStage "moonPie" 2>><</if>>
+<p>The tea seller holds up a jar of jam. It is deep purple, with a little glow inside, like a tiny sunset. “For Pearl's pie,” she says. “I can tell by the way you asked.”</p>
+<p>You tuck the jar into your bag. It is warm, and it smells of berries and summer.</p>
+<</nobr>>
+:: Errand - Pie Shared [errand]
+<<nobr>>
+<<errandDone "moonPie">>
+<<run setup.bit.add("flag", "moonBead")>>
+<<warm "pearl">>
+<<addClue "moonBead" "A bead of moon-glass from Pearl. It glows a little when you are happy.">>
+<p>Pearl pats a pie round with her wings and spoons in the jam. You share it on a rock under the moon. She eats one crumb, and then another. “Better than a dream,” she sighs.</p>
+<p>She gives you a small glass bead that glows like a moon. “For being a friend,” she says.</p>
+<</nobr>>
+:: Dialog - Fenn Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "fenn2")>>
+<<if _new>><<visit "fenn">><</if>>
+<<if _new>>
+<p>Fenn the cloud-fox bounds over, holding a kite with a very short tail. “That was a good puzzle,” he says. “Thank you for keeping the wind steady.”</p>
+<<include "Errand - Kite Tail Missing">>
+<<else>>
+<p>Fenn tugs his kite string and looks at the sky. “No tail,” he says. “It spins like a top. I miss it.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Kite Tail Missing [errand]
+<<nobr>>
+<<errandStart "kiteTail">>
+<p>“My kite's tail blew off,” says Fenn. “It spins in circles without it. I think it landed in the Kite Garden. Could you look?”</p>
+<</nobr>>
+:: Errand - Kite Tail Clue [errand]
+<<nobr>>
+<<if setup.errand.stage("kiteTail") == 1>><<errandStage "kiteTail" 2>><</if>>
+<p>A long blue ribbon lies tangled in the grass. One end has a neat bow. The other end is a little frayed. It smells like wind and old sunshine.</p>
+<p>It must be Fenn's kite tail. You shake out the knots and fold it up.</p>
+<</nobr>>
+:: Errand - Kite Tail Returned [errand]
+<<nobr>>
+<<errandDone "kiteTail">>
+<<run setup.bit.add("flag", "windCharm")>>
+<<warm "fenn">>
+<<addClue "windCharm" "A wind charm from Fenn. It sings a little when the breeze is right.">>
+<p>Fenn ties the ribbon onto his kite. It stands up straight and steady, and then it sails high. “It flies!” he yells.</p>
+<p>He gives you a tiny bell on a string. “A wind charm,” he says. “It sings when the breeze is kind.”</p>
+<</nobr>>
+:: Dialog - Hush Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "hush2")>>
+<<if _new>><<visit "hush">><</if>>
+<<if _new>>
+<p>Mistress Hush pats the cushion beside her. “Your tune on my harp was lovely,” she whispers. “It reminded me of one I used to know.”</p>
+<<include "Errand - Lullaby Asked">>
+<<else>>
+<p>Mistress Hush hums three notes and stops. “The middle,” she whispers. “It always escapes me.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Lullaby Asked [errand]
+<<nobr>>
+<<errandStart "hushLullaby">>
+<p>“It is a lullaby for sleepy lamps,” says Hush. “I have lost the middle of it. I think it sank in the Quiet Pond, with all the other sounds. Would you look?”</p>
+<</nobr>>
+:: Errand - Lullaby Hunt [errand]
+<<nobr>>
+<<if setup.errand.stage("hushLullaby") == 1>><<errandStage "hushLullaby" 2>><</if>>
+<p>A ripple on the pond hums softly. You reach in. The water is cool and tingly, and three soft words curl around your fingers: <em>glow, sleep, glow.</em></p>
+<p>You hum them back, over and over, so you will not forget. They are the middle of the lullaby.</p>
+<</nobr>>
+:: Errand - Lullaby Sung [errand]
+<<nobr>>
+<<errandDone "hushLullaby">>
+<<run setup.bit.add("flag", "shellSong")>>
+<<warm "hush">>
+<<addClue "shellSong" "Mistress Hush taught me a shell song. It goes: glow, sleep, glow.">>
+<p>You and Mistress Hush sing the lullaby, with the middle put back. A far lamp on Moon Island dims, and then glows again, like a slow wink.</p>
+<p>“Thank you,” whispers Hush. “Keep a little song of mine.” She hums a shell song into your hand, and it stays there, warm.</p>
+<</nobr>>
+:: Errand - Star Wheel Reply [errand]
+<<nobr>>
+<<errandDone "starWheel">>
+<<warm "fudge">>
+<p>The kite comes back with a note in huge, curly letters. <em>THE FLOAT SPARKLES! Everyone in town is amazed! I rode it myself, and it only wobbled twice! Thank you, you are a star! Mayor Fudge.</em></p>
+<p>A sticky candy star is stuck to the bottom. It still tastes good.</p>
+<</nobr>>
+:: Moment - Lantern Deck [moment]
+<<nobr>>
+<<set _n to ($lanterns || []).length>>
+<p>Sorrel counts the hooks aloud, tapping each one with a claw. “One, two...” he says. <<if _n == 0>>“None lit yet. But I like the hooks. They look hopeful.”<<elseif _n == 1>>“One lit! It is a start, and a good one.”<<elseif _n == 2>>“Two lit, and two to go. Halfway to a glow.”<<elseif _n == 3>>“Three lit! One more hook to wake up.”<<else>>“All four! Look how bright it is. It is like having a small sky of our own.”<</if>></p>
+<</nobr>>
+:: Voyage - Shoe-Boat 1 [voyage]
+<<nobr>>
+<<voyage "shoeboat">>
+<p>The Echo Gate opens wide, like a door in the air. Beyond it, a small boat bobs on nothing at all. It is shaped like a big shoe, with a silver sail and a lamp on its toe.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel flaps beside you. “I will fly along,” he says. “Boots are not built for dragons.”</p><</if>>
+<p>You hop in, and the boat lifts into a purple sky. Stars are all around.</p>
+<p>[[Look at the stars->Voyage - Shoe-Boat 2]]</p>
+<p>[[Skip the voyage->Voyage - Shoe-Boat Landing]]</p>
+<</nobr>>
+:: Voyage - Shoe-Boat 2 [voyage]
+<<nobr>>
+<p>The stars drift by like fireflies. Three of them blink. Can you find them?</p>
+<p><<link "A blue star">><<replace "#sb-a">>It blinks twice and hums a note. You think it is saying hello.<</replace>><</link>> <span id="sb-a"></span></p>
+<p><<link "A gold star">><<replace "#sb-b">>It blinks slowly, like a sleepy eye, and drifts under the boat.<</replace>><</link>> <span id="sb-b"></span></p>
+<p><<link "A tiny white star">><<replace "#sb-c">>It blinks fast and giggles. Then it hides behind the sail.<</replace>><</link>> <span id="sb-c"></span></p>
+<p>[[Sail on->Voyage - Shoe-Boat Event]]</p>
+<</nobr>>
+:: Voyage - Shoe-Boat Event [voyage]
+<<nobr>>
+<p>The sky opens into a quiet place with no stars at all, only soft purple. The shoe-boat slows. The lamp on its toe flickers, and waits for you.</p>
+<<choose "shoeSteer">>
+<<opt "a" "Steer">>You hold the little wheel and turn it. The boat leans, slow and proud, and goes exactly where you point. It feels like being a captain.<<nudge "brave" 1>>
+<<opt "b" "Sing">>You sing a quiet song. The lamp glows in time. Far away, a star sings a few notes back, and the boat hums along.<<nudge "kind" 1>>
+<<opt "c" "Let the stars steer">>You sit back and let go. The stars slide you left, and then right, and then up, along a pretty, curvy road.<<nudge "curious" 1>>
+<</choose>>
+<p>[[Keep going->Voyage - Shoe-Boat Landing]]</p>
+<</nobr>>
+:: Voyage - Shoe-Boat Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("shoeSteer")>>
+<<voyageDone "shoeboat" _h>>
+<p>The shoe-boat bumps softly against a cloud and stops. Little islands float all around, each one wearing a soft star, like a candle on a cake.</p>
+<<if _h == "a">><p>Your hands still feel the wheel, steady and sure.</p><<elseif _h == "b">><p>The song is still humming in your chest.</p><<elseif _h == "c">><p>You feel light, as if the sky is carrying you.</p><</if>>
+<p>[[Step onto the Archipelago->Starfall Archipelago]]</p>
+<</nobr>>
+:: Voyage - Sky Flight 1 [voyage]
+<<nobr>>
+<<voyage "skyflight">>
+<p>Far ahead, one round window glows gold. It is the Observatory. <<if $sorrelIslandReunion == 1>>Sorrel tips his wings, and the whole sky tilts with him.<<else>>Your shoe-boat tips, and the whole sky tilts with it.<</if>></p>
+<p>A flock of paper birds flies by, folded from old maps. <<link "Wave at the birds">><<replace "#sf-a">>The birds loop once around you and fly off in a neat row, like a line of tiny arrows.<</replace>><</link>> <span id="sf-a"></span></p>
+<p>[[Fly on->Voyage - Sky Flight Event]]</p>
+<p>[[Skip the voyage->Voyage - Sky Flight Landing]]</p>
+<</nobr>>
+:: Voyage - Sky Flight Event [voyage]
+<<nobr>>
+<p>The wind is warm and quick. Below you, the Starfall islands are small as buttons. Above, the stars are very near. The glass house grows bigger every moment.</p>
+<<choose "skyLook">>
+<<opt "a" "Look down">>You peek over the edge. The islands look like little boats on a dark pond. Your stomach does a happy flip. It is very high, and you are not afraid.<<nudge "brave" 1>>
+<<opt "b" "Look up">>You tilt your head back. The stars seem to lean in, close enough to count. One of them winks at you.<<nudge "curious" 1>>
+<<opt "c" "Hold on tight">>You wrap your arms around warm scales and close your eyes. The flight goes smooth and gentle, and you feel safe all the way.<<nudge "kind" 1>>
+<</choose>>
+<p>[[Keep flying->Voyage - Sky Flight Landing]]</p>
+<</nobr>>
+:: Voyage - Sky Flight Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("skyLook")>>
+<<voyageDone "skyflight" _h>>
+<p>The window comes closer, and then it is a door. You touch down on smooth glass, and the wind folds itself away.</p>
+<<if _h == "a">><p>Your knees wobble a little. You are grinning.</p><<elseif _h == "b">><p>You still see stars when you blink.</p><<elseif _h == "c">><p>You pat the warm scales and say thank you.</p><</if>>
+<p>[[Step into the Observatory->Dreamway Observatory]]</p>
+<</nobr>>
+:: Treehouse - Secret Island [treehouse]
+<<nobr>>
+<<set $secretIslandFound to 1>>
+<p>You look through the telescope. The six chart pieces glow on the table and slide together into one map. The mist lifts, and a tiny island sits in the glass, round as a button.</p>
+<p>It has one tree, one bench and one lamp. A boat the size of a seed is tied to its dock. The island waves a tiny flag at you, and you wave back.</p>
+<p><<look "Open the island's gift" "Dialog - Secret Island Gift">></p>
+<<set $south to "[[Back to the Telescope->Treehouse - Telescope]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Secret Island Gift [Dialog]
+<<nobr>>
+<<addTrophy "secretCompass">>
+<p>A silver compass charm no bigger than a button floats out of the lens and into your palm. Its needle does not point north. It points toward the place you love most.</p>
+<p>It hangs on your Trophy Wall now. It does nothing but make you smile, and that is plenty.</p>
+<</nobr>>

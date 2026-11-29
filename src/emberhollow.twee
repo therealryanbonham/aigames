@@ -1,0 +1,335 @@
+:: M9 Emberhollow Styles [stylesheet]
+/* ===== M9: Emberhollow (Act VIII) ===== */
+.ember-card { display: inline-block; min-width: 3.5em; text-align: center; padding: .1em .6em; margin: .15em; border-radius: .3em; background: #5a2a14; color: #ffe2b8; font-weight: bold; box-shadow: 1px 2px 0 rgba(0, 0, 0, .3); }
+.ember-gauge { border: 2px solid #c9722f; border-radius: 8px; padding: .3em .8em; margin: .5em 0; background: rgba(201, 114, 47, .15); }
+:: Emberhollow - Arrival
+<<nobr>>
+<<set $emberMet to 1>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel is very quiet as he carries you through the flame door. His tail swishes. “I know this smell,” he says softly.</p><<else>><p>You step through the flame door into the warm air.</p><</if>>
+<p>Warm stone glows under your feet. Rivers shine orange in the valley below. Steam curls into a big sky.</p>
+<p>A tiny hatchling with big eyes blinks at you. “Are you a friend?” it asks. “I am Pip! Come and see my home!”</p>
+<<set $north to "[[Follow Pip into the Hollow->Emberhollow Hollow]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow Hollow
+<<nobr>>
+<<set $emberMet to 1>>
+<p>The hollow is a bowl of warm rock. Dragons doze on the ledges. A glowing river curls through the middle, and the air smells of toast.</p>
+<<if $emberDone == 1>>
+<p>The Dragonfire Lantern glows orange at the river's edge. The whole hollow hums.</p>
+<<else>>
+<p>A tall lantern stands by the river. It is dark. Dragon eggs rest in a shelf of stone, and the Trial Grounds lie to the north.</p>
+<</if>>
+<<if $sorrelIslandReunion == 1>><p>[[Sit with Sorrel by the River->Emberhollow - Sorrel's Story]]</p><</if>>
+<<if $fireTrialSolved == 1 and $wingTrialSolved == 1 and $scaleTrialSolved == 1 and $heartTrialDone == 1 and $eggGaugeSolved == 1 and $sorrelStoryTold == 1>><p>[[Go to the Lantern Hall->Emberhollow - Sorrel's Choice]]</p><</if>>
+<<set $action to [{text: "Talk to the Cousins", dialog: "Dialog - Talk to the Cousins", goto: "Emberhollow Hollow"}, {text: "Talk to Pip", dialog: "Dialog - Talk to Pip", goto: "Emberhollow Hollow"}]>>
+<<set $north to "[[Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<set $east to "[[Egg Shelf->Emberhollow - Egg Shelf]]">>
+<<set $west to "[[Elder's Den->Emberhollow - Elder's Den]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Pip [Dialog]
+<<nobr>>
+<<set $pipMet to 1>>
+<<addClue "pip" "Pip is a young hatchling who follows you around Emberhollow. To light the Dragonfire Lantern, finish the Four Trials, warm the eggs, and share a moment with Sorrel.">>
+<p>Pip hops from foot to foot. “I am small, but I am brave,” says Pip. “I will tell you a secret. Dragons do not like to say sorry. But they do like to say thank you.”</p>
+<p>“The Elder lives in the den to the west. The trials are north. The egg shelf is east. Try them in any order!”</p>
+<</nobr>>
+:: Dialog - Talk to the Cousins [Dialog]
+<<nobr>>
+<<set $cousinsMet to 1>>
+<p>Two big dragons lie on a ledge. One has green scales. The other has gold.</p>
+<p>“Look who is back!” laughs Green. “Little Sorrel, who sleeps in a cave and likes boats.”</p>
+<p>“We are only teasing,” says Gold, and winks. “We missed you. Do you know how long we looked for you?”</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel rubs his neck. “I missed you too,” he mumbles. His tail wags, just a bit.</p><</if>>
+<</nobr>>
+:: Emberhollow - Elder's Den
+<<nobr>>
+<<set $cinderwingMet to 1>>
+<p>A round cave glows like the inside of a lamp. A very old dragon lies in a nest of soft ash. Her scales are the color of cooled coal. Her eyes are half closed.</p>
+<p>“Yawn,” says Elder Cinderwing. “Welcome, little one.”</p>
+<<set $action to [{text: "Talk to Elder Cinderwing", dialog: "Dialog - Talk to Cinderwing", goto: "Emberhollow - Elder's Den"}]>>
+<<set $east to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Cinderwing [Dialog]
+<<nobr>>
+<<set $cinderwingTalked to 1>>
+<<addClue "cinderwing" "Elder Cinderwing says the Dragonfire Lantern needs a dragon's own fire, lit with care. A dragon who spends all of his fire will sleep for a very long time.">>
+<p>“The lantern needs a dragon's fire,” says Cinderwing slowly. “Not a big blaze. A true flame, lit with care.”</p>
+<p>She yawns. “A dragon who spends all of his fire sleeps a very long time. Months. Years. I know. I have slept through three winters.”</p>
+<p>“Walk the Four Trials, little one. Warm the eggs. Then listen to Sorrel. A flame is lit best by a friend.”</p>
+<</nobr>>
+:: Emberhollow - Trial Grounds
+<<nobr>>
+<<set $trialsMet to 1>>
+<p>Four round stones lie in a ring. Each one is marked: a flame, a wing, a scale, a heart.</p>
+<<if $fireTrialSolved == 1 and $wingTrialSolved == 1 and $scaleTrialSolved == 1 and $heartTrialDone == 1>>
+<<set $trialsDone to 1>>
+<p>All four stones shine. The ring hums.</p>
+<<else>>
+<p>Try the trials in any order.</p>
+<</if>>
+<p>[[The Trial of Fire->Emberhollow - Trial of Fire]]<<if $fireTrialSolved == 1>> (done)<</if>></p>
+<p>[[The Trial of Wing->Emberhollow - Trial of Wing]]<<if $wingTrialSolved == 1>> (done)<</if>></p>
+<p>[[The Trial of Scale->Emberhollow - Trial of Scale]]<<if $scaleTrialSolved == 1>> (done)<</if>></p>
+<p>[[The Trial of Heart->Emberhollow - Trial of Heart]]<<if $heartTrialDone == 1>> (done)<</if>></p>
+<<set $action to []>>
+<<if $trialsDone == 1 and $trialMasterSolved != 1>><<set $action.push({text: "Read the Four Lights", dialog: "Dialog - Four Lights", goto: "Emberhollow - Trial Grounds"})>><</if>>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow - Trial of Fire
+<<nobr>>
+<p>A stone hearth sits under a roof of rock. A heap of kindling lies beside it.</p>
+<<if $fireTrialSolved == 1>>
+<p>A small flame crackles in the hearth. It is warm and steady.</p>
+<<else>>
+<p>A spark will not catch on a big log. Put the kindling in the right order, small to big.</p>
+<<set $action to [{text: "Build the Fire", dialog: "Dialog - Tinder Trial", goto: "Emberhollow - Trial of Fire"}]>>
+<</if>>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Tinder Trial [Dialog]
+<<nobr>>
+<<answerbox "tindertrial" `{answers: setup.isCozy() ? ["grass stick log"] : ["grass twig stick log"], type: "seq", vocab: ["grass", "twig", "stick", "log"], hints: ["A flame starts small. What burns first, and what burns last?", "Start with the lightest thing. End with the biggest.", setup.isCozy() ? "The order is: grass, stick, log." : "The order is: grass, twig, stick, log."]}`>>
+<<if setup.isCozy()>>
+<p>Three things lie by the hearth:</p>
+<p><span class="ember-card">log</span> <span class="ember-card">grass</span> <span class="ember-card">stick</span></p>
+<<else>>
+<p>Four things lie by the hearth:</p>
+<p><span class="ember-card">stick</span> <span class="ember-card">log</span> <span class="ember-card">grass</span> <span class="ember-card">twig</span></p>
+<</if>>
+<p>Type them in the order you will add them to the fire. Start with the smallest.</p>
+<<onright>>
+<<set $fireTrialSolved to 1>><<addClue "tinder" "A fire starts small. Dry grass first, then thin sticks, then big logs.">>The grass glows. The sticks catch. The log warms through. Close this window to go on.
+<<onwrong>>
+The flame went out. Think small first, big last.
+<</answerbox>>
+<</nobr>>
+:: Emberhollow - Trial of Wing
+<<nobr>>
+<p>A high ledge juts from the cliff. Colored ribbons flutter on poles. Painted arrows on the rock point up, the way the wind lifts you.</p>
+<<if $wingTrialSolved == 1>>
+<p>You have planned a fine flight. The wind can carry you anywhere.</p>
+<<else>>
+<p>A perch floats far off, over the river. Pick the path that the wind will help you with.</p>
+<<set $action to [{text: "Plan the Flight", dialog: "Dialog - Wind Trial", goto: "Emberhollow - Trial of Wing"}]>>
+<</if>>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Wind Trial [Dialog]
+<<nobr>>
+<<answerbox "windtrial" `{answers: setup.isCozy() ? ["right right"] : ["right right right down", "right right down right", "right down right right", "down right right right"], type: "seq", vocab: ["left", "right", "up", "down"], hints: ["Read the painted arrows. They show where the wind pushes you. Let it do some of the work.", setup.isCozy() ? "The wind already lifts you. You only need to fly right." : "Count the wind. Three rights lift you three steps. You need to end two steps up. Each down move takes one step off.", setup.isCozy() ? "The answer is: right, right." : "Fly right three times, and down one."]}`>>
+<<if setup.isCozy()>>
+<p>The perch is 2 steps right and 2 steps up. Each time you fly <strong>right</strong>, the wind lifts you <strong>up</strong> one step.</p>
+<p>Which steps get you to the perch? Type them in order.</p>
+<<else>>
+<p>The perch is 3 steps right and 2 steps up. Each time you fly <strong>right</strong>, the wind lifts you <strong>up</strong> one step. You may fly <strong>down</strong> one step to fix your height.</p>
+<p>You may never fly lower than the nest. Which steps reach the perch? Type them in order.</p>
+<</if>>
+<<onright>>
+<<set $wingTrialSolved to 1>><<addClue "windflight" "Wind can do some of the work. Read the arrows before you fly.">>You glide over the river and land on the perch. The ribbons flutter. Close this window to go on.
+<<onwrong>>
+You drifted off course. Check where the wind lifts you each step.
+<</answerbox>>
+<</nobr>>
+:: Emberhollow - Trial of Scale
+<<nobr>>
+<p>A great door of rock stands here, with a row of round stones set in its face. Each stone is a scale, and each is a color.</p>
+<<if $scaleTrialSolved == 1>>
+<p>The door is open. A warm light shines from inside.</p>
+<<else>>
+<p>The row has a pattern, with empty spots at the end. Fill them in to open the door.</p>
+<<set $action to [{text: "Match the Scales", dialog: "Dialog - Scale Trial", goto: "Emberhollow - Trial of Scale"}]>>
+<</if>>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Scale Trial [Dialog]
+<<nobr>>
+<<answerbox "scalelock" `{answers: setup.isCozy() ? ["gold"] : ["red red"], type: "seq", vocab: ["red", "gold", "blue", "green"], hints: ["Say the colors out loud. Listen for the part that repeats.", setup.isCozy() ? "The pattern is red, gold, again and again. What comes after red?" : "The pattern is gold, red, red, then again. How far into it are you?", setup.isCozy() ? "The answer is: gold." : "The answer is: red red."]}`>>
+<<if setup.isCozy()>>
+<p>The scales read:</p>
+<p><span class="ember-card">red</span> <span class="ember-card">gold</span> <span class="ember-card">red</span> <span class="ember-card">gold</span> <span class="ember-card">red</span> <span class="ember-card">?</span></p>
+<p>What color is the last scale? Type one color.</p>
+<<else>>
+<p>The scales read:</p>
+<p><span class="ember-card">gold</span> <span class="ember-card">red</span> <span class="ember-card">red</span> <span class="ember-card">gold</span> <span class="ember-card">red</span> <span class="ember-card">red</span> <span class="ember-card">gold</span> <span class="ember-card">?</span> <span class="ember-card">?</span></p>
+<p>What are the last two scales? Type two colors, in order.</p>
+<</if>>
+<<onright>>
+<<set $scaleTrialSolved to 1>><<addClue "scalepattern" "A pattern repeats. Find the part that repeats, and you can guess what comes next.">>The stones click. The door of rock swings open. Close this window to go on.
+<<onwrong>>
+The door stays shut. Look for the part that repeats.
+<</answerbox>>
+<</nobr>>
+:: Emberhollow - Trial of Heart
+<<nobr>>
+<p>A small bird sits on a cold ledge. Its feathers are puffed up, and it shivers. It has lost its nest.</p>
+<<if $heartTrialDone == 1>>
+<p>The bird is warm and safe now. It sings a thank-you song.</p>
+<<else>>
+<p>Three doors of rock open beside the ledge. Each one is a way to help. There is no wrong door. Pick the one your heart likes.</p>
+<p><<link "The warm door: give the bird your scarf.">><<set $heartChoice to "warm">><<goto "Emberhollow - Heart Door">><</link>></p>
+<p><<link "The quiet door: sit and sing softly.">><<set $heartChoice to "listen">><<goto "Emberhollow - Heart Door">><</link>></p>
+<p><<link "The bright door: fetch a friend to help.">><<set $heartChoice to "help">><<goto "Emberhollow - Heart Door">><</link>></p>
+<</if>>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow - Heart Door
+<<nobr>>
+<<if $heartTrialDone != 1>>
+<<set $heartTrialDone to 1>>
+<<addClue "heartTrial" "The Trial of Heart has no wrong door. Kindness takes many shapes.">>
+<<addDeed "heartTrial" "Open Heart" "You helped a lost bird in a way that felt right to you.">>
+<<addSeed "heart">>
+<</if>>
+<<if $heartChoice == "warm">>
+<p>You wrap your scarf around the bird. It tucks in, warm as toast.</p>
+<<elseif $heartChoice == "listen">>
+<p>You sit beside the bird and hum a soft tune. The bird stops shaking and hums along.</p>
+<<else>>
+<p>You run to Pip. Pip finds a soft basket, and together you set it on the ledge. The bird hops in.</p>
+<</if>>
+<p>The heart stone glows. “There is no wrong door,” says a gentle voice. “Only a caring heart.”</p>
+<<set $south to "[[Back to the Trial Grounds->Emberhollow - Trial Grounds]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Four Lights [Dialog]
+<<nobr>>
+<<answerbox "trialmaster" `{answers: ["6"], type: "digits", master: true, hints: ["Write the breaths in a row: 1, 2, 3, 4 and so on. Mark the fire flashes and the wing flashes.", "Fire flashes on 2, 4, 6. Wing flashes on 3, 6. Which number is in both lists?", "They flash together on breath 6."]}`>>
+<p><em>(Master Challenge)</em> Two lights shine over the trial stones. The fire light flashes every 2 breaths. The wing light flashes every 3 breaths. They flash together at the start.</p>
+<p>After how many breaths do they flash together again?</p>
+<<onright>>
+<<set $trialMasterSolved to 1>><<addDeed "trialLights" "Light Reader" "You found when two lights flash together.">>The four stones ring like bells. Close this window to go on.
+<<onwrong>>
+Write out each light's flashes. Find the first number in both lists.
+<</answerbox>>
+<</nobr>>
+:: Emberhollow - Egg Shelf
+<<nobr>>
+<<set $eggsMet to 1>>
+<p>A long shelf of warm stone holds a row of round eggs. They are blue, green and rose. A brass dial hangs above each one, with a needle that moves.</p>
+<<if $eggGaugeSolved == 1>>
+<p>The eggs rest at just the right warmth. One of them gives a tiny wiggle.</p>
+<<else>>
+<p>An old dragon-nurse hums here. “The eggs are too cold,” she sighs. “I cannot read the dials with my tired eyes.”</p>
+<</if>>
+<<set $north to "[[Go to the Warm Stones->Egg Shelf - Warm Stones]]">>
+<<set $west to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Egg Shelf - Warm Stones
+<<nobr>>
+<p>A pile of round stones glows by the river. Warm stones can be set beside an egg to heat it up.</p>
+<<set $action to []>>
+<<if $eggGaugeSolved != 1>><<set $action.push({text: "Read the Gauge", dialog: "Dialog - Read the Gauge", goto: "Egg Shelf - Warm Stones"})>><</if>>
+<<if $eggGaugeSolved == 1 and $eggMasterSolved != 1>><<set $action.push({text: "Average the Gauges", dialog: "Dialog - Average the Gauges", goto: "Egg Shelf - Warm Stones"})>><</if>>
+<<set $south to "[[Back to the Egg Shelf->Emberhollow - Egg Shelf]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Read the Gauge [Dialog]
+<<nobr>>
+<<answerbox "egggauge" `{answers: setup.isCozy() ? ["2"] : ["3"], type: "digits", hints: ["Find the needle. Find the number the egg likes. Count how far apart they are.", setup.isCozy() ? "The gap is 10. Each stone adds 5. How many 5s make 10?" : "Try 2 stones, then 3, then 4. Which total is inside the happy range?", setup.isCozy() ? "The answer is: 2." : "The answer is: 3. That makes 46."]}`>>
+<<if setup.isCozy()>>
+<p>The gauge needle points to <strong>25</strong>. The egg likes <strong>35</strong>. Each warm stone adds <strong>5</strong>.</p>
+<p>How many stones do you need?</p>
+<<else>>
+<p>The needle points to <strong>28</strong>. The happy range is <strong>41 to 50</strong>. Each warm stone adds <strong>6</strong>. Too hot is not safe.</p>
+<p>How many stones put the egg in the happy range?</p>
+<</if>>
+<<onright>>
+<<set $eggGaugeSolved to 1>><<addClue "eggGauge" "A gauge shows how warm something is. Compare the needle to the number you want.">>The egg glows and gives a happy wiggle. Close this window to go on.
+<<onwrong>>
+Not yet right. Add the stones one at a time and watch the needle.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Average the Gauges [Dialog]
+<<nobr>>
+<<answerbox "eggaverage" `{answers: ["38"], type: "digits", master: true, hints: ["An average is the total divided by how many there are.", "Add the four readings: 31 + 37 + 40 + 44. Then divide by 4.", "The total is 152. Divided by 4, the average is 38."]}`>>
+<p><em>(Master Challenge)</em> Four eggs sit on a shelf. Their gauges read 31, 37, 40 and 44. The nurse will set the shelf to the average. The happy range is 36 to 40.</p>
+<p>What is the average? (It is also in the happy range.)</p>
+<<onright>>
+<<set $eggMasterSolved to 1>><<addDeed "eggAverage" "Egg Warmer" "You found the average warmth of four eggs.">>The nurse sets the shelf to 38. All four eggs wiggle. Close this window to go on.
+<<onwrong>>
+Add all four readings. Then divide the total by 4.
+<</answerbox>>
+<</nobr>>
+:: Emberhollow - Sorrel's Story
+<<nobr>>
+<<set $sorrelStoryTold to 1>>
+<p>Sorrel sits by the glowing river. The steam rises like a soft cloud.</p>
+<p>“A boy came to my cave one summer,” he says. “He shared his cake with me. We counted stars until the sky turned pink.”</p>
+<p>“He came back every year. He grew taller. Then one year, he did not come.”</p>
+<p>Sorrel looks at the water. “Did he forget me, do you think?”</p>
+<p><<link "“No. He grew up, but he kept you in his heart.”">><<set $sorrelStoryAnswer to "kept">><<goto "Emberhollow - Sorrel's Answer">><</link>></p>
+<p><<link "“Maybe. But you had a good time while it lasted.”">><<set $sorrelStoryAnswer to "honest">><<goto "Emberhollow - Sorrel's Answer">><</link>></p>
+<p><<link "“I will never forget you, Sorrel. I promise.”">><<set $sorrelStoryAnswer to "promise">><<goto "Emberhollow - Sorrel's Answer">><</link>></p>
+<</nobr>>
+:: Emberhollow - Sorrel's Answer
+<<nobr>>
+<<addClue "sorrelStory" "Sorrel told you about the boy who stopped visiting. You answered him from your heart.">>
+<<if $sorrelStoryAnswer == "kept">>
+<p>Sorrel's eyes shine. “A friend can live in your heart,” he says. “I like that. I will keep him there.”</p>
+<<elseif $sorrelStoryAnswer == "honest">>
+<p>Sorrel thinks for a long breath. “Yes,” he says. “It was a good time. I am glad it happened.”</p>
+<<else>>
+<p>Sorrel lifts his head. “A promise,” he says softly. “I will hold you to it, friend. And I will keep mine too.”</p>
+<</if>>
+<p>He leans against you, warm as a stone in the sun.</p>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow - Sorrel's Choice
+<<nobr>>
+<<set $sorrelOffered to 1>>
+<p>The Lantern Hall is a wide cave with a dark lantern in the middle. Dragons gather round. Elder Cinderwing lies at the front, half asleep.</p>
+<p>“Sorrel,” she says. “This is your home. There is a ledge for you here, and a family. You may stay.”</p>
+<p>Sorrel looks at his cousins. He looks at you. The hall is very quiet.</p>
+<<set $sorrelChoseYou to 1>>
+<p>“I love my family,” he says. “But I made a promise to my friend. I am going on.”</p>
+<p>Green and Gold nod. “Come visit,” they say, without teasing.</p>
+<<set $north to "[[Light the Lantern->Emberhollow - Lantern Lit]]">>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow - Lantern Lit
+<<nobr>>
+<<if $emberDone != 1>>
+<<set $emberDone to 1>>
+<<lightLantern "Dragonfire Lantern">>
+<<addStar "dragonfireLantern" "You lit the Dragonfire Lantern">>
+<<addDeed "dragonfireLantern" "Dragonfire Keeper" "Sorrel lit the Dragonfire Lantern, and chose to go on with you.">>
+<<addClue "emberPage" "Sorrel lit the Dragonfire Lantern with his own fire. Cinderwing warned that dragons sleep long after spending their fire.">>
+<</if>>
+<p>Sorrel takes a deep breath. He does not blow a big blaze. He lets out a small, bright flame, like a candle.</p>
+<p>The lantern wakes. It glows orange and gold, and the whole hall warms.</p>
+<p>Sorrel yawns. “Oh,” he says. “That made me sleepy.”</p>
+<p>Elder Cinderwing smiles. “That is how it is. A dragon who spends his fire must rest, little one. Remember that.”</p>
+<<if $sorrelStoryAnswer == "kept">>
+<p>Sorrel nuzzles you. “A friend in the heart is never far,” he says.</p>
+<<elseif $sorrelStoryAnswer == "honest">>
+<p>Sorrel nods at you. “Thank you for telling me true,” he says.</p>
+<<else>>
+<p>Sorrel winks. “Remember your promise,” he says. “I will remember mine.”</p>
+<</if>>
+<<set $north to "[[Say Goodbye to Emberhollow->Emberhollow - Departure]]">>
+<<set $south to "[[Back to the Hollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Emberhollow - Departure
+<<nobr>>
+<<addClue "emberJournal" "Journal page, Emberhollow: home is where your friends are. The Dragonfire Lantern glows orange.">>
+<p>Pip waves a tiny wing. “Come back soon!” Green and Gold race along the ledge, calling goodbye.</p>
+<p>Elder Cinderwing has fallen asleep with a smile. A wisp of steam rises from her nose.</p>
+<p>Sorrel stretches his wings. “Where to?” he asks. The flame door shimmers behind you.</p>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<set $north to "[[Look Around Emberhollow->Emberhollow Hollow]]">>
+<<include Navigation>>
+<</nobr>>

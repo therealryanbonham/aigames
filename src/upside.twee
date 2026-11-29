@@ -1,0 +1,353 @@
+:: Topsy Turvy Crossroads
+<<nobr>>
+<p>Four paths meet under a swirly sky. A wooden sign spins in slow circles. All its arrows say, “This way!”</p>
+<p>To the east, fruit hangs from upside-down trees. To the west, a crooked tower of books leans in the breeze. To the south, ribbons flutter over a green field.</p>
+<<set $north to "[[Back to the Shore->Topsy Turvy Shore]]">>
+<<set $east to "[[Upside-Down Orchard]]">>
+<<set $west to "[[Backwards Library]]">>
+<<set $south to "[[Weathervane Festival]]">>
+<<include Navigation>>
+<</nobr>>
+:: Upside-Down Orchard
+<<nobr>>
+<p>Pear trees grow here with their roots in the clouds. Fruit does not fall down. It falls <em>up</em>, and it plops into the sky.</p>
+<<if $orchardSolved == 1>>
+<p>A gumdrop tree glows at the back of the orchard, now that you know the way.</p>
+<<else>>
+<p>At the back, a shelf of fruit sits under a big basket. Far behind it, you spot something sparkly and colorful.</p>
+<</if>>
+<<set $action to [{text: "Watch the Fruit", dialog: "Dialog - Falling Fruit", goto: "Upside-Down Orchard"}]>>
+<<if $orchardSolved != 1>><<set $action.push({text: "Shake the Fruit Shelf", dialog: "Dialog - Orchard Shelf", goto: "Upside-Down Orchard"})>><</if>>
+<<if $orchardSolved == 1 and $orchardFlipSolved != 1>><<set $action.push({text: "Try the Flip Stone", dialog: "Dialog - Orchard Flip Stone", goto: "Upside-Down Orchard"})>><</if>>
+<<if $orchardSolved == 1>><<set $north to "[[Go to the Gumdrop Tree->Orchard - Gumdrop Tree]]">><</if>>
+<<set $east to "[[Follow the Forest Path->Right-Side-Up Path]]">>
+<<set $west to "[[Back to the Crossroads->Topsy Turvy Crossroads]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Falling Fruit [Dialog]
+<<nobr>>
+<p>You toss a plum into the air. It floats up, up, up. Then it bumps a cloud and bounces gently back.</p>
+<p>A tiny sign nearby says: <em>Look up before you pick.</em></p>
+<</nobr>>
+:: Dialog - Orchard Shelf [Dialog]
+<<nobr>>
+<<answerbox "orchardorder" `{answers: [setup.isCozy() ? "plum,pear,apple" : "plum,fig,pear,apple"], type: "seq", vocab: ["apple", "pear", "fig", "plum"], hints: ["Fruit falls up. Which fruit sits closest to the basket? That one lands first.", "The basket is at the top. The highest fruit lands first. The lowest fruit lands last.", setup.isCozy() ? "Type: plum, pear, apple" : "Type: plum, fig, pear, apple"]}`>>
+<p>Fruit here falls up. A basket hangs at the top of the shelf. You shake the shelf.</p>
+<<if setup.isCozy()>>
+<p>From the bottom step up, the fruit is: apple, pear, plum.</p>
+<<else>>
+<p>From the bottom step up, the fruit is: apple, pear, fig, plum.</p>
+<</if>>
+<p>In what order do the fruits land in the basket? Type them, first to last.</p>
+<<onright>>
+<<set $orchardSolved to 1>><<addClue "orchardRule" "In the Upside-Down Orchard, fruit falls up. The fruit nearest the basket lands first.">>Plop, plop, plop! The basket fills. A path to the Gumdrop Tree opens. Close this window to go on.
+<<onwrong>>
+Splat! A pear bonks you on the nose. Try again.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Orchard Flip Stone [Dialog]
+<<nobr>>
+<<answerbox "orchardflip" `{answers: ["4", "four"], type: "digits", master: true, hints: ["Start with 5. Count the ticks going up. Then count the ticks going down.", "After 3 ticks up, the pear is 2 steps below the basket. Then it moves away.", "The answer is: 4."]}`>>
+<p>A glowing Flip Stone turns the pull around. <em>(Master Challenge)</em></p>
+<p>A pear sits 5 steps below the basket. Each tick, it moves 1 step up. After 3 ticks, you tap the Flip Stone. Now the pear falls 1 step down each tick. Two more ticks pass.</p>
+<p>How many steps below the basket is the pear now?</p>
+<<onright>>
+<<set $orchardFlipSolved to 1>><<addDeed "orchardFlip" "Gravity Tamer" "You flipped the pull of the orchard and counted every step.">>The pear settles with a happy thump. Close this window to go on.
+<<onwrong>>
+The pear bobs up and down. Count again, one tick at a time.
+<</answerbox>>
+<</nobr>>
+:: Orchard - Gumdrop Tree
+<<nobr>>
+<p>The Gumdrop Tree hangs from the sky like a giant chandelier. Gumdrops shine on every branch, in red, blue, gold and green.</p>
+<p>The tree hums a sleepy tune. A small seed pod dangles near your hand.</p>
+<<set $action to []>>
+<<if $seedGiven != 1>><<set $action.push({text: "Ask for a Seed", dialog: "Dialog - Gumdrop Tree Gift", goto: "Orchard - Gumdrop Tree"})>><</if>>
+<<set $south to "[[Back to the Orchard->Upside-Down Orchard]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Gumdrop Tree Gift [Dialog]
+<<nobr>>
+<p>“Please,” you say, “may I have one seed?” The tree sways. A seed pod pops open and drops a shiny seed into your hand.</p>
+<p>It feels warm. It seems to want to point down at the ground.</p>
+<<set $seedGiven to 1>>
+<<addToInv "Gumdrop Seed" '<i class="fas fa-seedling"></i> Gumdrop Seed'>>
+<<addClue "gumdropSeed" "The Gumdrop Tree gave me a warm seed. Maybe it can make something right side up.">>
+<<addStar "gumdropTree" "The Gumdrop Tree trusts you">>
+<</nobr>>
+:: Right-Side-Up Path
+<<nobr>>
+<<if $seedPlanted == 1>>
+<p>A green path winds through a little forest. Here the sky is above and the grass is below. Leaves rustle the usual way. It feels odd to feel normal!</p>
+<p>A cozy house stands at the end of the path, and smoke curls from its chimney.</p>
+<<else>>
+<p>The trees here hang by their roots. The path is a muddle of ground and sky. A small round patch of dirt sits in the middle, as if waiting for something.</p>
+<</if>>
+<<set $action to []>>
+<<if $seedPlanted != 1 and $inventory.has("Gumdrop Seed") != false>><<set $action.push({text: "Plant the Gumdrop Seed", dialog: "Dialog - Plant the Seed", goto: "Right-Side-Up Path"})>><</if>>
+<<if $seedPlanted == 1>><<set $east to "[[Go to the House->Right-Side-Up House]]">><</if>>
+<<set $west to "[[Back to the Orchard->Upside-Down Orchard]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Plant the Seed [Dialog]
+<<nobr>>
+<p>You press the seed into the dirt. A green shoot pops up. It grows into a tiny tree, then a big one. A wave of calm ripples out from its roots.</p>
+<p>The forest tips and turns, slowly, until it stands the right way up. A path now leads east to a little house.</p>
+<<set $seedPlanted to 1>>
+<<removeFromInv "Gumdrop Seed">>
+<<addDeed "rightSideUp" "Right Side Up" "You planted a gumdrop seed and turned part of the island the right way up.">>
+<<addStar "seedPlanted" "A part of the island stands right side up">>
+<<addSeed "garden">>
+<</nobr>>
+:: Right-Side-Up House
+<<nobr>>
+<p>The house has a round door and a crooked chimney. Window boxes hold sleepy red flowers.</p>
+<p>Inside, an old woman sits in a rocking chair. She waves you in. “Come in, dear. It is so nice to meet someone who stands up straight!”</p>
+<<set $action to [{text: "Talk to Granny Tipple", dialog: "Dialog - Granny Tipple", goto: "Right-Side-Up House"}]>>
+<<if $houseRiddleSolved != 1>><<set $action.push({text: "Hear Her Riddle", dialog: "Dialog - House Riddle", goto: "Right-Side-Up House"})>><</if>>
+<<if $houseRiddleSolved == 1 and $houseCupsSolved != 1>><<set $action.push({text: "Count the Teacups", dialog: "Dialog - Teacup Shelves", goto: "Right-Side-Up House"})>><</if>>
+<<set $west to "[[Back to the Path->Right-Side-Up Path]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Granny Tipple [Dialog]
+<<nobr>>
+<<if $houseRiddleSolved == 1>>
+<p>“You are clever,” says Granny Tipple. “The festival to the south will love you. Tell the Chief hello from me.”</p>
+<<else>>
+<p>“I am Granny Tipple,” she says. “I stood on my head for a hundred years. Now I like the world flat on the ground. I have a riddle for you, if you like. It is about a friend of the wind.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - House Riddle [Dialog]
+<<nobr>>
+<<answerbox "houseriddle" `{answers: ["weathervane", "weather vane", "wind vane", "vane", "weathercock"], type: "text", hints: ["It sits high on a roof, and it moves when the wind blows.", "It points to where the wind is going. The festival is named after it.", "The answer is: weathervane."]}`>>
+<p>“I stand on one leg, high on a roof. I turn to show which way the wind goes. What am I?”</p>
+<<onright>>
+<<set $houseRiddleSolved to 1>><<addClue "houseRiddle" "Granny Tipple said a weathervane turns to show where the wind goes.">>“Yes!” Granny Tipple claps. “Have some tea!” Close this window to go on.
+<<onwrong>>
+Granny Tipple smiles. “Think of a roof on a windy day.”
+<</answerbox>>
+<</nobr>>
+:: Dialog - Teacup Shelves [Dialog]
+<<nobr>>
+<<answerbox "housecups" `{answers: ["6", "six"], type: "digits", master: true, hints: ["Find how many shelves there are. Then see how many are lent.", "12 cups, 3 on each shelf, makes 4 shelves. She lends 2 shelves.", "The answer is: 6."]}`>>
+<p>Granny Tipple has 12 teacups. She puts 3 on each shelf. She lends 2 shelves of cups to the festival. <em>(Master Challenge)</em></p>
+<p>How many cups stay at home?</p>
+<<onright>>
+<<set $houseCupsSolved to 1>><<addDeed "teacups" "Tea Counter" "You counted Granny Tipple's cups with ease.">>She pours you a cup of warm cocoa. Close this window to go on.
+<<onwrong>>
+Count the shelves first.
+<</answerbox>>
+<</nobr>>
+:: Backwards Library
+<<nobr>>
+<p>The library hangs in a crooked tree house. Its door says <em>YRARBIL</em>. Rows of books glow on the shelves, and every title is in mirror writing.</p>
+<<if $quillMet != 1>>
+<p>A small brown bat dangles from a beam. She squeaks at you, but her words come out backwards.</p>
+<<else>>
+<p>Quill the bat hangs from her beam, tapping a wing to the beat of a tune.</p>
+<</if>>
+<<set $action to [{text: "Talk to Quill", dialog: "Dialog - Quill the Bat", goto: "Backwards Library"}]>>
+<<set $action.push({text: "Look at the Mirror Books", dialog: "Dialog - Mirror Books", goto: "Backwards Library"})>>
+<<if $quillMet == 1 and $mirrorBookSolved != 1>><<set $action.push({text: "Find Quill's Book", dialog: "Dialog - Mirror Spine", goto: "Backwards Library"})>><</if>>
+<<if $mirrorBookSolved == 1>><<set $north to "[[Climb to the Cipher Shelf->Library - Cipher Shelf]]">><</if>>
+<<set $east to "[[Back to the Crossroads->Topsy Turvy Crossroads]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Quill the Bat [Dialog]
+<<nobr>>
+<<if $quillMet != 1>>
+<p>“Olleh!” squeaks the bat. You tilt your head. She laughs. “That means hello! I am Quill. I talk backwards when I am excited. Read my words from the end, and we will get along.”</p>
+<p>“I lost my favorite book. Its title is written on the spine. Mirror writing makes me dizzy! Will you read it?”</p>
+<<set $quillMet to 1>>
+<<elseif $mirrorBookSolved != 1>>
+<p>“Gnihtyna?” Quill asks, then laughs. “I mean, anything yet? Look at the spine again. Read it from the last letter to the first.”</p>
+<<else>>
+<p>Quill hugs her book. “Boj taerg! That means great job! Climb to the cipher shelf if you want a tougher test.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Mirror Books [Dialog]
+<<nobr>>
+<p>One book is called <em>EGAP TSRIF</em>. Another is <em>YAD ECIN</em>. A tiny book on the floor squeaks, <em>OLLEH!</em></p>
+<p>You hold a page up to a puddle. The puddle shows the words the right way round.</p>
+<<addClue "mirrorTrick" "Mirror writing reads right when you read it from the last letter to the first.">>
+<</nobr>>
+:: Dialog - Mirror Spine [Dialog]
+<<nobr>>
+<<answerbox "mirrorbook" `{answers: ["moon", "the moon", "blue lake", "bluelake"], type: "text", hints: ["Read the letters from the end to the start.", "Take the last letter first, then the next to last, and so on.", setup.isCozy() ? "The answer is: moon." : "The answer is: blue lake."]}`>>
+<<if setup.isCozy()>>
+<p>Quill's book has a spine that says <strong>NOOM</strong>. What is the title, read the right way?</p>
+<<else>>
+<p>Quill's book has a spine that says <strong>EKAL EULB</strong>. What is the title, read the right way?</p>
+<</if>>
+<<onright>>
+<<set $mirrorBookSolved to 1>><<addClue "quillBook" "Quill's lost book has a mirror title. I found it by reading backwards.">><<addStar "quillBook" "You found Quill's book">><<addSeed "quill">>You pull the book from the shelf. Quill squeals with joy. A stairway to the cipher shelf unrolls. Close this window to go on.
+<<onwrong>>
+That is not a title. Try reading the other way.
+<</answerbox>>
+<</nobr>>
+:: Library - Cipher Shelf
+<<nobr>>
+<p>The top shelf is lit by fireflies. Every book here is written in a secret code. A note is taped to the wood.</p>
+<p><em>Each letter is one step later in the alphabet. HAT is written IBU.</em></p>
+<<if $cipherSolved == 1>><p>The fireflies spell BERRY and blink goodbye.</p><</if>>
+<<set $action to []>>
+<<if $cipherSolved != 1>><<set $action.push({text: "Crack the Cipher", dialog: "Dialog - Cipher Shelf", goto: "Library - Cipher Shelf"})>><</if>>
+<<set $south to "[[Back Down->Backwards Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Cipher Shelf [Dialog]
+<<nobr>>
+<<answerbox "ciphershelf" `{answers: ["berry", "berries"], type: "text", master: true, hints: ["Each letter in the code is one step later. So go one step back for each letter.", "C goes back to B. F goes back to E. Do the same for the rest.", "The answer is: berry."]}`>>
+<p>Quill hides a snack in the cipher shelf. Its name is written in code: <strong>CFSSZ</strong>. <em>(Master Challenge)</em></p>
+<p>Remember, HAT is written IBU. What is the snack?</p>
+<<onright>>
+<<set $cipherSolved to 1>><<addDeed "cipherShelf" "Code Cracker" "You solved Quill's secret cipher.">>You find a bowl of berries behind the book. Quill gives a happy squeak. Close this window to go on.
+<<onwrong>>
+Go one step back for each letter.
+<</answerbox>>
+<</nobr>>
+:: Clock Tower of Tuesday
+<<nobr>>
+<p>A tall, crooked tower rises over the town. Its clock has two moons, one sun, and no numbers. A banner reads <em>It is Tuesday.</em></p>
+<<if $clockFixed == 1>>
+<p>The bells ring in a sweet, steady song. Pendle the tower keeper hums as he polishes the gears.</p>
+<<else>>
+<p>An old man in a nightcap yawns by the door. “Pendle,” he says. “I keep the tower. It is stuck on Tuesday. It has been Tuesday for years.”</p>
+<</if>>
+<<set $action to [{text: "Talk to Pendle", dialog: "Dialog - Pendle", goto: "Clock Tower of Tuesday"}]>>
+<<if $clockFixed != 1>><<set $action.push({text: "Set the Bells", dialog: "Dialog - Set the Bells", goto: "Clock Tower of Tuesday"})>><</if>>
+<<if $clockFixed == 1 and $towerLieSolved != 1>><<set $action.push({text: "Hear Pendle's Story", dialog: "Dialog - Pendle Story", goto: "Clock Tower of Tuesday"})>><</if>>
+<<set $west to "[[Back to the Green->Weathervane Festival]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Pendle [Dialog]
+<<nobr>>
+<<if $clockFixed == 1>>
+<p>“Wednesday at last!” says Pendle. “The bells ring in order, and now the festival can start.”</p>
+<<else>>
+<p>“The bells ring the day, one by one,” says Pendle. “But they got mixed up. Put the bells in order, and time will move again.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Set the Bells [Dialog]
+<<nobr>>
+<<answerbox "towerorder" `{answers: [setup.isCozy() ? "bake,sell,eat" : "bake,sell,eat,sweep"], type: "seq", vocab: ["bake", "sell", "eat", "sweep"], hints: ["Think about a baker's day. What happens first, before anyone can buy bread?", "First the baker bakes. Then the bread is sold. Then it is eaten.", setup.isCozy() ? "Type: bake, sell, eat" : "Type: bake, sell, eat, sweep"]}`>>
+<<if setup.isCozy()>>
+<p>The bells ring in a jumble: <strong>Eat, Bake, Sell</strong>.</p>
+<<else>>
+<p>The bells ring in a jumble: <strong>Sweep, Eat, Bake, Sell</strong>.</p>
+<</if>>
+<p>Put the baker's day in the right order, first to last.</p>
+<<onright>>
+<<set $clockFixed to 1>><<addClue "towerFixed" "I fixed the Clock Tower of Tuesday. Now the festival can start.">><<addDeed "clockTower" "Keeper of Time" "You put the bells in order and set the clock moving.">>The bells ring in the right order. Bong, bong, bong! The clock hands spin, and the banner changes to Wednesday. Close this window to go on.
+<<onwrong>>
+The bells clang in a muddle. Try again.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Pendle Story [Dialog]
+<<nobr>>
+<<answerbox "towerlie" `{answers: ["breakfast", "the breakfast"], type: "text", master: true, hints: ["Which meal happens in the morning?", "Pendle said he ate it after the noon meal. Is that the right time?", "The answer is: breakfast."]}`>>
+<p>Pendle tells a story. <em>(Master Challenge)</em></p>
+<p>“I woke at dawn. At noon, I ate my lunch. After lunch, I ate my breakfast. At night, I went to bed.”</p>
+<p>One meal was eaten at the wrong time. Which meal is it?</p>
+<<onright>>
+<<set $towerLieSolved to 1>><<addDeed "pendleStory" "Story Detective" "You found the mistake in Pendle's story.">>Pendle chuckles. “Sharp as a pin!” Close this window to go on.
+<<onwrong>>
+Pendle winks. “Read the story again.”
+<</answerbox>>
+<</nobr>>
+:: Weathervane Festival
+<<nobr>>
+<<if $villageChiefInCage != 0>>
+<p>A green field is dotted with empty stalls. Weathervane ribbons hang limp. A villager sighs. “We cannot have a festival while our Chief is missing.”</p>
+<p>Maybe the mountain holds a clue. Come back when he is free.</p>
+<<elseif $clockFixed != 1>>
+<p>Stalls and ribbons fill the green, but the festival bell is silent. A villager points east. “The tower is stuck on Tuesday. The festival cannot begin until it rings.”</p>
+<<else>>
+<p>Bells ring across the green! Stalls sell sweet bread and kites. A big rooster-shaped weathervane spins on a pole. The Chief waves from the stage.</p>
+<<if $festivalTrust gte 3>><p>The Chief beams at you. “My trusted friend!”</p><</if>>
+<</if>>
+<<set $action to []>>
+<<if $villageChiefInCage == 0 and $clockFixed == 1>>
+<<set $action.push({text: "Talk to the Chief", dialog: "Dialog - Festival Chief", goto: "Weathervane Festival"})>>
+<<if $festWindDone != 1>><<set $action.push({text: "Play Wind Guess", dialog: "Dialog - Wind Guess", goto: "Weathervane Festival"})>><</if>>
+<<if $festRingDone != 1>><<set $action.push({text: "Play Ring Toss", dialog: "Dialog - Ring Toss", goto: "Weathervane Festival"})>><</if>>
+<<if $festParadeDone != 1 and $paradeHeard == 1>><<set $action.push({text: "Lead the Parade", dialog: "Dialog - Parade Memory", goto: "Weathervane Festival"})>><</if>>
+<<if $festivalTrust gte 3 and $chiefSecretTold != 1>><<set $action.push({text: "Hear the Chief's Secret", dialog: "Dialog - Chief Secret", goto: "Weathervane Festival"})>><</if>>
+<<if $festivalTrust gte 3 and $festMasterDone != 1>><<set $action.push({text: "Try the Grand Spin", dialog: "Dialog - Grand Spin", goto: "Weathervane Festival"})>><</if>>
+<</if>>
+<<set $north to "[[Back to the Crossroads->Topsy Turvy Crossroads]]">>
+<<set $east to "[[To the Clock Tower->Clock Tower of Tuesday]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Festival Chief [Dialog]
+<<nobr>>
+<<if $paradeHeard != 1>>
+<p>“Welcome, friend!” says the Chief. “You freed me, and I would like to thank you with a party. Play three games, and I will trust you with an old secret.”</p>
+<p>“First, the parade. It goes in this order: <strong><<if setup.isCozy()>>drum, flute, bell<<else>>drum, flute, bell, whistle<</if>></strong>. Remember it, please!”</p>
+<<set $paradeHeard to 1>>
+<<addClue "paradeOrder" `"The parade order is " + (setup.isCozy() ? "drum, flute, bell." : "drum, flute, bell, whistle.")`>>
+<<else>>
+<p>“Three games,” says the Chief. “Wind Guess, Ring Toss and the Parade. Finish them all, and we will talk.”</p>
+<<if $festivalTrust gte 3>><p>“You did it! Come, I have a story for you.”</p><</if>>
+<</if>>
+<</nobr>>
+:: Dialog - Wind Guess [Dialog]
+<<nobr>>
+<<answerbox "festwind" `{answers: [setup.isCozy() ? "east" : "west"], type: "text", hints: ["Picture yourself facing north. Right is the side of your right hand.", setup.isCozy() ? "North, then turn right. The next way around the compass is east." : "North, right to east, right to south, right to west.", setup.isCozy() ? "The answer is: east." : "The answer is: west."]}`>>
+<<if setup.isCozy()>>
+<p>The weathervane rooster faces north. Then it turns right once. Which way does it face?</p>
+<<else>>
+<p>The weathervane rooster faces north. Then it turns right three times. Which way does it face?</p>
+<</if>>
+<<onright>>
+<<set $festWindDone to 1>><<set $festivalTrust to $festivalTrust + 1>><<addStar "festWind" "Wind Guess winner">>The rooster spins and points just right. The crowd cheers. Close this window to go on.
+<<onwrong>>
+The rooster wobbles. Try again.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Ring Toss [Dialog]
+<<nobr>>
+<<answerbox "festring" `{answers: [setup.isCozy() ? "11" : "18"], type: "digits", hints: ["Add the scores one at a time.", setup.isCozy() ? "2 plus 5 is 7. Then add 4." : "3 plus 4 is 7. Add 6, then add 5.", setup.isCozy() ? "The answer is: 11." : "The answer is: 18."]}`>>
+<<if setup.isCozy()>>
+<p>Your rings land on pegs worth 2, 5 and 4 points. What is your total?</p>
+<<else>>
+<p>Your rings land on pegs worth 3, 4, 6 and 5 points. What is your total?</p>
+<</if>>
+<<onright>>
+<<set $festRingDone to 1>><<set $festivalTrust to $festivalTrust + 1>><<addStar "festRing" "Ring Toss winner">>Ding! The score board lights up. Close this window to go on.
+<<onwrong>>
+The score board blinks. Add again.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Parade Memory [Dialog]
+<<nobr>>
+<<answerbox "festparade" `{answers: [setup.isCozy() ? "drum,flute,bell" : "drum,flute,bell,whistle"], type: "seq", vocab: ["drum", "flute", "bell", "whistle"], hints: ["The Chief told you the order. Check your Journal for the clue.", "It starts with the loudest beat. A drum.", setup.isCozy() ? "Type: drum, flute, bell" : "Type: drum, flute, bell, whistle"]}`>>
+<p>The band waits for you to lead. Type the parade order the Chief told you.</p>
+<<onright>>
+<<set $festParadeDone to 1>><<set $festivalTrust to $festivalTrust + 1>><<addStar "festParade" "Parade leader">>Toot, tap and ring! The parade marches by in perfect order. Close this window to go on.
+<<onwrong>>
+The band sighs. Check your Journal.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Chief Secret [Dialog]
+<<nobr>>
+<p>The Chief sits beside you and speaks softly. “I told you about the whale. There is more.”</p>
+<p>“Long ago, a small Keeper gathered every dream that people forgot. He kept them in a quiet hollow. He grew lonely, for no one ever visited.”</p>
+<p>“The Nightmares are those lost dreams, gone wild. I do not think they are wicked. I think they want to be remembered.”</p>
+<p>He hands you a charm shaped like a rooster. “Take this. It will remind you that even a lonely thing can be a friend.”</p>
+<<set $chiefSecretTold to 1>>
+<<addToInv "Weathervane Charm" '<i class="fas fa-wind"></i> Weathervane Charm'>>
+<<addClue "chiefSecret" "The Chief says a lonely Keeper gathers forgotten dreams. The Nightmares are those dreams. They want to be remembered.">>
+<<addDeed "chiefTrust" "Trusted Friend" "The Chief trusted you with an old secret.">>
+<</nobr>>
+:: Dialog - Grand Spin [Dialog]
+<<nobr>>
+<<answerbox "festmaster" `{answers: ["16", "sixteen"], type: "digits", master: true, hints: ["Work in two parts: the fast turns, then the slow turns.", "Fast: 4 turns a minute for 3 minutes. Slow: half as many turns for 2 minutes.", "The answer is: 16."]}`>>
+<p>The big weathervane spins at 4 turns each minute for 3 minutes. Then the wind slows. It spins at half that speed for 2 more minutes. <em>(Master Challenge)</em></p>
+<p>How many turns does it make in all?</p>
+<<onright>>
+<<set $festMasterDone to 1>><<addDeed "grandSpin" "Wind Master" "You counted every turn of the Grand Spin.">>The weathervane slows and sparkles. Close this window to go on.
+<<onwrong>>
+Work out the fast turns first.
+<</answerbox>>
+<</nobr>>

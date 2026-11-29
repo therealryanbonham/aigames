@@ -1,0 +1,422 @@
+:: D6 Storybook Script [script]
+/* D6, part 1: Storybook Wood. New places hang off the M8 places with the nearby registry (no edits to the M8 passages).
+   Hook edit: the Book Door in Dreamway Observatory now leads to Voyage - Page Boat 1 (Storybook Wood - Arrival is the Landing's link).
+   Registrations wait for :storyready because deep-core.twee compiles before this file but its helpers are only safe to call then. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  const stage = k => setup.errand.stage(k);
+  $(document).one(':storyready', function () {
+    setup.voyage.define('pageboat', {
+      title: 'The Page Boat',
+      lines: { a: 'You turned the page, and the paper sea turned with it.', b: 'You folded a sail, and the little boat leaned into the wind.', c: 'You drew a wave, and the boat rode it like a friend.' }
+    });
+    setup.errand.define('chapterMissing', { title: 'The Missing Chapter', steps: ['Bartholomew lost a chapter. Look in the Chapter Pond and behind the lamp in the Reading Nook.', 'You have both pages. Read the chapter out loud in the Clearing.'] });
+    setup.errand.define('secretSaid', { title: 'A Secret Said Out Loud', steps: ['Dame Chatterwing has a secret she wants to say out loud, safely. Listen at the Whisper Bench.', 'You heard how the secret goes wrong on the bench. Tell it right in Gossip Glade.'] });
+    setup.errand.define('fourthHouse', { title: 'A House for the Fourth Builder', steps: ['The Builders need a little house for a fourth builder. Look in the Tool Shed for a small hammer.', 'You have the hammer. Visit the Fourth Little House, choose a door and finish it.'] });
+    setup.errand.define('woodBook', { title: 'A Book in the Wood', steps: ['A book from the Backwards Library sits in the Reading Nook. A moon-kite from the Treehouse can carry it to Quill.'], moon: 1, reply: 'Errand - Wood Book Returned' });
+    // places off the wood
+    setup.addNearby('Storybook Wood Clearing', 'Storybook Wood - Reading Nook', 'Duck into the Reading Nook');
+    setup.addNearby('Storybook Wood Clearing', 'Storybook Wood - Bridge of Sentences', 'Cross to the Bridge of Sentences');
+    setup.addNearby('Storybook Wood Clearing', 'Storybook Wood - Chapter Pond', 'Walk down to the Chapter Pond');
+    setup.addNearby('Storybook Wood - Reading Nook', 'Storybook Wood - Index Stairs', 'Climb the Index Stairs');
+    setup.addNearby("Builders' Meadow", "Builders' Meadow - Tool Shed", 'Peek into the Tool Shed');
+    setup.addNearby("Builders' Meadow - Tool Shed", "Builders' Meadow - Fourth Little House", 'Visit the Fourth Little House', () => stage('fourthHouse') >= 2 || setup.errand.isDone('fourthHouse'));
+    setup.addNearby('Beanstalk Garden', 'Beanstalk Garden - Seed Shed', 'Step into the Seed Shed');
+    setup.addNearby('Beanstalk Garden - Tall Roots', 'Beanstalk Garden - Top Leaf', 'Climb to the Top Leaf');
+    setup.addNearby('Gossip Glade', 'Storybook Wood - Margin Path', 'Follow the Margin Path');
+    setup.addNearby('Gossip Glade', 'Gossip Glade - Whisper Bench', 'Sit on the Whisper Bench');
+    setup.addNearby('Gossip Glade', 'Gossip Glade - Feather Post', 'Visit the Feather Post');
+    // maps
+    setup.mapAdd('storybook', ['Storybook Wood - Reading Nook', 'Storybook Wood - Index Stairs', 'Storybook Wood - Bridge of Sentences', 'Storybook Wood - Margin Path', 'Storybook Wood - Chapter Pond',
+      "Builders' Meadow - Tool Shed", "Builders' Meadow - Fourth Little House", 'Beanstalk Garden - Seed Shed', 'Beanstalk Garden - Top Leaf', 'Gossip Glade - Whisper Bench', 'Gossip Glade - Feather Post',
+      'Voyage - Page Boat 1', 'Voyage - Page Boat Event', 'Voyage - Page Boat Landing']);
+    // return visits and errand actions
+    setup.addAction('Storybook Wood Clearing', { text: 'Ask Bartholomew about a missing chapter', dialog: 'Dialog - Bartholomew Visit 2', gate: () => !!V().storyEnding });
+    setup.addAction('Storybook Wood Clearing', { text: 'Read the chapter out loud', dialog: 'Errand - Chapter Returned', gate: () => stage('chapterMissing') === 2 });
+    setup.addAction('Storybook Wood Clearing', { text: 'Visit Bartholomew again', dialog: 'Dialog - Bartholomew Visit 3', gate: () => setup.errand.isDone('chapterMissing') });
+    setup.addAction("Builders' Meadow", { text: 'Chat with the Builders again', dialog: 'Dialog - Builders Visit 2', gate: () => V().builderOrderSolved == 1 });
+    setup.addAction('Beanstalk Garden', { text: 'Visit the Gardener again', dialog: 'Dialog - Gardener Visit 2', gate: () => V().beanCauseSolved == 1 });
+    setup.addAction('Gossip Glade', { text: 'Chat with Dame Chatterwing again', dialog: 'Dialog - Chatterwing Visit 2', gate: () => V().retellSolved == 1 });
+    setup.addAction('Gossip Glade', { text: 'Tell the secret the right way', dialog: 'Errand - Secret Said', gate: () => stage('secretSaid') === 2 });
+    setup.addAction("Gossip Glade - Hooded Girl's Path", { text: 'Sit with the Hooded Girl again', dialog: 'Dialog - Hooded Girl Visit 2', gate: () => V().girlMet == 1 });
+  });
+})();
+:: Storybook Wood - Reading Nook
+<<nobr>>
+<p>A hollow tree holds a tiny reading room. A brass lamp hangs from a hook. Books lean on every shelf, and they smell of cedar and rain.</p>
+<<if setup.errand.stage("woodBook") == 0>><p><<look "Check the shelf for an overdue book" "Errand - Book in the Wood">></p><</if>>
+<p><<look "Look at the bookmark that sticks out" "Fragment - Bookmark at To Be Continued">></p>
+<<if setup.errand.stage("chapterMissing") == 1 and !setup.bit.has("flag", "chapterNook")>><p><<look "Look behind the lamp" "Errand - Chapter in the Nook">></p><</if>>
+<<include "Choice - Dragon Page">>
+<p><<link "Run a finger along the book spines">><<replace "#rn-line">>Each spine hums a different note. The green ones hum low. The red ones hum higher. You try not to giggle.<</replace>><</link>> <span id="rn-line"></span></p>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Dragon Page [choice]
+<<nobr>>
+<p>One book has a dragon on the cover. Its last page is blank, and a pencil hangs on a string. How should the dragon's story end?</p>
+<<choose "dragonPage">>
+<<opt "a" "A gentle, sad ending">>You write that the dragon misses an old friend. Then someone knocks. You feel a small ache, and then a small glow.<<nudge "kind" 1>>
+<<opt "b" "A silly ending">>You write that the dragon sneezes and blows a hundred bubbles. Every bubble holds a tiny birthday cake. You giggle at the page.<<nudge "curious" 1>>
+<<opt "c" "A brave ending">>You write that the dragon flies over the tallest mountain to find his friends. The pencil scratches fast, as if it wants to fly too.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Fragment - Bookmark at To Be Continued [fragment]
+<<addFragment "Bookmark at To Be Continued">>
+<<nobr>>
+<p>A paper bookmark sticks out of a thick book. The book stops in the middle of a page. The last line says <em>And then the Keeper</em>, and nothing more.</p>
+<p>The bookmark is warm, as if a hand just let go of it. You wonder who the Keeper was, and why the story stopped.</p>
+<</nobr>>
+:: Errand - Book in the Wood [errand]
+<<nobr>>
+<<errandStart "woodBook">>
+<<run setup.bit.add("flag", "woodBook")>>
+<p>A book sticks out of the lowest shelf. A purple stamp on the cover says <em>Backwards Library</em>. Inside, a slip reads: <em>Overdue. Please return, with a smile.</em></p>
+<p>You tuck it under your arm. Quill will want it back. A moon-kite from the Treehouse can carry it.</p>
+<</nobr>>
+:: Errand - Wood Book Returned [errand]
+<<nobr>>
+<<errandDone "woodBook">>
+<<warm "quill">>
+<p>The moon-kite flutters home with a scrap on its tail. The writing is backwards, so you hold it to a mirror. <em>The book from the wood! It had a pressed leaf inside. I will read it upside down tonight. Thank you. Quill.</em></p>
+<</nobr>>
+:: Errand - Chapter in the Nook [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "chapterNook")>>
+<<if setup.bit.has("flag", "chapterPond")>><<errandStage "chapterMissing" 2>><</if>>
+<p>Behind the lamp lies a folded page. It is damp at one corner, and the words are tiny. You can read the ending of a chapter about a lost lantern.</p>
+<<if setup.bit.has("flag", "chapterPond")>><p>It matches the page from the pond. Now you have the whole chapter. Read it out loud in the Clearing.</p><<else>><p>The beginning is missing. Maybe it floats somewhere wet.</p><</if>>
+<</nobr>>
+:: Storybook Wood - Index Stairs
+<<nobr>>
+<p>A narrow stair winds up inside the tree. Each step has a letter carved in it, from A at the bottom to Z at the top. Dust puffs up under your feet.</p>
+<<answerbox "indexstairs" `{answers: [setup.isCozy() ? "h" : "p"], type: "text", star: true, hints: ["Say the alphabet slowly as you climb.", setup.isCozy() ? "A, B, C, D, E, F, G. The next letter comes after G." : "M, N, O, P. Count three steps after M.", setup.isCozy() ? "The letter after G is H." : "Three steps after M is P."]}`>>
+<p><<if setup.isCozy()>>You stand on the step that comes right after G. Which letter is it?<<else>>You start on M and climb three steps up. Which letter do you reach?<</if>></p>
+<<onright>>
+The step under you clicks, and a small door pops open in the wall. <<link "Look inside">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the alphabet one step at a time.
+<</answerbox>>
+<<if setup.solved("indexstairs")>>
+<<addClue "indexHint" "In the Index Stairs, a note said: Friendship Pie wants a pinch of everyone you have helped. Remember who you helped.">>
+<p>In the little door lies a card. It says <em>Friendship Pie wants a pinch of everyone you have helped.</em> You write that in your Journal.</p>
+<</if>>
+<<set $south to "[[Back to the Reading Nook->Storybook Wood - Reading Nook]]">>
+<<include Navigation>>
+<</nobr>>
+:: Storybook Wood - Bridge of Sentences
+<<nobr>>
+<p>A rope bridge crosses a little stream. Each plank is a word, painted in black ink. The words say <em>Once... a... small... bridge... wished...</em> and then the planks run out.</p>
+<<include "Choice - Bridge Sentence">>
+<<companion "Bridge of Sentences">>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Bridge Sentence [choice]
+<<nobr>>
+<p>One plank is blank, with a brush on a string. What should the bridge wish for?</p>
+<<choose "bridgeSentence">>
+<<opt "a" "A funny wish">>You paint <em>to wear a hat</em>. The bridge giggles, and a little straw hat pops onto its middle post. It tips the hat at you.<<nudge "curious" 1>>
+<<opt "b" "A true wish">>You paint <em>to hold up friends</em>. The planks settle with a happy creak. The whole bridge feels steadier.<<nudge "kind" 1>>
+<<opt "c" "A hopeful wish">>You paint <em>to reach somewhere new</em>. The last plank stretches a little farther across the stream, as if it is looking.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Bridge of Sentences [moment]
+<<nobr>>
+<p>Sorrel reads the planks aloud as he walks. “Once. A. Small. Bridge.” He stops on the fourth plank and frowns. “What does <em>wished</em> mean, here? Does it want something?”</p>
+<p>He looks at his tail. It is the longest sentence on the bridge. “Maybe I will wait for the last word,” he says. “It might be a good one.”</p>
+<</nobr>>
+:: Storybook Wood - Margin Path
+<<nobr>>
+<p>The path is lined with scribbles. Tiny notes crowd the edges of every stone, written in pencil. <em>Check this. Not sure. Good bit!</em> A pencil sits in the grass, as if someone just stepped away.</p>
+<p><<look "Read the note on the biggest stone" "Fragment - Margin Note">></p>
+<<companion "Margin Path">>
+<<set $south to "[[Back to Gossip Glade->Gossip Glade]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Margin Note [fragment]
+<<addFragment "Margin Note">>
+<<nobr>>
+<p>The note is in neat, slanting writing. It says <em>He would have loved this ending.</em> There is no name. A tiny drawing of a round lantern sits beside it.</p>
+<p>You read it twice. Someone wrote it for someone who was not there to read it.</p>
+<</nobr>>
+:: Moment - Margin Path [moment]
+<<nobr>>
+<p>Sorrel bends over the stone. He reads the margin note slowly, with one claw tracing the words. Then he goes very quiet. His tail stops swishing.</p>
+<p>You wait. After a while he says, “That is how I say it, too. About a boy I knew.” He folds his wings. “Thank you for waiting.”</p>
+<</nobr>>
+:: Storybook Wood - Chapter Pond
+<<nobr>>
+<p>A round pond lies under the trees. Loose pages float on top, like leaves. Under the water, a bigger page glimmers, and the ink on it moves slowly.</p>
+<<answerbox "pondpages" `{answers: [setup.isCozy() ? "12" : "20"], type: "digits", star: true, hints: ["Count one row at a time.", setup.isCozy() ? "There are 3 rows. Each row has 4 pages." : "There are 6 rows of 4 pages. Four pages are blank.", setup.isCozy() ? "3 times 4 is 12." : "6 times 4 is 24. Take away 4 blank pages to get 20."]}`>>
+<p><<if setup.isCozy()>>Pages float in 3 rows, with 4 pages in each row. How many pages float on the pond?<<else>>Pages float in 6 rows, with 4 pages in each row. Four pages are blank. How many pages have writing?<</if>></p>
+<<onright>>
+The pages all drift to the edge and line up in a row. <<link "Look at the pond">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Count a row, and then count the rows.
+<</answerbox>>
+<<if setup.solved("pondpages")>>
+<<if setup.errand.stage("chapterMissing") == 1 and !setup.bit.has("flag", "chapterPond")>><p><<look "Lift the big page from the water" "Errand - Chapter in the Pond">></p><<else>><p>The big page rests on the shore, drying in the sun.</p><</if>>
+<</if>>
+<p><<look "Look at the drawing pinned to the post" "Fragment - Hooded Girl's Drawing">></p>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Chapter in the Pond [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "chapterPond")>>
+<<if setup.bit.has("flag", "chapterNook")>><<errandStage "chapterMissing" 2>><</if>>
+<p>The big page is heavy with water. It dries in your hands, and the words rise to the top. It is the start of a chapter about a lost lantern.</p>
+<<if setup.bit.has("flag", "chapterNook")>><p>It fits with the page from the Nook. Now you have the whole chapter. Read it out loud in the Clearing.</p><<else>><p>The end is missing. Maybe it hides behind a lamp.</p><</if>>
+<</nobr>>
+:: Fragment - Hooded Girl's Drawing [fragment]
+<<addFragment "Hooded Girl's Drawing">>
+<<nobr>>
+<p>A child's drawing is pinned to the post. It shows a round grey friend with a tiny lantern. Underneath, in careful letters, is written <em>For when you come back.</em></p>
+<p>The paper is old and soft. The grey friend has a very big smile, and one ear drawn too high.</p>
+<</nobr>>
+:: Builders' Meadow - Tool Shed
+<<nobr>>
+<p>The shed is tiny, with a crooked roof. Tools hang on nails, each with a chalk outline. One outline is empty, and the chalk has a small smudge, as if a hand just took it.</p>
+<<if setup.errand.stage("fourthHouse") == 1>><p><<link "Look in the grass behind the shed">><<errandStage "fourthHouse" 2>><<replace "#ts-line">>A little hammer lies in the clover, with the Builders' mark on the handle. You take it. Now the Fourth Little House can be finished.<</replace>><</link>> <span id="ts-line"></span></p><</if>>
+<<include "Choice - Story Stone Swap">>
+<<set $south to "[[Back to the Meadow->Builders' Meadow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Story Stone Swap [choice]
+<<nobr>>
+<p>A shelf of spare story stones sits by the door. A tiny sign says <em>Take a story. Leave a story.</em></p>
+<<choose "stoneSwap">>
+<<opt "a" "Trade a stone for a story">>You leave a pebble and take a stone with a tale in it. It is about a snail who raced a rainbow. The snail won, by a little.<<nudge "curious" 1>>
+<<opt "b" "Keep both and listen kindly">>You take a stone and keep your pebble too. You sit and listen to the whole story anyway. The shed feels warmer for it.<<nudge "kind" 1>>
+<<opt "c" "Tell a story of your own">>You tell the shelf about a dragon who learned to whistle. The stones shiver with giggles. One rolls over to your shoe, as if to say thanks.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Builders' Meadow - Fourth Little House
+<<nobr>>
+<p>A small house stands at the edge of the meadow. It has a roof, two windows and a chimney. It does not have a door. A little round person sits on the step and sighs.</p>
+<<if setup.errand.stage("fourthHouse") == 2>>
+<<include "Errand - Fourth House Door">>
+<<if setup.chose("fourthDoor")>><p><<look "Hammer in the last nail" "Errand - Fourth House Built">></p><</if>>
+<<elseif setup.errand.isDone("fourthHouse")>>
+<p>The door is open, and a lamp glows inside. The fourth builder waves from the window.</p>
+<</if>>
+<<set $south to "[[Back to the Tool Shed->Builders' Meadow - Tool Shed]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Fourth House Asked [errand]
+<<nobr>>
+<<errandStart "fourthHouse">>
+<p>The three Builders huddle together. “We are three,” says the first. “A new builder came to the meadow, and the house is for her.” “We have no hammer,” says the second. “Try the Tool Shed,” says the third.</p>
+<</nobr>>
+:: Errand - Fourth House Door [errand]
+<<nobr>>
+<p>The fourth builder holds up a plank. “What kind of door should I have?”</p>
+<<choose "fourthDoor">>
+<<opt "a" "A round door">>You pick the round door. “Everyone fits through a circle,” you say. The builder smiles, and the plank curves in her hands.<<nudge "kind" 1>>
+<<opt "b" "A tall door with a window">>You pick the tall door. “For looking out at the stars,” you say. The builder nods, and starts a little window at the top.<<nudge "curious" 1>>
+<<opt "c" "A door with a little bell">>You pick a door with a bell. “So you know when someone visits,” you say. The builder laughs, and hangs a bell by the latch.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Errand - Fourth House Built [errand]
+<<nobr>>
+<<errandDone "fourthHouse">>
+<<warm "builders">>
+<p>The last nail goes in. The door swings open, just right. The fourth builder steps inside, and a lamp glows in the window.</p>
+<p>The whole meadow cheers. The Builders hug in a bundle of aprons. “Four is a good number,” says the first. “Four is a good house,” says the second.</p>
+<</nobr>>
+:: Beanstalk Garden - Seed Shed
+<<nobr>>
+<p>The shed is stacked with little jars. Each jar is labelled by a wish, in tidy writing. <em>Cheer. Rest. Courage. Someday.</em> The seeds inside rattle softly, like tiny rain.</p>
+<<answerbox "seedwish" `{answers: [setup.isCozy() ? "12" : "23"], type: "digits", star: true, hints: ["Add the jars together.", setup.isCozy() ? "The Cheer jar has 7 seeds. The Rest jar has 5 seeds." : "The Rest jar has 5 fewer than 14. That is 9 seeds.", setup.isCozy() ? "7 plus 5 is 12." : "14 plus 9 is 23."]}`>>
+<p><<if setup.isCozy()>>The Cheer jar holds 7 seeds. The Rest jar holds 5 seeds. How many seeds are in the two jars?<<else>>The Cheer jar holds 14 seeds. The Rest jar holds 5 fewer than the Cheer jar. How many seeds are in both jars?<</if>></p>
+<<onright>>
+The Someday jar wobbles on its shelf. <<link "Look at the jar">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Find how many are in the Rest jar first.
+<</answerbox>>
+<<if setup.solved("seedwish")>><p><<look "Look at the Someday seed" "Errand - Page Seed">></p><</if>>
+<<set $south to "[[Back to the Garden->Beanstalk Garden]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Page Seed [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "pageSeed")>>
+<<addClue "pageSeed" "A paper-thin seed from the Seed Shed in the Storybook Wood. It rustles like a page turning. It might grow in the Treehouse garden.">>
+<p>The Someday jar holds one seed. It is flat and pale, like a folded page. When you hold it up, it rustles, as if it is turning over.</p>
+<p>You tuck it in your pocket. It wants to grow in a garden where people read.</p>
+<</nobr>>
+:: Beanstalk Garden - Top Leaf
+<<nobr>>
+<p>The leaf is as wide as a rug. It dips in the middle, like a bowl. Wind bounces it up and down. From up here, you can see all the paths of the wood, curling like lines of writing.</p>
+<p><<look "Read the writing on the leaf's veins" "Page - The Beanstalk Who Stayed Small">></p>
+<<companion "Beanstalk Top Leaf">>
+<<set $south to "[[Climb down to the Tall Roots->Beanstalk Garden - Tall Roots]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - The Beanstalk Who Stayed Small [collect]
+<<addCollect "page" "The Beanstalk Who Stayed Small">>
+<<nobr>>
+<p>The veins make words, line by line. <em>Once there was a beanstalk that did not want to reach the clouds. It liked the garden. The other plants asked, “Don't you want to see the sky?” It said, “I see it from here.” So it stayed small, and it grew a great many beans, and it was the happiest in the whole row.</em></p>
+<</nobr>>
+:: Moment - Beanstalk Top Leaf [moment]
+<<nobr>>
+<p>Sorrel puts one claw on the edge of the leaf. Then he puts on a second. He tests the stem, and the leaf holds. He looks down at the garden, far below.</p>
+<p>“I used to climb things,” he says. “Before I got big.” He sighs, and smiles a little. “I forgot I liked it.”</p>
+<</nobr>>
+:: Gossip Glade - Whisper Bench
+<<nobr>>
+<p>A long bench curves under the trees. Anything you whisper at one end is passed along by the leaves, and it comes out changed at the other end. The leaves love to help, and they are not very good at it.</p>
+<<if setup.errand.stage("secretSaid") == 1>><p><<look "Listen at the far end of the bench" "Errand - Secret Bench">></p><</if>>
+<p><<link "Whisper the word pear">><<replace "#wb-line">>The leaves pass it along. “Pear. Bear. Beer. Bee.” At the end, a bee lands on your sleeve and looks pleased.<</replace>><</link>> <span id="wb-line"></span></p>
+<<set $south to "[[Back to Gossip Glade->Gossip Glade]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Secret Asked [errand]
+<<nobr>>
+<<errandStart "secretSaid">>
+<p>Dame Chatterwing hops close. “I have a secret,” she says, very softly. “It is not a bad one. But it is mine, and I want to say it out loud.” She ruffles her feathers. “The Whisper Bench ruins everything. Could you listen to how, and help me say it right?”</p>
+<</nobr>>
+:: Errand - Secret Bench [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "whisperBench")>>
+<<errandStage "secretSaid" 2>>
+<p>You put your ear to the far end. The leaves rustle a rumor. “The magpie... is... afraid... of... bells.” You almost laugh. That is not what she meant at all.</p>
+<p>The right words are simple. “The magpie likes to be listened to.” Tell her, in the Glade, in your own voice.</p>
+<</nobr>>
+:: Errand - Secret Said [errand]
+<<nobr>>
+<<errandDone "secretSaid">>
+<<warm "chatterwing">>
+<<addClue "magpieFeather" "Dame Chatterwing gave me a bright blue feather. She said it is for good listeners.">>
+<p>You walk up to Dame Chatterwing. “Your secret is that you like to be listened to,” you say. She goes very still. Then her whole tail fluffs.</p>
+<p>“That is it,” she whispers. “Nobody said it right before.” She gives you a blue feather. “I have a lot more to say, now that someone is here.”</p>
+<</nobr>>
+:: Gossip Glade - Feather Post
+<<nobr>>
+<p>A tall post stands in the grass, covered in feathers. Red, blue, gold and one green. Each one has a tiny note tied on. <em>Lost: one button. Found: one very nice day.</em></p>
+<p><<look "Look at the button stuck under a feather" "Lost - Chatterwing's Silver Button">></p>
+<<if setup.errand.isDone("secretSaid")>><p><<look "Read the feather Chatterwing left for you" "Page - The Magpie's Secret">></p><</if>>
+<<set $south to "[[Back to Gossip Glade->Gossip Glade]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Chatterwing's Silver Button [collect]
+<<addCollect "lost" "Chatterwing's Silver Button">>
+<<nobr>>
+<p>Under a gold feather sits a small silver button. It has four holes, and a tiny star stamped in the middle. It is cool in your palm.</p>
+<p>It looks like the button on Dame Chatterwing's little vest. You will give it back the next time you see her.</p>
+<</nobr>>
+:: Page - The Magpie's Secret [collect]
+<<addCollect "page" "The Magpie's Secret">>
+<<nobr>>
+<p>The long blue feather has writing down its spine. <em>A magpie once kept a secret so long that it grew too big for her nest. “I will tell it,” she said. She told it to the wind, and the wind told it to everyone. It was only “I like it when you listen.” That was a very good secret, and the whole wood heard.</em></p>
+<</nobr>>
+:: Dialog - Bartholomew Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "bartholomew2")>>
+<<if _new>><<visit "bartholomew">><</if>>
+<<if _new>>
+<p>Bartholomew pushes his glasses up. “You gave my wood a good ending,” he says. “Now I have a worry. One chapter went missing last night. It was about a lost lantern, and I cannot find it.”</p>
+<<include "Errand - Chapter Missing">>
+<<else>>
+<p>Bartholomew hums as he turns a page. “Whenever a chapter goes missing,” he says, “it is only hiding. Chapters like to be found.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Chapter Missing [errand]
+<<nobr>>
+<<errandStart "chapterMissing">>
+<p>“Try the Chapter Pond,” he says. “And the Reading Nook. I think it tore in two, and each half ran off to hide.”</p>
+<</nobr>>
+:: Errand - Chapter Returned [errand]
+<<nobr>>
+<<errandDone "chapterMissing">>
+<<warm "bartholomew">>
+<<addSeed "chapter">>
+<<addTrophy "chapterReturned">>
+<p>You hold up both pages and read the chapter out loud. It is about a lantern that wandered off to find a friend. When you reach the last line, the pages fly from your hands and join the book on their own.</p>
+<p>Bartholomew claps his tiny hands. A seed falls from the binding into your palm. You have a new Dream Seed.</p>
+<</nobr>>
+:: Dialog - Bartholomew Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "bartholomew3")>>
+<<if _new>><<visit "bartholomew">><<addTrophy "bookPlate">><</if>>
+<<if _new>>
+<p>Bartholomew has a small paper label ready. It says <em>This book belongs to a friend.</em> “I printed it myself,” he says. “It is a book plate. Stick it in whichever book you love best.”</p>
+<<else>>
+<p>Bartholomew reads the chapter again, just for the joy of it. “Every time,” he says, “the lantern finds a friend.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Builders Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "builders2")>>
+<<if _new>><<visit "builders">><</if>>
+<<if _new>>
+<p>The Three Builders take off their hats. “A new builder came last night,” says the first. “She has no house,” says the second. “We would like to build one,” says the third. “But the hammer is lost.”</p>
+<<include "Errand - Fourth House Asked">>
+<<else>>
+<p>The Builders measure the sky with a ruler. “For a house that is just right,” says the first. “It must fit everyone,” says the second. “Even the draughts,” says the third.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Gardener Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "gardener2")>>
+<<if _new>><<visit "gardener">><</if>>
+<<if _new>>
+<p>The Gardener lifts his hat. “You worked out why the beanstalk grew,” he says. “Here, a little something for your garden at home.” He pours a small paper bag of seeds into your hand.</p>
+<p>“Plant them in a sunny place. Say something kind each day.” He taps his nose. “They grow better.”</p>
+<<addClue "gardenerSeeds" "The Gardener gave me a bag of seeds. He said to say something kind each day. They grow better.">>
+<<else>>
+<p>The Gardener leans on his hoe. “How are the seeds?” he asks. “Have you told them about your day?”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Chatterwing Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "chatterwing2")>>
+<<if _new>><<visit "chatterwing">><</if>>
+<<if _new>>
+<p>Dame Chatterwing sidles up. “I have a rumor,” she says, “and I will swap it for a kindness. The rumor is that there is a secret in this glade, and it belongs to me.”</p>
+<<include "Errand - Secret Asked">>
+<<else>>
+<p>Dame Chatterwing preens. “Tell me one kind thing and I will tell you one rumor,” she says. “Today's rumor is that you are a very good listener.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Hooded Girl Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "girl2")>>
+<<if _new>><<visit "hoodedgirl">><</if>>
+<<if _new>>
+<p>The Hooded Girl pulls her hood back, just a little. “I drew a picture once,” she says. “It was of a friend. He was round, and grey, and he held a tiny lantern.”</p>
+<<if setup.bit.has("frag", "Hooded Girl's Drawing")>><p>“You found it,” she says softly. “I pinned it up so he could find me. He never came. I hope he is warm.”</p><<else>><p>“I pinned it by a pond,” she says. “So he could find me. He never came. I hope he is warm.”</p><</if>>
+<<else>>
+<p>The Hooded Girl is drawing in the dust with a twig. A small round shape, with a lantern. “It is easy to draw,” she says. “It is harder to stop thinking about him.”</p>
+<</if>>
+<</nobr>>
+:: Voyage - Page Boat 1 [voyage]
+<<nobr>>
+<<voyage "pageboat">>
+<p>The Book Door opens on a sea of white paper. Lines of black writing run across it like currents. A small paper boat bobs by the door.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel squints at the boat. “I will fly alongside,” he says. “I do not trust paper with my tail.”</p><</if>>
+<p>You climb in, and the boat starts to sail along a line of text. The words go by, <em>and then, and then, and then.</em></p>
+<p>[[Sail on->Voyage - Page Boat Event]]</p>
+<p>[[Skip the voyage->Voyage - Page Boat Landing]]</p>
+<</nobr>>
+:: Voyage - Page Boat Event [voyage]
+<<nobr>>
+<p>The line of writing ends in a blank space. The boat slows. Ahead is a gap in the story, and the boat waits for you to decide what happens next.</p>
+<<choose "pageTurn">>
+<<opt "a" "Turn the page">>You grab the corner of the sea and turn it. A whole new sea appears under you, with fish made of commas. They wave their tails.<<nudge "curious" 1>>
+<<opt "b" "Fold a sail">>You fold a corner of the boat into a sail. The wind fills it. The boat leans, and you zip over the gap like a gull.<<nudge "brave" 1>>
+<<opt "c" "Draw a wave">>You draw a long, curly wave across the gap. The boat rides it, up and over, smooth as a slide. “Good wave,” you say.<<nudge "kind" 1>>
+<</choose>>
+<p>[[Keep sailing->Voyage - Page Boat Landing]]</p>
+<</nobr>>
+:: Voyage - Page Boat Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("pageTurn")>>
+<<voyageDone "pageboat" _h>>
+<p>The boat bumps a shore of soft green grass. The paper sea folds up behind you, as neat as a letter. You smell cedar and old books.</p>
+<<if _h == "a">><p>You are still wondering what is on the next page.</p><<elseif _h == "b">><p>Your heart is still racing from the wind.</p><<elseif _h == "c">><p>You feel calm, as if the story is on your side.</p><</if>>
+<p>[[Step out into the Storybook Wood->Storybook Wood - Arrival]]</p>
+<</nobr>>

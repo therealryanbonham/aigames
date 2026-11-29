@@ -1,0 +1,225 @@
+:: Treehouse [treehouse]
+<<nobr>>
+<<if $treeMet != 1>>
+<<goto "Treehouse - Welcome">>
+<<else>>
+<<run setup.syncTrophies()>>
+<<run setup.d7.quillThanks()>>
+<p>A rope ladder climbs from the Observatory to a small wooden room in the branches. Lanterns hang from the beams. It smells like cedar and cocoa. This place is yours.</p>
+<<if setup.companionHere()>><p>Sorrel is here. He is curled up by the round window.</p><<else>><p>Sorrel's cushion is empty for now. It will be warm when he is back.</p><</if>>
+<<tree "arrivals">>
+<ul class="treehouse-rooms">
+<li>[[Sorrel's Perch->Treehouse - Sorrel's Perch]]</li>
+<li>[[Trophy Wall->Treehouse - Trophy Wall]]</li>
+<li>[[Window Seat->Treehouse - Window Seat]]</li>
+<li>[[Moon-Post->Treehouse - Moon-Post]]</li>
+<li>[[Story Nook->Treehouse - Story Nook]]</li>
+<li>[[Arcade Corner->Treehouse - Arcade Corner]]</li>
+<li>[[Garden Balcony->Treehouse - Garden Balcony]]</li>
+<li>[[Kitchen Nook->Treehouse - Kitchen Nook]]</li>
+<li>[[Telescope->Treehouse - Telescope]]</li>
+<li>[[Map Room->Treehouse - Map Room]]</li>
+<li>[[Lost and Found Box->Treehouse - Lost and Found Box]]</li>
+<li>[[Reading Hammock->Treehouse - Reading Hammock]]</li>
+<li>[[Starlight Roof->Treehouse - Starlight Roof]]</li>
+</ul>
+<<set $north to "[[Lantern Deck->Treehouse - Lantern Deck]]">>
+<<set $east to "[[Collection Shelf->Treehouse - Collection Shelf]]">>
+<<set $west to "[[Errand Board->Treehouse - Errand Board]]">>
+<<set $south to "[[Rope Ladder->Treehouse - Rope Ladder]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Treehouse - Welcome [treehouse]
+<<nobr>>
+<<set $treeMet to 1>>
+<<run setup.bit.add('flag', 'treeWelcome')>>
+<p>Sorrel lands on the roof with a soft thump. “I made you something,” he says. He points to a little wooden room. It has a window seat, a shelf, a board and a telescope.</p>
+<p>“It is your Treehouse. Nothing here is a test. Keep your treasures in it.” Where should his cushion go?</p>
+<<choose "treeWelcome">>
+<<opt "a" "By the window">>Sorrel tucks it by the window. “Good for looking,” he says. <<nudge "curious" 1>>
+<<opt "b" "Near the little stove">>Sorrel puts it by the stove. “Good for cocoa,” he says, and smiles. <<nudge "kind" 1>><<warm "sorrel">>
+<<opt "c" "Close to the ladder">>Sorrel puts it by the ladder. “Good for new trips,” he says. <<nudge "brave" 1>>
+<</choose>>
+<<set $north to "[[Look around the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Sorrel's Perch [treehouse]
+<<nobr>>
+<p>Sorrel's cushion sits by the round window. <<if setup.companionHere()>>He is awake and tapping his tail.<<else>>He is out flying right now.<</if>></p>
+<<if setup.companionHere()>>
+<<if setup.trait("kind") == "high">><p>“You remember everyone's name,” he says. “That is rare.”</p>
+<<elseif setup.trait("curious") == "high">><p>“You ask the best questions,” he says. “I like not knowing the answers.”</p>
+<<elseif setup.trait("brave") == "high">><p>“You never run from the hard part,” he says. “I notice.”</p>
+<<else>><p>“Tell me about your day,” he says. “I will listen all night.”</p><</if>>
+<<companion "Treehouse Perch">>
+<<link "Pat Sorrel's nose">><<replace "#pat-line">>He closes his eyes. A tiny puff of warm air curls out of his nose.<</replace>><</link>>
+<span id="pat-line"></span>
+<</if>>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Trophy Wall [treehouse]
+<<nobr>>
+<p>Little shelves cover the wall. Each one holds something you earned. Tap a keepsake to look closer.</p>
+<<run setup.syncTrophies()>>
+<<tree "trophies">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Window Seat [treehouse]
+<<nobr>>
+<p>The window seat is deep and soft. A small book rests on the cushion. Each time you finish a voyage, a line is written in it.</p>
+<<tree "voyages">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Collection Shelf [treehouse]
+<<nobr>>
+<p>Six brass drawers line the shelf. Each has a tiny label. Shells, wall drawings, lost things, story pages, chart pieces and recipe cards each get a drawer.</p>
+<<tree "collections">>
+<<if setup.bit.count("shell") gte 12>><p><<link "Play the shell song">><<replace "#shell-song">>All twelve shells hum together. It is the first song you heard, with every other song folded in. When it ends, the room is very still, and very glad.<</replace>><</link>> <span id="shell-song"></span></p><</if>>
+<<set $west to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Errand Board [treehouse]
+<<nobr>>
+<p>A cork board hangs by the door. Errands you take on are pinned here. Each one shows the next step in plain words.</p>
+<<tree "errands">>
+<<if setup.d8.cardCount() > 0>><h3>Postcards</h3><<tree "postcards">><<include "Choice - Postcard Reply">><</if>>
+<p>[[Send a note by Moon-Post->Treehouse - Moon-Post]]</p>
+<<set $east to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Moon-Post [treehouse]
+<<nobr>>
+<p>A paper kite with a moon on its tail rests on the sill. It flies to friends who are far away. It leaves when you let go of the string. A reply comes back by your next visit.</p>
+<<tree "moonpost">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Story Nook [treehouse]
+<<nobr>>
+<p>A round cushion sits under a shelf of empty books. A reading lamp waits above it. Story pages you find in the world will be kept here.</p>
+<<link "Sit on the cushion">><<replace "#nook-line">>The cushion hugs back. The lamp glows a little brighter, as if it is listening.<</replace>><</link>>
+<span id="nook-line"></span>
+<<tree "nook">>
+<<if setup.bit.count("page") gte 3>><p>The lamp is bright enough to read by. [[Open the bedtime book->Treehouse - Reader Cover]]</p><</if>>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Arcade Corner [treehouse]
+<<nobr>>
+<p>A small table holds a few games. A game switches on when you visit its home place in the world. Play one when you want a rest.</p>
+<<tree "arcade">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Garden Balcony [treehouse]
+<<nobr>>
+<p>A little balcony hangs off the Treehouse. Clay pots line the rail. Show a Dream Seed to the garden, and a small plant will start to grow.</p>
+<<tree "garden">>
+<<if setup.d7.gardenSeeds() gte 5>><p><<look "Look at the silver vines on the rail" "Errand - Garden Grows">></p><</if>>
+<<if setup.errand.stage("starSeed") gt 1 or setup.errand.isDone("starSeed")>><p>Far away, a small silver plant waves a leaf at you from Thistlebump's garden. You can see it through the little round window by the pots.</p><</if>>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Kitchen Nook [treehouse]
+<<nobr>>
+<p>A tiny stove and a shelf of jars fill the nook. A wooden spoon hangs on a hook. Recipe cards you find are pinned beside the stove.</p>
+<<tree "kitchen">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Telescope [treehouse]
+<<nobr>>
+<<if setup.d4.chartComplete()>>
+<p>A brass telescope points at the night sky. The six chart pieces on the table have joined into one map, and the lens is clear. A tiny island shines in the glass.</p>
+<p>[[Look through the clear lens->Treehouse - Secret Island]]</p>
+<<else>>
+<p>A brass telescope points at the night sky. You look in. The lens is cloudy, and you see only a soft grey blur.</p>
+<<link "Wipe the lens">><<replace "#scope-line">>For a moment, a tiny island shows in the glass. Then the mist drifts back. Maybe a finished chart would help.<</replace>><</link>>
+<span id="scope-line"></span>
+<</if>>
+<<tree "telescope">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Lantern Deck [treehouse]
+<<nobr>>
+<p>A small deck wraps around the Treehouse. Four hooks hang from the rail, one for each lantern.</p>
+<ul>
+<li><<if setup.lanternIsLit("Winter Lantern")>>The Winter hook glows pale blue. Tiny snowflakes drift down from it.<<else>>The Winter hook is empty.<</if>></li>
+<li><<if setup.lanternIsLit("Brass Lantern")>>The Brass hook glows gold. It ticks softly.<<else>>The Brass hook is empty.<</if>></li>
+<li><<if setup.lanternIsLit("Storyteller\u2019s Lantern")>>The Storyteller hook glows violet. A page turns in the light.<<else>>The Storyteller hook is empty.<</if>></li>
+<li><<if setup.lanternIsLit("Dragonfire Lantern")>>The Dragonfire hook glows orange. It warms your hands.<<else>>The Dragonfire hook is empty.<</if>></li>
+</ul>
+<<companion "Lantern Deck">>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Rope Ladder [treehouse]
+<<nobr>>
+<p>The rope ladder sways gently. Far below, the Observatory glows. The ladder is safe, and you may climb down any time.<<if $endingReached == 1>> A second ladder leads all the way home to the Castle.<</if>></p>
+<<set $north to "[[Climb down to the Observatory->Dreamway Observatory]]">>
+<<if $endingReached == 1>><<set $east to "[[Go home to the Castle->Castle]]">><</if>>
+<<set $south to "[[Back to the Treehouse->Treehouse]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - High Scores [Dialog]
+<<nobr>>
+<<tree "highscores">>
+<</nobr>>
+:: Dialog - Journal Guide [Dialog]
+<<nobr>>
+<p>Your Journal has new pages now. Open it from the menu.</p>
+<ul>
+<li><strong>Forgotten Dreams</strong> keeps the strange little things you find.</li>
+<li><strong>Collections</strong> holds shells, drawings and more.</li>
+<li><strong>Errands</strong> tells you the next step.</li>
+<li><strong>Friends</strong> lists the people you have met.</li>
+</ul>
+<p>Nothing here is a test. Look when you feel like it.</p>
+<</nobr>>
+:: Dialog - Trophy Look [Dialog]
+<<nobr>>
+<<set _t to setup.trophyInfo[_trophy] || {name: "A keepsake", line: "It reminds you of a good day."}>>
+<p><strong><<print _t.name>></strong></p>
+<p><<print _t.line>></p>
+<</nobr>>
+:: Dialog - Voyage Log Entry [Dialog]
+<<nobr>>
+<<set _vi to setup.voyageInfo[_voyage] || {}>>
+<p><strong><<print _vi.title || "A voyage">></strong></p>
+<p><<print setup.voyage.line(_voyage) || "You went on a voyage.">></p>
+<</nobr>>
+:: Dialog - Hall of Deeds Preview [Dialog]
+<<nobr>>
+<<if $endingReached == 1>><p>Your deeds hang in the Hall of Deeds in the Castle. Here they are, close by.</p><<else>><p>One day your deeds will hang in a hall. For now, here they are.</p><</if>>
+<<tree "deeds">>
+<</nobr>>
+:: Moment - Treehouse Perch
+<<nobr>>
+<p>Sorrel looks out at the stars. “Do you ever miss home?” he asks. “I did, for a long time. Then I found a new one.” What do you say?</p>
+<<choose "momTreePerch">>
+<<opt "a" "I miss it a little.">>“That is allowed,” he says softly. “Missing means you loved it.” <<nudge "kind" 1>>
+<<opt "b" "Home is wherever you are.">>He looks away fast, and his eyes shine. “Well,” he says. “That was a very good answer.” <<nudge "kind" 1>><<warm "sorrel">>
+<<opt "c" "Let's go see the stars up close.">>He laughs. “Tomorrow,” he says. “First, a nap. Then the sky.” <<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+
+:: Treehouse - Reader Cover [treehouse]
+<<nobr>>
+<p>The bedtime book opens by itself. Its pages are the loose pages you found in the world. Pick one, or turn them in order. The lamp is warm, and nobody is counting.</p>
+<<reader>>
+<<set $south to "[[Back to the Story Nook->Treehouse - Story Nook]]">>
+<<include Navigation>>
+<</nobr>>
+:: Treehouse - Reader Goodnight [treehouse]
+<<nobr>>
+<p>The last page turns. The book hums a quiet lullaby, and the lamp dims a little.</p>
+<p><em>Close your eyes. The stars are keeping watch. Every story you read will be here tomorrow.</em></p>
+<p>You can stop here, or read again. [[Read another story->Treehouse - Reader Cover]]</p>
+<<set $south to "[[Back to the Story Nook->Treehouse - Story Nook]]">>
+<<include Navigation>>
+<</nobr>>

@@ -1,0 +1,638 @@
+:: D3 Sea Script [script]
+/* D3: Sea and Island of Echoes (part 1: the sea, the belly and the voyage). New places hang off existing places with the nearby registry.
+   One hook edit in the main file: Whale Belly - Escape now links to Voyage - Tidon's Wake 1, and the Landing links to Island of Echoes.
+   One small edit in deep-candy.twee: the Crystal Lens sets the flag crystalLens, so the three lenses can be counted.
+   Registrations wait for :storyready because deep-core.twee and systems.twee compile around this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  const addFlag = k => setup.bit.add('flag', k);
+  setup.d3 = {
+    syllables: ['wordWel', 'wordCo', 'wordMe'],
+    verses: ['verseDock', 'verseShallows', 'verseBarrel'],
+    lenses: ['crystalLens', 'mirrorLens', 'lensPirate'],
+    lensCount() { return setup.d3.lenses.filter(flag).length; },
+    // finding a sound starts the errand if it has not started, so the order does not matter
+    syllable(k) {
+      setup.errand.start('echoWord');
+      const isNew = addFlag(k);
+      if (setup.d3.syllables.every(flag) && setup.errand.stage('echoWord') === 1) { setup.errand.set('echoWord', 2); }
+      return isNew;
+    },
+    verse(k) {
+      const isNew = addFlag(k);
+      setup.d3.checkPoem();
+      return isNew;
+    },
+    checkPoem() { if (setup.errand.stage('crumpetPoem') === 1 && setup.d3.verses.every(flag)) { setup.errand.set('crumpetPoem', 2); } },
+    checkNote() { if (flag('noteMaze') && flag('noteGarden') && setup.errand.stage('tamsinNote') === 1) { setup.errand.set('tamsinNote', 2); } },
+    note(k) {
+      const isNew = addFlag(k);
+      setup.d3.checkNote();
+      return isNew;
+    },
+    checkLens() { if (setup.d3.lensCount() >= 3 && setup.errand.stage('hollisLens') === 1) { setup.errand.set('hollisLens', 2); } },
+    book(k) {
+      setup.errand.start('quillMail');
+      const isNew = addFlag(k);
+      if (flag('bookReef') && flag('bookCamp') && setup.errand.stage('quillMail') === 1) { setup.errand.set('quillMail', 2); }
+      return isNew;
+    }
+  };
+  // ---------- Tune Match: copy a growing tune. Tones come from the browser's own sound engine, so no sound files are used. ----------
+  setup.tuneMatch = {
+    stepOverride: null,
+    forceSeq: null,
+    make: function ($box, mode) {
+      const brave = mode !== 'cozy';
+      const pads = brave ? ['low', 'mid', 'high', 'bell'] : ['low', 'mid', 'high'];
+      const freq = { low: 262, mid: 330, high: 392, bell: 523 };
+      const startLen = brave ? 3 : 2, goal = brave ? 8 : 6;
+      const step = setup.tuneMatch.stepOverride || (brave ? 520 : 800);
+      let seq = [], idx = 0, score = 0, listening = false, over = false, slipped = false, timers = [], ctx = null, words = !brave;
+      $box.empty().addClass('tunematch');
+      const $status = $('<p class="tm-status" role="status" aria-live="polite"></p>').appendTo($box);
+      const $words = $('<p class="tm-words" aria-live="polite"></p>').appendTo($box);
+      const $padRow = $('<div class="tm-pads"></div>').appendTo($box);
+      const $btns = $('<p class="tm-buttons"></p>').appendTo($box);
+      const $again = $('<button type="button" class="tm-hear">Hear the tune again</button>').appendTo($btns);
+      const $show = $('<button type="button" class="tm-show"></button>').appendTo($btns);
+      const $replay = $('<button type="button" class="tm-restart">Play again</button>').prop('hidden', true).appendTo($btns);
+      const $pad = {};
+      pads.forEach(function (n) {
+        $pad[n] = $('<button type="button" class="tm-pad"></button>').attr('data-note', n).html('<i class="fas fa-' + (n === 'bell' ? 'bell' : 'music') + '"></i> ' + n.charAt(0).toUpperCase() + n.slice(1)).appendTo($padRow);
+      });
+      function tone(n) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { return; }
+        try {
+          ctx = ctx || new AC();
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = freq[n]; g.gain.value = 0.12;
+          o.connect(g); g.connect(ctx.destination); o.start();
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35); o.stop(ctx.currentTime + 0.4);
+        } catch (e) { /* sound is optional */ }
+      }
+      const clear = () => { timers.forEach(clearTimeout); timers = []; };
+      const later = (fn, ms) => { timers.push(setTimeout(function () { if (!document.body.contains($box[0])) { clear(); return; } fn(); }, ms)); };
+      const flash = n => { $pad[n].addClass('tm-lit'); later(function () { $pad[n].removeClass('tm-lit'); }, Math.max(1, step * 0.6)); };
+      const paintWords = () => {
+        $show.text(words ? 'Hide the tune in words' : 'Show the tune in words');
+        $words.text(words && seq.length ? 'The tune: ' + seq.join(', ') + '.' : '');
+      };
+      function pick() {
+        const f = setup.tuneMatch.forceSeq;
+        if (f && f.length) { return String(f.shift()); }
+        return pads[Math.floor(Math.random() * pads.length)];
+      }
+      function playTune() {
+        listening = false; idx = 0; clear();
+        $status.text('Listen to the tune. It has ' + seq.length + ' notes.');
+        paintWords();
+        seq.forEach(function (n, i) { later(function () { flash(n); tone(n); }, step * (i + 1)); });
+        later(function () { listening = true; $status.text('Your turn. Press the notes in the same order.'); }, step * (seq.length + 1));
+      }
+      function nextRound() { seq.push(pick()); playTune(); }
+      function begin() {
+        clear(); seq = []; score = 0; over = false; slipped = false;
+        $replay.prop('hidden', true); $again.prop('hidden', false); $show.prop('hidden', false);
+        for (let i = 0; i < startLen; i++) { seq.push(pick()); }
+        playTune();
+      }
+      function finish(won) {
+        over = true; listening = false; clear();
+        const better = setup.arcade.report('tunematch', score);
+        $status.text((won ? 'The whole tune! ' : 'The tune ends here. ') + 'You copied a tune of ' + score + ' notes.' + (better ? ' That is your best so far.' : ''));
+        $words.text(''); $again.prop('hidden', true); $show.prop('hidden', true); $replay.prop('hidden', false);
+      }
+      pads.forEach(function (n) {
+        $pad[n].on('click', function () {
+          if (over || !listening) { return; }
+          flash(n); tone(n);
+          if (n === seq[idx]) {
+            idx += 1;
+            if (idx >= seq.length) {
+              score = seq.length;
+              if (score >= goal) { finish(true); return; }
+              listening = false; $status.text('Yes! Get ready for one more note.');
+              later(nextRound, step);
+            }
+          } else if (!brave && !slipped) {
+            slipped = true; listening = false; $status.text('Oops. That is fine. Listen once more.');
+            later(playTune, step);
+          } else { finish(false); }
+        });
+      });
+      $again.on('click', function () { if (!over && !timers.length) { playTune(); } });
+      $show.on('click', function () { words = !words; paintWords(); });
+      $replay.on('click', begin);
+      begin();
+    }
+  };
+  Macro.add('tunematch', { handler() { const $b = $('<div class="arcade-box"></div>').appendTo(this.output); setup.tuneMatch.make($b, setup.mode()); } });
+  $(document).one(':storyready', function () {
+    setup.arcade.register('tunematch', {
+      title: 'Tune Match',
+      unlock: () => setup.solved('reeftune') || V().reefTuneSolved == 1,
+      start: function ($box, mode) { setup.tuneMatch.make($box, mode); }
+    });
+    setup.voyage.define('tidon', {
+      title: "Tidon's Wake",
+      lines: { a: 'You rode the whale\u2019s wake all the way to the shore, calm and slow.', b: 'You raced the whale\u2019s wake across the water, laughing the whole way.', c: 'You waved at the whale, and he sang once more as you reached the shore.' }
+    });
+    setup.errand.define('hollisLens', { title: 'A Lens for a Lamp', steps: ['Keep your lenses safe. Keeper Hollis may need three: a crystal, a mirror glass and a pirate lens.', 'You have all three lenses. Take them to Keeper Hollis at the Lighthouse.'] });
+    setup.errand.define('echoWord', { title: 'A Word the Echo Lost', steps: ['Three loose sounds float on the sea: one in the bottle reef, one in the whale shallows and one in the pirate galley. Collect them.', 'You have all three sounds. Say them to the Echo Spirit on the Island of Echoes.'] });
+    setup.errand.define('crumpetPoem', { title: "Captain Crumpet's Poem", steps: ['Captain Crumpet would like a pirate poem in three verses. Look at the Fishing Dock, the Whale Song Shallows and the Lookout Barrel.', 'You have three verses. Read them to Captain Crumpet in his galley.'] });
+    setup.errand.define('tamsinNote', { title: "Tamsin's Missing Note", steps: ['Conductor Tamsin lost one note of her song in two halves. Try the Seaweed Maze and the Keeper\u2019s Garden.', 'You have both halves. Play the note for Tamsin at Choir Reef.'] });
+    setup.errand.define('quillMail', { title: 'Two Overdue Books', steps: ['A book with a Backwards Library stamp is overdue. There may be another one on the island.', 'You have two overdue books. A moon-kite from the Treehouse can send them home to Quill.'], moon: 2, reply: 'Errand - Books Mailed' });
+    setup.errand.define('carvelloLetter', { title: 'A Second Letter for Marco', steps: ['Carvello wrote a second letter to his son. A moon-kite from the Treehouse can carry it far away.'], moon: 1, reply: 'Errand - Letter Waits' });
+    // places off the chart, the lighthouse, the cove and the whale
+    setup.addNearby("Sea Chart", "Fishing Dock", "Sail to the Fishing Dock", () => V().chartRead == 1);
+    setup.addNearby("Sea Chart", "Message-in-a-Bottle Reef", "Sail to the Bottle Reef", () => V().chartRead == 1);
+    setup.addNearby("Sea Chart", "Whale Song Shallows", "Drift into the Whale Song Shallows", () => V().chartRead == 1);
+    setup.addNearby("Sea Chart", "Seaweed Maze", "Steer into the Seaweed Maze", () => V().chartRead == 1);
+    setup.addNearby("Sea Chart", "Sailors' Rest Island", "Land on Sailors' Rest Island", () => V().chartRead == 1);
+    setup.addNearby("Sailors' Rest Island", "Sailors' Rest Island - Hammock Grove", "Stroll to the Hammock Grove");
+    setup.addNearby("Lighthouse Isle", "Lighthouse - Gallery Walk", "Walk the Gallery around the lamp");
+    setup.addNearby("Lighthouse Isle", "Lighthouse Isle - Keeper's Garden", "Peek into the Keeper's Garden");
+    setup.addNearby("Pirate Cove", "Pirate Cove - Crumpet's Galley", "Step into Crumpet's Galley", () => V().coveMet == 1);
+    setup.addNearby("Pirate Cove - Palm Beach", "Pirate Cove - Lookout Barrel", "Climb up to the Lookout Barrel");
+    setup.addNearby("Whale Belly - Workshop", "Whale Belly - Carvings Corner", "Look at the Carvings Corner");
+    setup.addNearby("Choir Reef", "Arcade - Tune Match", "Try the reef's Tune Match", () => V().reefTuneSolved == 1);
+    // maps
+    setup.mapAdd('chart', ['Fishing Dock', 'Message-in-a-Bottle Reef', 'Seaweed Maze']);
+    setup.mapAdd('lighthouse', ['Lighthouse - Gallery Walk', "Lighthouse Isle - Keeper's Garden"]);
+    setup.mapAdd('reef', ['Arcade - Tune Match']);
+    setup.mapAdd('cove', ["Pirate Cove - Crumpet's Galley", 'Pirate Cove - Lookout Barrel']);
+    setup.mapAdd('whale', ['Whale Belly - Carvings Corner']);
+    (setup.mapPlaces || []).push(
+      { id: 'restisland', label: "Sailors' Rest Island", x: 28, y: 3, p: ["Sailors' Rest Island", "Sailors' Rest Island - Hammock Grove"], note: 'A tiny island with hammocks for tired sailors.' },
+      { id: 'shallows', label: 'Whale Song Shallows', x: 52, y: 19, p: ['Whale Song Shallows'], note: 'Warm shallow water where a deep, slow song carries.' }
+    );
+    // return visits and extra actions
+    setup.addAction("Lighthouse Isle", { text: "Hear Hollis's lighthouse stories", dialog: "Dialog - Hollis Visit 2", gate: () => V().lampLit == 1 });
+    setup.addAction("Lighthouse Isle", { text: "Give Hollis the three lenses", dialog: "Errand - Lens Delivered", gate: () => V().lampLit == 1 && setup.d3.lensCount() >= 3 && !setup.errand.isDone('hollisLens') });
+    setup.addAction("Lighthouse Isle", { text: "Tell Hollis a story", dialog: "Dialog - Hollis Visit 3", gate: () => setup.errand.isDone('hollisLens') });
+    setup.addAction("Choir Reef", { text: "Ask Tamsin for her four-note secret", dialog: "Dialog - Tamsin Visit 2", gate: () => V().reefTuneSolved == 1 });
+    setup.addAction("Choir Reef", { text: "Ask Tamsin about her song", dialog: "Errand - Note Asked", gate: () => V().reefTuneSolved == 1 && setup.errand.stage('tamsinNote') === 0 });
+    setup.addAction("Choir Reef", { text: "Play Tamsin's lost note", dialog: "Errand - Note Played", gate: () => setup.errand.stage('tamsinNote') === 2 });
+    setup.addAction("Pirate Cove", { text: "Chat with Captain Crumpet", dialog: "Dialog - Crumpet Visit 2", gate: () => V().piratesFriends == 1 });
+    setup.addAction("Pirate Cove", { text: "Sing a pirate lullaby", dialog: "Dialog - Crumpet Visit 3", gate: () => V().piratesFriends == 1 && setup.d3.verses.some(flag) });
+    setup.addAction("Pirate Cove", { text: "Swap tall tales with the cabin boy", dialog: "Dialog - Cabin Boy Visit 2", gate: () => V().nibRescued == 1 });
+  });
+})();
+:: D3 Styles [stylesheet]
+.tunematch .tm-pads { display: flex; gap: 0.6em; justify-content: center; flex-wrap: wrap; margin: 0.8em 0; }
+.tunematch .tm-pad { min-width: 5em; padding: 0.7em 0.9em; border-radius: 1.2em; font-size: 1.1em; border: 2px solid transparent; }
+.tunematch .tm-pad.tm-lit { background: rgba(243,211,107,0.55); border-color: #f3d36b; }
+.tunematch button { margin: 0.2em 0.3em 0.2em 0; }
+.tunematch .tm-words { min-height: 1.4em; font-style: italic; }
+:: Voyage - Tidon's Wake 1 [voyage]
+<<nobr>>
+<<voyage "tidon">>
+<p>A warm swell lifts you out of the water. It is Tidon! His broad back rises under your feet like a floating meadow, and Carvello laughs and holds his hat.</p>
+<<if $sorrelSearching == 1>><p>Far off, a green speck flaps over the waves. It might be a gull. It might be somebody looking for you.</p><</if>>
+<p>Look around. Three things are out on the sea. Can you spot them?</p>
+<p><<link "A spout of water">><<replace "#vt-a">>Whoosh! A tall spout shoots up beside you and falls as a gentle rain. Tidon is blowing a hello.<</replace>><</link>> <span id="vt-a"></span></p>
+<p><<link "A gull in a tiny hat">><<replace "#vt-b">>A gull rides on Tidon's back, wearing a hat made of seaweed. It looks very important.<</replace>><</link>> <span id="vt-b"></span></p>
+<p><<link "A shining line on the water">><<replace "#vt-c">>A bright path of ripples runs ahead of the whale, straight toward a pearly shore.<</replace>><</link>> <span id="vt-c"></span></p>
+<p>[[Ride on->Voyage - Tidon's Wake Event]]</p>
+<p>[[Skip the voyage->Voyage - Tidon's Wake Landing]]</p>
+<</nobr>>
+:: Voyage - Tidon's Wake Event [voyage]
+<<nobr>>
+<p>The great whale slows. Behind him, a long white wake swirls on the water. It looks like a road made of foam.</p>
+<<choose "wakeRide">>
+<<opt "a" "Ride the wake">>You sit down and let the foam road carry you. It is slow and soft, like being rocked in a giant hand.<<nudge "curious" 1>>
+<<opt "b" "Race the wake">>You run along Tidon's back, faster and faster, and the foam races beside you. Carvello cheers you on.<<nudge "brave" 1>>
+<<opt "c" "Wave at the whale">>You wave with both arms. Tidon rolls one huge eye toward you and hums, low and glad, all the way down to your toes.<<nudge "kind" 1>>
+<</choose>>
+<p>[[Keep going->Voyage - Tidon's Wake Landing]]</p>
+<</nobr>>
+:: Voyage - Tidon's Wake Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("wakeRide")>>
+<<voyageDone "tidon" _h>>
+<p>Tidon glides up to a sandy shore and stops. He lowers his back like a gentle ramp. You and Carvello step onto sand that shines like a pearl.</p>
+<p>The whale sings one long, low note. It rolls over the water and over the beach, and it fades into the trees.</p>
+<<if _h == "a">><p>Your legs still sway a little, like the sea is inside them.</p><<elseif _h == "b">><p>Your heart is still racing, and you are grinning.</p><<elseif _h == "c">><p>You feel as if you made a friend for life.</p><</if>>
+<p>[[Step onto the island->Island of Echoes]]</p>
+<</nobr>>
+:: Fishing Dock
+<<nobr>>
+<p>A one-boat dock reaches out over the water. A fisher in a yellow cap sits at the end with a bucket and a line. A sign on the post says: <em>Smile, and I will tell you what the fish told me.</em></p>
+<p><<link "Smile at the fisher">><<replace "#dock-rumor">>You smile your biggest smile. “The fish say a light is out on an island to the north,” she whispers. “And a pirate crew is stuck in a cove, waiting for the tide.”<</replace>><<addClue "dockRumor" "A fisher heard from the fish that a lighthouse light is out, and a pirate crew is stuck in a cove waiting for the tide.">><</link>> <span id="dock-rumor"></span></p>
+<p><<look "Pick up the shiny shell" "Shell - Dock Shell">> <<look "Read the rhyme on the post" "Errand - Poem Verse Dock">></p>
+<<include "Choice - Fishing Dock Catch">>
+<<companion "Sailboat Morning">>
+<<set $south to "[[Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Fishing Dock Catch [choice]
+<<nobr>>
+<p>The fisher's line gives a tug, and up comes a small silver fish. It blinks at you.</p>
+<<choose "dockCatch">>
+<<opt "a" "Keep the fish">>You name him Biscuit and put him in a jar on the ship's table. He swims in happy circles and seems to like the view.<<nudge "brave" 1>>
+<<opt "b" "Let it go">>You lower the fish into the waves. It flips once, flashes silver, and is gone. A bubble rises and pops with a tiny <em>thank you</em>.<<nudge "kind" 1>>
+<<opt "c" "Ask it for news">>The fish blows three bubbles. They float up and pop in a row: <em>Tide is high. Hum low. Friends are near.</em><<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Shell - Dock Shell [collect]
+<<addCollect "shell" "Dock Shell">>
+<<nobr>>
+<p>The shell is rough and brown, like a worn-out boot. Hold it to your ear and you hear a sailor's tune, whistled slow. It is the kind of song people hum when they are coming home.</p>
+<</nobr>>
+:: Errand - Poem Verse Dock [errand]
+<<nobr>>
+<<run setup.d3.verse("verseDock")>>
+<p>Someone carved a rhyme into the post, long ago, in tiny letters:</p>
+<p><em>A fish in a hat sat down to tea<br>and said, “What a fine and floaty sea!”</em></p>
+<p>It sounds like the start of a pirate poem. You remember it.</p>
+<</nobr>>
+:: Moment - Sailboat Morning [moment]
+<<nobr>>
+<p>Sorrel has stretched across the sunniest plank of the boat. “Best seat,” he says, one eye shut. “Mine.” There is a thin stripe of sun left, just big enough for you.</p>
+<</nobr>>
+<<choose "momSea">>
+<<opt "a" "Share the sun">>You squeeze in beside him. He grumbles, then smiles. “Fine. Half a sun each.”<<nudge "kind" 1>><<warm "sorrel">>
+<<opt "b" "Tease him">>“That plank has a name on it,” you say. “It says Sorrel the Sun Thief.” He snorts a puff of smoke, delighted.<<nudge "brave" 1>>
+<<opt "c" "Ask what he dreams of">>He thinks about it. “Warm decks. Long trips. Someone beside me.” He looks at you. “I have all three.”<<nudge "curious" 1>>
+<</choose>>
+:: Message-in-a-Bottle Reef
+<<nobr>>
+<p>A ring of glass bottles bobs in the shallows. They tap each other, <em>tink, tink</em>, like a very small bell choir. A curl of paper sits inside each one. A soft mist hangs over everything.</p>
+<p><<look "Open the bottle with the lamp drawing" "Fragment - Message in a Bottle">></p>
+<p><<look "Read the bottle with the red ribbon" "Errand - Word Asked">> <<look "Catch the humming bottle" "Errand - Word in the Fog">></p>
+<p><<look "Fish out the soggy book" "Errand - Book on the Reef">></p>
+<<include "Choice - Bottle Reply">>
+<<companion "Fog Bank Song">>
+<<set $south to "[[Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Message in a Bottle [fragment]
+<<addFragment "Message in a Bottle">>
+<<nobr>>
+<p>The paper has one drawing: a small lamp with rays around it. Under it, in careful writing: <em>Come back when the lamp is lit.</em></p>
+<p>The ink is old. The bottle never found the person it was meant for. It kept bobbing, hopeful, in a ring of other bottles.</p>
+<</nobr>>
+:: Errand - Word Asked [errand]
+<<nobr>>
+<<errandStart "echoWord">>
+<p>The note says: <em>I have lost a word. It is the one nobody says to me. It broke into three small sounds, and the sea carried them off. If you find them, bring them to the Island of Echoes. Say them out loud. Thank you. The Echo.</em></p>
+<p>Three sounds, somewhere on the sea. You can look for them while you sail.</p>
+<</nobr>>
+:: Errand - Word in the Fog [errand]
+<<nobr>>
+<<run setup.d3.syllable("wordWel")>>
+<p>One bottle hums all alone, a single warm sound. You hold it close and listen. It says <strong>“wel.”</strong></p>
+<p>The sound slips into your pocket like a little pebble. It is the first piece of something.</p>
+<</nobr>>
+:: Choice - Bottle Reply [choice]
+<<nobr>>
+<p>A bottle in the ring has an empty scroll and a tiny pencil tied to its neck. It is waiting for an answer.</p>
+<<choose "bottleReply">>
+<<opt "a" "Write back">>You write: <em>Hello! I got your bottle. I hope you are well.</em> You tie it up and push it out to sea. It bobs away, looking proud.<<nudge "kind" 1>>
+<<opt "b" "Draw back">>You draw a smiling boat with a dragon at the front. You roll it up, seal the bottle and set it afloat. Somebody will like that.<<nudge "curious" 1>>
+<<opt "c" "Keep it secret">>You tuck the empty scroll in your pocket. It is yours now, for a secret you have not thought of yet.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Fog Bank Song [moment]
+<<nobr>>
+<p>The mist feels thick and quiet. Sorrel hums a little tune to keep spirits up. It goes <em>hum-hum-hummm</em>.</p>
+<p>A moment later, the mist hums it back, a little higher. Sorrel looks around with wide eyes. Then he hums a new line, just to see what happens.</p>
+<</nobr>>
+:: Whale Song Shallows
+<<nobr>>
+<p>The water is warm and clear, and it is only knee deep. Round shells lie on the sand in rows. A deep, slow song drifts through the water from far away. It makes your feet feel heavy and happy.</p>
+<<answerbox "shellrow" `{answers: [setup.isCozy() ? "5" : "15"], type: "digits", star: true, hints: ["Count the shells in each row, then look at how many more each row has.", setup.isCozy() ? "The rows have 1, 2, 3 and 4 shells. Each row has one more." : "The rows have 1, 3, 6 and 10 shells. The gaps grow by one each time: 2, 3, 4.", "The next row has " + (setup.isCozy() ? "5." : "15.")]}`>>
+<p>The rows of shells hold <<if setup.isCozy()>>1, 2, 3 and 4<<else>>1, 3, 6 and 10<</if>> shells. How many shells go in the next row?</p>
+<<onright>>
+The shells line up and hum together, like a choir clearing its throat. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Count each row and see how much bigger the next one gets.
+<</answerbox>>
+<<if setup.solved("shellrow")>><p><<look "Lift the deepest-humming shell" "Shell - Whale Song Shell">></p><</if>>
+<p><<look "Listen to the sand" "Errand - Word on the Reef">> <<look "Read the rhyme on the rock" "Errand - Poem Verse Shallows">></p>
+<<companion "Reef Lullaby">>
+<<set $north to "[[Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Whale Song Shell [collect]
+<<addCollect "shell" "Whale Song Shell">>
+<<nobr>>
+<p>The shell is wide and pale, with a swirl like a sleeping cat. Hold it to your ear and you hear a deep, slow song. It comes from far, far down. It sounds like someone very big saying goodnight.</p>
+<</nobr>>
+:: Errand - Word on the Reef [errand]
+<<nobr>>
+<<run setup.d3.syllable("wordCo")>>
+<p>You press your ear to the warm sand. A low sound rolls up through it, round and kind. It says <strong>“co.”</strong></p>
+<p>You carry it away, careful, like a bowl of water. It is the second piece.</p>
+<</nobr>>
+:: Errand - Poem Verse Shallows [errand]
+<<nobr>>
+<<run setup.d3.verse("verseShallows")>>
+<p>On a flat rock, someone scratched two lines with a shell:</p>
+<p><em>The whale hums low and the whale hums slow,<br>and all the little waves hum so.</em></p>
+<p>That is the second verse of a pirate poem. You say it twice so you will not forget.</p>
+<</nobr>>
+:: Moment - Reef Lullaby [moment]
+<<nobr>>
+<p>Sorrel tilts his head toward the deep song. His tail goes still. “It sounds like a lullaby,” he whispers. “I think I am learning it.”</p>
+<p>He hums along, one note behind the whale, and gets every note right.</p>
+<</nobr>>
+:: Seaweed Maze
+<<nobr>>
+<p>Tall green walls of seaweed sway on both sides, and they rustle as you pass. Each strand leans a different way. A tag on the first one says: <em>The middle is where the strands point. Read the lean.</em></p>
+<<answerbox "seaweedmaze" `{answers: ["right"], star: true, hints: ["Say the leans out loud and listen for the pattern.", setup.isCozy() ? "The strands lean left, right, left, right, left. They take turns." : "The strands lean left, left, right, again and again. Two lefts, then a right.", "The next strand leans right."]}`>>
+<p>The strands lean <<if setup.isCozy()>>left, right, left, right, left, and then?<<else>>left, left, right, left, left, right, left, left, and then?<</if>> Which way does the next one lean? Type left or right.</p>
+<<onright>>
+The walls part with a soft swish, like curtains. A way to the middle opens. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the leans out loud, one at a time.
+<</answerbox>>
+<<if setup.solved("seaweedmaze")>>
+<p>In the middle sits a round green room. Light slants down through the water in long ribbons.</p>
+<p><<look "Unroll the scrap on the floor" "Chart - Seaweed Corner">> <<look "Pick up the stick by the root" "Lost - Tamsin's Baton">> <<look "Read the note on the strand" "Errand - Note in the Maze">></p>
+<</if>>
+<<companion "Chart Table">>
+<<set $north to "[[Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+:: Chart - Seaweed Corner [collect]
+<<addCollect "chart" "Seaweed Corner">>
+<<nobr>>
+<p>The scrap of chart is soft and damp. It shows the corner of a map: three tiny stars, a curly line for waves and one small dot of ink. Somebody drew a star chart here a very long time ago, in pieces.</p>
+<p>This is just one piece. The others are scattered far and wide.</p>
+<</nobr>>
+:: Lost - Tamsin's Baton [collect]
+<<addCollect "lost" "Tamsin's Baton">>
+<<nobr>>
+<p>A thin white stick lies in the roots, with a tiny silver tip. When you wave it, the seaweed sways in time. There is a name carved on the handle: <em>Tamsin.</em></p>
+<p>A choir conductor would be sad without this.</p>
+<</nobr>>
+:: Errand - Note in the Maze [errand]
+<<nobr>>
+<<run setup.d3.note("noteMaze")>>
+<p>A paper is pinned to a strand with a thorn. It is half of a musical note, drawn with a wobbly hand. The note is round, and it has half a tail. The other half has been torn away.</p>
+<p>You fold it carefully. It looks like it belongs to a song.</p>
+<</nobr>>
+:: Moment - Chart Table [moment]
+<<nobr>>
+<p>Sorrel studies the chart on the boat table, hanging upside down off the rail to read it. “We are definitely here,” he says, pointing at the sea. Then he turns the chart over and points at the other side.</p>
+<p>“Or here.” He sounds very sure. You do not have the heart to tell him.</p>
+<</nobr>>
+:: Sailors' Rest Island
+<<nobr>>
+<p>This island is only big enough for one palm tree, a patch of sand and a quiet breeze. Hammocks are strung between the trunks. A sign by the water says: <em>Rest here, whoever you are.</em></p>
+<<include "Choice - Rest Island Blanket">>
+<<set $south to "[[Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Rest Island Blanket [choice]
+<<nobr>>
+<p>A wool blanket lies folded on the best hammock. Beside it is a basket for the next traveler.</p>
+<<choose "restBlanket">>
+<<opt "a" "Leave your blanket">>You pull your own blanket from the boat and add it to the basket. Someone who is cold will find two. That feels good.<<nudge "kind" 1>><<warm "cabinboy">>
+<<opt "b" "Keep it">>You take a short rest in the hammock, then pack your blanket away. You have a long trip ahead, and you need it.<<nudge "brave" 1>>
+<<opt "c" "Read the sign again">>You look for the writer's name. Only a drawing of a hammock is there, with a smile. Somebody built this just to be kind.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Sailors' Rest Island - Hammock Grove
+<<nobr>>
+<p>Past the palm, a few more trees hold more hammocks. A gull lies asleep on the biggest one. It has tucked its head under a wing and sits on top of a rolled-up paper.</p>
+<<answerbox "hammockcount" `{answers: [setup.isCozy() ? "6" : "18"], type: "digits", star: true, hints: ["Count the hammocks tree by tree.", setup.isCozy() ? "Three trees have 2 hammocks each. 2 and 2 and 2." : "The trees have 3, 4, 5 and 6 hammocks. Add them in order: 3 and 4 is 7.", "The total is " + (setup.isCozy() ? "6." : "18.")]}`>>
+<p>You count the hammocks. <<if setup.isCozy()>>Three trees hold 2 hammocks each.<<else>>Four trees hold 3, 4, 5 and 6 hammocks.<</if>> How many hammocks are there in all?</p>
+<<onright>>
+The gull opens one eye, sees that you counted right, and rolls politely out of the way. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Count one tree at a time, and add as you go.
+<</answerbox>>
+<<if setup.solved("hammockcount")>><p><<look "Pick up the paper the gull sat on" "Page - The Brave Little Buoy">></p><</if>>
+<<set $west to "[[Back to the Island->Sailors' Rest Island]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - The Brave Little Buoy [collect]
+<<addCollect "page" "The Brave Little Buoy">>
+<<nobr>>
+<p><strong>The Brave Little Buoy. Page 3.</strong></p>
+<p>Every night the little buoy bobbed in the dark and said, “I am here! I am here!” The big ships did not hear. The waves did not care. But a lost fishing boat heard, and turned toward the sound, and came safely home. “I am small,” said the buoy, “but I am here.”</p>
+<</nobr>>
+:: Lighthouse - Gallery Walk
+<<nobr>>
+<p>A narrow balcony runs all the way around the lamp, with a railing and a view in every direction. The wind is steady and smells like salt. A brass logbook hangs on a hook by the door.</p>
+<p><<look "Open the old logbook" "Fragment - Lighthouse Logbook">></p>
+<<answerbox "gallerymaster" `{answers: ["12"], type: "digits", master: true, hints: ["Count the windows on each side. Then count how many sides.", "There are 4 sides, with 3 windows each.", "4 times 3 is 12."]}`>>
+<p><em>(Master Challenge)</em> The balcony has four sides. Each side has three round windows. Every window has two panes, but one pane on each side is cracked. How many windows are on the balcony in all? Remember that a pane is not a window.</p>
+<<onright>>
+The railing hums, as if the lighthouse is pleased you counted right.
+<<onwrong>>
+Not yet. A window is the whole round frame, not just a pane.
+<</answerbox>>
+<<companion "Lighthouse Stairs">>
+<<set $south to "[[Back to the Isle->Lighthouse Isle]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Lighthouse Logbook [fragment]
+<<addFragment "Lighthouse Logbook">>
+<<nobr>>
+<p>The last page is signed with a smudge of ink. <em>A grey visitor came by this evening. He asked me to keep the light on for people who are lost. I said yes. He seemed very surprised that anyone would say yes.</em></p>
+<p>The page ends there, as if the keeper stopped to think.</p>
+<</nobr>>
+:: Moment - Lighthouse Stairs [moment]
+<<nobr>>
+<p>Sorrel counts the stairs out loud as he climbs. “Forty-one, forty-two...” By the top he is huffing and puffing on purpose, and he flops down on the balcony like a rug.</p>
+<p>“A dragon,” he gasps, “should be allowed to fly up.” One eye peeks at you to see if you are laughing. You are.</p>
+<</nobr>>
+:: Lighthouse Isle - Keeper's Garden
+<<nobr>>
+<p>A patch of stubborn vegetables grows behind the lighthouse. The wind has blown them all sideways. Cabbages lean like sleepy heads, and a row of carrots points out to sea.</p>
+<p><<link "Tap a cabbage">><<replace "#kg-line">>Thump. The cabbage tilts, wobbles, and tilts back the other way. It is the best it can do.<</replace>><</link>> <span id="kg-line"></span></p>
+<p><<look "Look under the biggest leaf" "Lost - Hollis's Lens Cap">> <<look "Read the scrap tied to the carrots" "Errand - Note in the Garden">></p>
+<<set $south to "[[Back to the Isle->Lighthouse Isle]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Hollis's Lens Cap [collect]
+<<addCollect "lost" "Hollis's Lens Cap">>
+<<nobr>>
+<p>Under the leaf sits a round brass cap, a little dented. Inside is a name stamped in tiny letters: <em>H. Hollis, Keeper.</em></p>
+<p>It fits over the end of a lamp lens like a hat. Keeper Hollis must have dropped it years ago.</p>
+<</nobr>>
+:: Errand - Note in the Garden [errand]
+<<nobr>>
+<<run setup.d3.note("noteGarden")>>
+<p>A scrap of paper flaps on a string. It is the other half of a musical note, with a long tail and a wobbly head. You hold it up next to the first half in your mind. They would fit together like two puzzle pieces.</p>
+<p>You tuck the scrap safely away.</p>
+<</nobr>>
+:: Pirate Cove - Crumpet's Galley
+<<nobr>>
+<p>The galley is small and steamy, and everything in it is stew. A big pot bubbles by the stove. A smaller pot bubbles on the table. A tiny pot sits in the corner, also bubbling. They all smell a little like pears and a little like pepper.</p>
+<p><<link "Taste the stew">><<set _pick to ["pears and pepper", "peppers and pears", "pears and a bit of moon", "a surprise"].random()>><<replace "#galley-line">>You take a spoonful. It tastes like <<print _pick>>. It is oddly good.<</replace>><</link>> <span id="galley-line"></span></p>
+<<set _p to setup.errand.stage("crumpetPoem")>>
+<<if _p == 0>><p><<look "Ask the Captain about his log" "Errand - Poem Asked">></p>
+<<elseif _p == 2>><p><<look "Read the poem to the Captain" "Errand - Poem Read">></p>
+<<elseif _p == 1>><p>The Captain's log lies open on the table. It has three empty lines at the top, waiting for a poem.</p>
+<<elseif setup.errand.isDone("crumpetPoem") and !setup.d1Flag("lensPirate")>><p><<look "Take the Captain's brass lens" "Errand - Pirate Lens">></p>
+<<else>><p>The Captain's log now has a poem at the top, in his best handwriting.</p><</if>>
+<p><<look "Listen to the little pot" "Errand - Word at the Cove">></p>
+<<set $west to "[[Back to the Cove->Pirate Cove]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Poem Asked [errand]
+<<nobr>>
+<<errandStart "crumpetPoem">>
+<<run setup.d3.checkPoem()>>
+<p>“My log has no poems,” says Captain Crumpet, and he scratches his beard. “Every good ship should have one. Three verses, the kind a pirate hums. I am a cook, not a poet.”</p>
+<p>He sighs happily. “Verses wash up in funny places. Docks, shallows, lookouts. Keep your ears open, little royal.”</p>
+<</nobr>>
+:: Errand - Poem Read [errand]
+<<nobr>>
+<<errandDone "crumpetPoem">>
+<<run setup.bit.add("flag", "poemRead")>>
+<<warm "crumpet">>
+<p>You read all three verses out loud, and Captain Crumpet closes his eyes to listen. The poem ends: <em>So raise a sail and ring a bell, for friends are the treasure we know so well.</em></p>
+<p>He sniffles loudly. “That is the best thing I ever heard.” He gives you a big, stew-scented hug.</p>
+<</nobr>>
+:: Errand - Pirate Lens [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "lensPirate")>>
+<<errandStart "hollisLens">>
+<<run setup.d3.checkLens()>>
+<p>Captain Crumpet pulls a round glass from a drawer. It is thick and clear, with a barnacle stuck to its rim. “I found this on a beach,” he says. “It makes things look big. A lamp might like it. Take it.”</p>
+<p>You tuck it away with the other lenses. You think a lighthouse keeper could use it.</p>
+<</nobr>>
+:: Errand - Word at the Cove [errand]
+<<nobr>>
+<<run setup.d3.syllable("wordMe")>>
+<p>The little pot gurgles, <em>bloop, bloop</em>. Then it makes a soft round sound, just once. It sounds like <strong>“me.”</strong></p>
+<p>You say all three in your head: wel, co, me. They fit together like a tune. You think you know the word now.</p>
+<</nobr>>
+:: Pirate Cove - Lookout Barrel
+<<nobr>>
+<p>A wide barrel is nailed to the top of a tall pole. You climb up a rope ladder to reach it. The view is huge. You see the cove, the sea, a tiny ship and clouds as far as you can look.</p>
+<p>Words are scratched inside the barrel. The last line reads: <em>So raise a sail and ring a bell, for friends are the treasure we know so well.</em></p>
+<<run setup.d3.verse("verseBarrel")>>
+<p><<look "Pick up the feather by the rope" "Lost - Crumpet's Hat Feather">></p>
+<<set $south to "[[Climb Down->Pirate Cove - Palm Beach]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Crumpet's Hat Feather [collect]
+<<addCollect "lost" "Crumpet's Hat Feather">>
+<<nobr>>
+<p>The feather is long, curly and bright red. It is a little bent where a hat has held it for a long time. You can almost hear the Captain say, “Where did my feather go?”</p>
+<</nobr>>
+:: Whale Belly - Carvings Corner
+<<nobr>>
+<p>One wall of the belly is covered in tiny carved scenes. There is a boat, a bridge, a tower with a clock and a small round island. Each one is smaller than your thumbnail. Carvello's knife has been at work here for years.</p>
+<p><<look "Look at the corner with the pinned bottle scrap" "Chart - Bottle Reef Scrap">></p>
+<<set $east to "[[Back to the Workshop->Whale Belly - Workshop]]">>
+<<include Navigation>>
+<</nobr>>
+:: Chart - Bottle Reef Scrap [collect]
+<<addCollect "chart" "Bottle Reef Scrap">>
+<<nobr>>
+<p>A scrap of chart is pinned to the wall with a fishbone. “It came in a bottle that Tidon swallowed,” says Carvello. “I kept it. It seemed important.”</p>
+<p>It shows three stars joined by thin lines. It looks like another piece of the same chart you found before.</p>
+<</nobr>>
+:: Dialog - Hollis Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "hollis2")>>
+<<if _new>><<visit "hollis">><</if>>
+<<if _new>>
+<p>Keeper Hollis polishes a brass fitting. “I keep a light, and a light keeps me,” he says. “The nights are long, but I never feel alone. Ships come by and wave.”</p>
+<p>He lowers his voice. “A small pirate watched my lamp all night, once. He wished he had a light of his own. Some wishes grow into lanterns.”</p>
+<<else>>
+<p>“The lamp was in my family,” says Keeper Hollis. “Three lenses once made it shine very far. Two are lost, I fear. Maybe all three.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Lens Delivered [errand]
+<<nobr>>
+<<errandDone "hollisLens">>
+<<run setup.bit.add("flag", "lensGiven")>>
+<<warm "hollis">>
+<p>You set three lenses on the table: a crystal, a mirror glass and a barnacle-edged one. Keeper Hollis gasps. He fits them into the lamp one by one, and the beam grows long and golden. It reaches farther than the horizon.</p>
+<<if setup.hasUpgrade("spyglass")>><p>He polishes your spyglass with a soft cloth. “Now it sees twice as far,” he says. “It earned it.”</p><</if>>
+<p>“Three lenses,” he says, dabbing his eye. “Three friends. I never thought I would see this.”</p>
+<</nobr>>
+:: Dialog - Hollis Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "hollis3")>>
+<<if _new>><<visit "hollis">><</if>>
+<<if _new>>
+<p>Keeper Hollis settles into his chair by the window. “Tell me a story,” he says. “I have a lamp that sees far, but I want to hear what you saw.”</p>
+<p>You tell him about the cave, the barrier and the whale. He listens with his eyes closed. “That is a better light than mine,” he says softly.</p>
+<<else>>
+<p>“Still thinking about your story,” says Keeper Hollis. “It is as good as a lamp. Better, because you can carry it.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Tamsin Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "tamsin2")>>
+<<if _new>><<visit "tamsin">><<run setup.bit.add("flag", "tuneSecret")>><</if>>
+<<if _new>>
+<p>Conductor Tamsin lifts her baton. “Here is a secret I tell only to singers,” she says. “Four notes. <em>Low, mid, high, mid.</em> It is the reef's own tune. Sing it, and the whole choir will join in.”</p>
+<p>She winks. “If you want to practice, the reef has a game for it.”</p>
+<<else>>
+<p>“Low, mid, high, mid,” hums Conductor Tamsin. “Four notes, and they make a friend of everyone. Try them on your boat.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Crumpet Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "crumpet2")>>
+<<if _new>><<visit "crumpet">><</if>>
+<<if _new>>
+<p>Captain Crumpet taps his big spoon on the rail. “We are the best crew on the sea,” he says. “We are also the only crew that makes stew out of everything. Even the stew.”</p>
+<p>He grins. “Here is a hint for you. The treasure map has a second crack. Look where the palm tree throws its shadow at noon.”</p>
+<<else>>
+<p>“Stew for breakfast, stew for dinner,” says Captain Crumpet. “And for dessert? A very sweet stew.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Crumpet Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "crumpet3")>>
+<<if _new>><<visit "crumpet">><</if>>
+<<if _new>>
+<p>The crew gathers on deck. The Captain clears his throat. “A lullaby for the sea,” he says. They sing it low and slow, a deep chorus of pirates:</p>
+<p><em>Rock, little boat, rock to the shore.<br>Rock, little crew, we are sailing no more.<br>The stars are our lanterns, the waves are our bed.<br>Rock, little boat, rock, sleepy head.</em></p>
+<<else>>
+<p>The crew hums the lullaby again, very softly. A pirate yawns right in the middle of a note.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Cabin Boy Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "cabin2")>>
+<<if _new>><<visit "cabinboy">><<warm "cabinboy">><</if>>
+<<if _new>>
+<p>Little Nib wriggles with excitement. “I know a tall tale!” he says. “Once, a fish was so big that when it yawned, a ship sailed in, had lunch, and sailed out again!”</p>
+<p>He leans closer. “Do you have one? Everyone should have at least one tall tale.”</p>
+<<else>>
+<p>“Wait, I have another!” says Little Nib. “A seagull once stole a whole hat. Then it wore the hat, and it looked so good the seagull stayed.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Note Asked [errand]
+<<nobr>>
+<<errandStart "tamsinNote">>
+<<run setup.d3.checkNote()>>
+<p>Conductor Tamsin sighs. “I lost one note of my best song. It tore in two, and the pieces blew away. I hum around the gap, but the song feels like a smile with a missing tooth.”</p>
+<p>“The pieces went somewhere green, I think. Seaweed and gardens.”</p>
+<</nobr>>
+:: Errand - Note Played [errand]
+<<nobr>>
+<<errandDone "tamsinNote">>
+<<warm "tamsin">>
+<p>You hold up the two halves. Tamsin joins them like a seam, and the note is whole again. She hums it. The reef answers with a swelling chord that rises from the water in long ribbons of sound.</p>
+<p>“There it is!” she cries. “The song is whole. Thank you, thank you.”</p>
+<</nobr>>
+:: Arcade - Tune Match [arcade]
+<<nobr>>
+<p>A ring of smooth stones sits at the edge of the reef, like a little stage. Each stone makes a note when you press it. The reef plays a tune, and you copy it. Every round adds one more note.</p>
+<<tunematch>>
+<p><<look "How to play" "Dialog - Tune Match Rules">></p>
+<<set $south to "[[Back to the Reef->Choir Reef]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Tune Match Rules [Dialog]
+<<nobr>>
+<p>The reef plays a short tune. Press the same notes, in the same order. Each time you get it right, the tune grows by one note. Your score is the longest tune you copy.</p>
+<p>In Cozy play there are three notes to choose from, and one slip is forgiven. The tune is also shown in words. You do not need sound. Your best score stays on this device.</p>
+<</nobr>>

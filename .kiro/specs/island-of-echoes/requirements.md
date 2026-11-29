@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The Island of Echoes is the climactic adventure zone of "Adventures in Dreamland - Lost Crown." The player arrives on the island's shore after being sneezed out of the Great Whale Tidon, reunites with Puff the Dragon, and meets the Echo Spirit. The island is a multi-area magical location where the player must explore, solve puzzles, collect new inventory items, and ultimately recover the Royal Crown through meaningful challenge. Upon recovering the crown, a magical gateway opens to the next realm — the island is a major story milestone, not the ending.
+The Island of Echoes is the climactic adventure zone of "Adventures in Dreamland - Lost Crown." The player arrives on the island's shore after being sneezed out of the Great Whale Tidon, reunites with Sorrel the Dragon, and meets the Echo Spirit. The island is a multi-area magical location where the player must explore, solve puzzles, collect new inventory items, and ultimately recover the Royal Crown through meaningful challenge. Upon recovering the crown, a magical gateway opens to the next realm — the island is a major story milestone, not the ending.
 
 The island draws creative inspiration from:
 - **King's Quest III** (Manannan's tower, magical transformation, a witch's spell components, a mirror of truth)
@@ -17,7 +17,7 @@ The island draws creative inspiration from:
 
 - **Island_of_Echoes**: The magical island where the Royal Crown is hidden; every sound made here returns as a soft echo
 - **Echo_Spirit**: The shimmering guardian of the island, made of light and memory; already introduced in the stub
-- **Puff**: The player's dragon companion who reunites with the player on the island's shore
+- **Sorrel**: The player's dragon companion who reunites with the player on the island's shore
 - **Carvello**: The old shipwright (inspired by Geppetto) who stays on the island after the whale escape
 - **Crown_Vault**: The sealed chamber at the island's heart where the Royal Crown rests
 - **Mirrorwood**: A grove of silver-barked trees whose leaves reflect memories; inspired by King's Quest III's mirror of truth
@@ -42,12 +42,12 @@ The island draws creative inspiration from:
 
 ### Requirement 1: Island Shore — Arrival and Reunion
 
-**User Story:** As a player, I want to arrive on the Island of Echoes and reunite with Puff, so that I feel the emotional payoff of the journey and understand where I am.
+**User Story:** As a player, I want to arrive on the Island of Echoes and reunite with Sorrel, so that I feel the emotional payoff of the journey and understand where I am.
 
 #### Acceptance Criteria
 
-1. WHEN the player arrives at the Island of Echoes passage for the first time, THE Island_of_Echoes SHALL display the existing Puff reunion scene (controlled by `$puffIslandReunion`) before any new content
-2. WHEN the player arrives for the first time, THE Island_of_Echoes SHALL display the existing Echo Spirit introduction scene (controlled by `$metEchoSpirit`) after the Puff reunion
+1. WHEN the player arrives at the Island of Echoes passage for the first time, THE Island_of_Echoes SHALL display the existing Sorrel reunion scene (controlled by `$sorrelIslandReunion`) before any new content
+2. WHEN the player arrives for the first time, THE Island_of_Echoes SHALL display the existing Echo Spirit introduction scene (controlled by `$metEchoSpirit`) after the Sorrel reunion
 3. AFTER both reunion scenes have played, THE Island_of_Echoes SHALL present the player with navigation options to explore at least three distinct island areas
 4. THE Island_of_Echoes shore passage SHALL show Carvello settled on the beach with his carving tools, available to talk to
 5. WHEN the player talks to Carvello on the island, THE Carvello_Dialog SHALL provide a hint about the island's layout and the crown's location without solving any puzzle directly
@@ -160,11 +160,11 @@ The island draws creative inspiration from:
 1. THE Crown_Vault passage SHALL be accessible only after both `$thornThicketSolved` equals 1 and `$shimmerPathSolved` equals 1
 2. WHEN the player enters the Crown Vault for the first time, THE Crown_Vault SHALL display the Echo Spirit waiting inside, acknowledging the player's journey
 3. THE Echo_Spirit SHALL present the player with a final memory challenge — repeating back three things the player has done on their journey (drawn from state variables set earlier in the game), and asking the player to confirm which one happened first
-4. THE memory challenge SHALL use verifiable state from the game (e.g., meeting Puff, escaping the whale, freeing the Village Chief) and present the choices as buttons, not a text box
+4. THE memory challenge SHALL use verifiable state from the game (e.g., meeting Sorrel, escaping the whale, freeing the Village Chief) and present the choices as buttons, not a text box
 5. WHEN the player answers the memory challenge correctly, THE Crown_Vault SHALL add the Royal_Crown to the player's inventory using `<<addToInv 'Royal Crown' '...'>>` with an appropriate Font Awesome icon
 6. WHEN the Royal_Crown is added to inventory, THE Crown_Vault SHALL set `$crownFound` to 1
 7. IF the player answers the memory challenge incorrectly, THEN THE Echo_Spirit SHALL gently correct them and allow a retry without penalty
-8. WHEN the crown is recovered, THE Crown_Vault SHALL display an emotionally resonant scene where Puff reacts with joy and the Echo Spirit bids the player farewell
+8. WHEN the crown is recovered, THE Crown_Vault SHALL display an emotionally resonant scene where Sorrel reacts with joy and the Echo Spirit bids the player farewell
 
 ---
 
