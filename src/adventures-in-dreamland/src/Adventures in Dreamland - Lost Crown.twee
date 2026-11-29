@@ -136,7 +136,7 @@ The crystal tunnel. You already know it loops back here, but the rainbows are st
 
 Welcome to Adventures in Dreamland!
 
-<label>What is your name? <<textbox '$name' 'Elizabeth'>></label>
+<label>What is your name? <<textbox '$name' 'Dreamer'>></label>
 <label>Are you a Princess or Prince? <<listbox '$charType'>>
 	<<option Princess Princess selected>>
 	<<option Prince>>
@@ -1277,7 +1277,7 @@ The temple door is still behind you to the south — safe and familiar. But the 
 
 :: StoryAuthor {"position":"2375,2125","size":"100,100"}
 Game by Ryan Bonham
-//Inspired by the beautiful imagination of his daughter Elizabeth//
+//Inspired by the beautiful imagination of his daughter//
 
 Music: "Tiny Kingdom", "Pirate Dance", and "Beautiful Village" by David Fesliyan. Credit to """https://www.FesliyanStudios.com""" for the background music.
 Built with Twine and SugarCube.
@@ -1639,7 +1639,7 @@ The Lost Crown
 <</button>>
   </div>
 </div>
-<div id="title-credits" style="position:fixed; left:0; right:0; bottom:8px; text-align:center; font-size:0.75em; color:#fff; text-shadow:0 1px 3px #000;">Game by Ryan Bonham, inspired by his daughter Elizabeth. Music by David Fesliyan: credit to """https://www.FesliyanStudios.com""" for the background music. Built with Twine and SugarCube.</div>
+<div id="title-credits" style="position:fixed; left:0; right:0; bottom:8px; text-align:center; font-size:0.75em; color:#fff; text-shadow:0 1px 3px #000;">Game by Ryan Bonham, inspired by his daughter. Music by David Fesliyan: credit to """https://www.FesliyanStudios.com""" for the background music. Built with Twine and SugarCube.</div>
 
 <<audio "tiny_kindom" loop play volume 0.40>>
 

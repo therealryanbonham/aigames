@@ -6,6 +6,10 @@ window.GAME_LOG = {
   'adventures-in-dreamland': {
     title: 'Adventures in Dreamland', icon: '👑',
     versions: [
+      { version: '1.0.1', date: '2026-11-29', changes: [
+        'The name box now starts with "Dreamer". Type your own name to change it.',
+        'The credits no longer name a person.',
+      ] },
       { version: '1.0.0', date: '2026-11-29', changes: [
         'The first Adventures in Dreamland! You lost your crown. Find it and get home to your castle.',
         'Make friends with Sorrel the dragon, sail the sea, and visit ten magic places.',

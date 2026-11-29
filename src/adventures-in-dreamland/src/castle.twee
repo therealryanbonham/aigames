@@ -459,7 +459,7 @@ The dream flickers. One clue is missing. Read each one slowly.
 <p>You found your crown. You lit four lanterns. You made a friend of a lonely Keeper. You gave your dragon a promise, and you kept it.</p>
 <<if $promiseKept != 1>><p>But the promise is not finished. A dragon sleeps in a cave, and a friend is coming to visit.</p><</if>>
 <p><em>The Lost Crown. Thank you for playing.</em></p>
-<p>Game by Ryan Bonham, inspired by the imagination of his daughter Elizabeth. Music by David Fesliyan, Fesliyan Studios.</p>
+<p>Game by Ryan Bonham, inspired by the imagination of his daughter. Music by David Fesliyan, Fesliyan Studios.</p>
 <<set $north to "[[Visit Sorrel, as you promised->Castle - Promise Kept]]">>
 <<include Navigation>>
 <<button "Play Again">><<run Engine.restart()>><</button>>
