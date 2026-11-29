@@ -15,3 +15,7 @@ tools/tweego/
 # Local backups and agent task reports
 backups/
 .agents/
+dist/
+.codacy/
+.vscode/
+.playwright-cli/

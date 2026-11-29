@@ -54,6 +54,17 @@
   $(document).on(':passagedisplay', function () { hideIcons('#passages'); hideIcons('#story-caption'); });
   $(document).on(':dialogopened', function () { hideIcons('#ui-dialog-body'); });
   setup.openTextSettings = function () { UI.settings(); };
+
+  // Title Screen buttons. No inline onclick or onerror attributes anywhere, so the game runs under a strict
+  // Content Security Policy (only the engine's own scripts, by hash).
+  $(document).on('click', '#start-button', function () { Engine.play('Character Selection'); });
+  $(document).on('click', '#title-settings', function () { UI.settings(); });
+  $(document).on('click', '#load-button', function () { setup.openSaves(); });
+  // A missing picture hides its box instead of showing a broken image.
+  document.addEventListener('error', function (ev) {
+    const img = ev.target;
+    if (img && img.tagName === 'IMG' && img.parentNode && img.parentNode.id === 'whale-picture') { img.parentNode.style.display = 'none'; }
+  }, true);
 })();
 
 :: ZZ Theme Styles [stylesheet]
@@ -245,6 +256,8 @@ html[data-theme] #start-button { font-size: 1.6em; padding: .55em 1.4em; margin-
 html[data-theme] #start-button:hover { background-color: #FFE39A; border-color: #FFE39A; }
 html[data-theme] #title-settings { position: fixed; top: 14px; right: 14px; z-index: 1001; background-color: #FFFFFF; color: #3A2A80; border-color: #FFFFFF; }
 html[data-theme] #audio-message p { color: #FFFFFF; }
+html[data-theme] #audio-message button { background-color: #1D4ED8; border-color: #FFFFFF; color: #FFFFFF; font-size: 1.2em; box-shadow: 0 5px 0 #0B2E8A; }
+html[data-theme] #audio-message button:hover { background-color: #1E40AF; }
 html[data-theme] #title-credits { background: rgba(0, 0, 0, .72); padding: .4em .8em; font-size: .8em !important; line-height: 1.4; }
 
 /* ---------- calm mode: no shaking or moving effects ---------- */

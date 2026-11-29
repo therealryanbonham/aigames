@@ -405,7 +405,7 @@ You feel a pang of sympathy for the sad dragon. Deciding not to disturb him furt
 
 
 :: Dialog - Whale Approaches [Dialog] {"position":"2250,500","size":"100,100"}
-<div id="whale-picture"><img src="media/whale.webp" alt="The Great Whale rises from the sea with his huge mouth open, and a tall sailing ship glides toward it under the stars." width="640" height="640" style="max-width:100%;height:auto" onerror="this.parentNode.style.display='none'"></div>
+<div id="whale-picture"><img src="media/whale.webp" alt="The Great Whale rises from the sea with his huge mouth open, and a tall sailing ship glides toward it under the stars." width="640" height="640" style="max-width:100%;height:auto"></div>
 
 The ocean grows unnaturally still, as though holding its breath. Then, with a sound like distant thunder, the water parts. The Great Whale rises, his massive body breaking the surface in a cascade of shimmering droplets. His skin is dark and weathered, etched with scars that tell tales of ancient battles and countless journeys through the depths. His eyes, enormous and filled with a strange, otherworldly wisdom, lock onto your tiny ship.
 
@@ -1627,9 +1627,9 @@ The Lost Crown
 
 :: Title Screen [title] {"position":"2175,2150","size":"100,100"}
 <<run UIBar.unstow().hide();>>
-<div id="start-screen"><button id="start-button" onclick="SugarCube.Engine.play('Character Selection');">Start Game</button>
-<button id="title-settings" type="button" onclick="SugarCube.UI.settings();">Text and Colors</button>
-<button id="load-button" onclick="SugarCube.setup.openSaves();">Load Game</button>
+<div id="start-screen"><button id="start-button" type="button">Start Game</button>
+<button id="title-settings" type="button">Text and Colors</button>
+<button id="load-button" type="button">Load Game</button>
 </div>
 <div id="audio-overlay">
   <div id="audio-message">
