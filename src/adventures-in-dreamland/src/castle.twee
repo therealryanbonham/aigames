@@ -1,0 +1,492 @@
+:: M11 Castle Styles [stylesheet]
+/* ===== M11: The Enchanted Castle (Act X) ===== */
+.castle-friend { display: block; margin: .5em 0; }
+.castle-friend button { cursor: pointer; }
+.castle-friend p { border-left: 4px solid #d9b45a; padding-left: .7em; margin: .3em 0; }
+.castle-card { display: inline-block; min-width: 3.5em; text-align: center; padding: .1em .6em; margin: .15em; border-radius: .3em; background: #5a4a2a; color: #fff6df; font-weight: bold; box-shadow: 1px 2px 0 rgba(0, 0, 0, .3); }
+.castle-mist { border: 2px dashed #b9b3c9; border-radius: 8px; padding: .3em .8em; margin: .5em 0; background: rgba(185, 179, 201, .18); }
+.castle-light { border: 2px solid #e8c660; border-radius: 8px; padding: .3em .8em; margin: .5em 0; background: rgba(232, 198, 96, .15); }
+:: M11 Castle Script [script]
+/* M11: The Enchanted Castle (Act X). Castle readiness, friends who return and help once, room checks. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  setup.castleReady = () => V().crownFound == 1 && (V().lanterns || []).length >= 4 && V().hollowDone == 1;
+  setup.castleRoomsDone = () => V().castleHallSolved == 1 && V().castleLibrarySolved == 1 && V().castleKitchenSolved == 1 && V().castleClockSolved == 1;
+  setup.castleFriends = {
+    carvello: { name: 'Carvello', ok: () => V().carvelloLetter == 1,
+      warm: 'Carvello limps in, smiling wide. “I told my son you were kind, and I was right! Here is a tip from an old carver. Start with the forest where you began. The sea comes before the stars.”',
+      cool: 'Carvello waves from the back. “I cannot say much, young one. But think of your road, from the first step to the last.”' },
+    chief: { name: 'the Village Chief', ok: () => V().villageChiefInCage == 0,
+      warm: 'The Village Chief bows low, hat in hand. “You set me free, and now I help you. Every journey has a first step. Yours began in a sweet place.”',
+      cool: 'The Village Chief nods. “A row of banners is like a story. What came first in yours?”' },
+    flipflop: { name: 'Flip-Flop', ok: () => V().flipFlopSecondVisit == 1,
+      warm: 'Flip-Flop scuttles in sideways. “Up is down, so the last is first! No, wait. That is wrong. The forest is first. I think! Maybe!” He winks both eyes.',
+      cool: 'Flip-Flop scuttles in sideways. “I know nothing! I am a crab! But banners like to hang in a row.”' },
+    bartholomew: { name: 'Bartholomew Bookworm', ok: () => V().bookwormTalked == 1,
+      warm: 'Bartholomew Bookworm pokes his head out of a book. “The Observatory doors have carvings. A snowflake in the north, a gear in the east. Each lantern has its own color. Match them to the windows.”',
+      cool: 'Bartholomew peeks out of a book. “Read the room like a page. What did the four lanterns look like?”' },
+    hoarfrost: { name: 'Warden Hoarfrost', ok: () => V().wardenLaughed == 1,
+      warm: 'Warden Hoarfrost chuckles, and frost sparkles on the sill. “My lantern shines pale blue. The snowflake sits in the north. I have not forgotten the laugh you gave me.”',
+      cool: 'Warden Hoarfrost stands stiffly by the north window. “Winter is quiet,” the Warden says. “Look at the north window.”' },
+    shaman: { name: 'the Village Shaman', ok: () => V().unlockHiddenTemple == 1,
+      warm: 'The Shaman hops in, rhyming. “Gold for gears and a ticking chime, violet for stories every time. Fire is orange, ice is blue. Say them in order, and you are through!”',
+      cool: 'The Shaman hums. “Colors, colors in a row. North and south and east we go...” The rhyme trails off.' },
+    marzipan: { name: 'Madam Marzipan', ok: () => V().journalTutorial == 1 && (V().trades || []).length > 0,
+      warm: 'Madam Marzipan sweeps in with flour on her nose. “My dear! My golden rule: never frost a hot cake. Mix, bake, cool, frost. Sharing always comes last.”',
+      cool: 'Madam Marzipan hums over a bowl. “A cake is not a race, dear. First you mix. Last you share.”' },
+    troll: { name: 'Thistlebump the troll', ok: () => V().trollFriend == 1,
+      warm: 'Thistlebump ducks under the door with a tray. “You sat with me on the bridge. I remember. I cracked all the eggs! You mix first. Then heat.”',
+      cool: 'Thistlebump ducks under the door. “Big hands, small cakes,” the troll rumbles. “Ask me about eggs.”' },
+    cinderwing: { name: 'Elder Cinderwing', ok: () => V().cinderwingTalked == 1,
+      warm: 'Elder Cinderwing warms the oven with one soft breath. “A cake needs gentle heat, not a dragon\u2019s roar. The heat comes right after the mixing. Sorrel taught me that, long ago.”',
+      cool: 'Elder Cinderwing watches the oven. “Gentle heat only,” says the Elder.' },
+    marco: { name: 'Marco', ok: () => V().marcoReunion == 1,
+      warm: 'Marco looks up from a gear. “My father wrote about you! The big clock is slow. Add the hours it loses to the hour it shows. That is the real time.”',
+      cool: 'Marco taps a gear. “A slow clock shows too little time. What would you do about that?”' },
+    mayor: { name: 'Mayor Gearwhistle', ok: () => V().mayorTalked == 1,
+      warm: 'Mayor Gearwhistle tips a tiny hat. “Gears tick, and keepers add. If the clock is slow by four, add four. Easy as a spring.”',
+      cool: 'Mayor Gearwhistle checks a pocket watch. “Time is a gift,” the Mayor says. “Slow or fast, it is always a puzzle.”' }
+  };
+  // Each friend helps once. The text depends on how the player treated them. Safe to call again.
+  setup.helpFriend = function (key) {
+    const f = setup.castleFriends[key];
+    if (!V().friendsHelped) { V().friendsHelped = []; }
+    const warm = !!f.ok();
+    if (!V().friendsHelped.includes(key)) {
+      V().friendsHelped.push(key);
+      if (warm) { if (!V().friendsWarm) { V().friendsWarm = []; } V().friendsWarm.push(key); }
+      if (V().friendsHelped.length >= 11) { setup.addDeed('friendsReturn', 'A Castle Full of Friends', 'Every friend you met came home to help you.'); }
+    }
+    return warm ? f.warm : f.cool;
+  };
+  setup.friendWarm = key => (V().friendsWarm || []).includes(key);
+  Macro.add('castlefriend', {
+    handler() {
+      const key = String(this.args[0]);
+      const f = setup.castleFriends[key];
+      const $w = jQuery('<span class="castle-friend"></span>');
+      const show = () => { $w.empty().append(jQuery('<p></p>').text(setup.helpFriend(key))); };
+      if ((V().friendsHelped || []).includes(key)) { show(); }
+      else { jQuery('<button type="button"></button>').text('Greet ' + f.name).on('click', show).appendTo($w); }
+      $w.appendTo(this.output);
+    }
+  });
+}());
+:: Castle Gate - Seal
+<<nobr>>
+<<if !setup.castleReady()>><<goto "Castle Gate">><<else>>
+<p>The gate is covered by a net of gray mist. It hums a low, lonely tune. This is the Nightmare seal. Wisp said the Nightmares are only shy, so you do not feel afraid.</p>
+<p>Your four lanterns shine in your mind. Their lights float out to the gate, one by one.</p>
+<<if setup.lanternIsLit("Winter Lantern")>><p>A pale blue light drifts through the bars. Frost flowers bloom on the castle windows.</p><</if>>
+<<if setup.lanternIsLit("Brass Lantern")>><p>A gold light drifts through. Far inside, a clock begins to tick.</p><</if>>
+<<if setup.lanternIsLit("Storyteller\u2019s Lantern")>><p>A violet light drifts through. A page turns somewhere in the castle.</p><</if>>
+<<if setup.lanternIsLit("Dragonfire Lantern")>><p>An orange light drifts through. A warm smell of baking floats out.</p><</if>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel steps up to the gate. “This seal is old and stubborn,” he says. “It needs something warm. May I?”</p><</if>>
+<<set $north to "[[Nod to Sorrel->Castle Gate - Sorrel's Fire]]">>
+<<set $south to "[[Step Back->Castle Gate]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Castle Gate - Sorrel's Fire
+<<nobr>>
+<<set $sealBroken to 1>>
+<<set $sorrelDrained to 1>>
+<<addDeed "sealBreaker" "Warm Fire" "Sorrel breathed his gentle fire, and the Nightmare seal melted.">>
+<p>Sorrel breathes out. It is not a roar. It is a soft golden fire, as careful as a candle.</p>
+<p>The gray net glows. It does not burn. It melts into hundreds of tiny mist-moths. They flutter up to the roofs and settle down, sleepy and happy.</p>
+<p>The gate creaks open all by itself.</p>
+<p>Sorrel sways. His eyes are heavy. “That was a lot of fire,” he says, and he smiles. “Just a little tired. Let us go in. I want to see the end.”</p>
+<<set $north to "[[Walk Into the Castle->Castle]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle
+<<nobr>>
+<<if $crownFound != 1>>
+<p>The gate is closed. You need your Royal Crown.</p>
+<<set $south to "[[Back to the Gate->Castle Gate]]">>
+<<include Navigation>>
+<<elseif $sealBroken != 1>>
+<<goto "Castle Gate">>
+<<else>>
+<<setAct 10>>
+<<if $castleMet != 1>>
+<<set $castleMet to 1>>
+<<addStar "castleHome" "You came home to the Castle">>
+<p>The courtyard cheers! Cooks wave spoons. Guards toss their hats. Someone rings the great bell.</p>
+<p>Steward Bellwick bows. “Welcome home, $name. The Castle is quiet inside. A soft gray mist sits in every room. We could not light the lanterns. But look at the lights you sent!”</p>
+<p>Your four lantern lights float in the air, brightening the yard.</p>
+<<else>>
+<p>The courtyard is warm and bright. Your four lantern lights float above the stones. A little gray mist still hides in the rooms.</p>
+<</if>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel curls up on the grass. His eyes are half closed, but he is smiling.</p><</if>>
+<<if setup.castleRoomsDone()>>
+<p>The mist is gone from every room. The tall doors of the Throne Room stand open in the Great Hall.</p>
+<<else>>
+<p>Four rooms need your help: the Great Hall, the Library of Dreams, the Kitchens and the Clock Gallery.</p>
+<</if>>
+<<set $north to "[[Go to the Great Hall->Castle - Great Hall]]">>
+<<set $east to "[[Go to the Library of Dreams->Castle - Library of Dreams]]">>
+<<set $west to "[[Go to the Kitchens->Castle - Kitchens]]">>
+<<set $south to "[[Back to the Gate->Castle Gate]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Castle - Great Hall
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>The Great Hall is wide and tall. Long banners hang from the ceiling. They are tangled, and mist swirls around them.</p>
+<<if $castleHallSolved == 1>>
+<p>The banners hang in a neat row. The mist is gone. Each banner shows a place from your journey.</p>
+<<else>>
+<p>Each banner shows a place you have been. They hang in the wrong order. Maybe if you put them in the order you visited, they will wake up.</p>
+<<set $action to [{text: "Hang the Banners", dialog: "Dialog - Hall Banners", goto: "Castle - Great Hall"}]>>
+<</if>>
+<<if setup.lanternIsLit("Winter Lantern")>><p>Pale frost sparkles on the high windows.</p><</if>>
+<<castlefriend "carvello">>
+<<castlefriend "chief">>
+<<castlefriend "flipflop">>
+<<set $east to "[[Go to the Clock Gallery->Castle - Clock Gallery]]">>
+<<if setup.castleRoomsDone()>><<set $north to "[[Open the Throne Room doors->Castle - Throne Room]]">><</if>>
+<<set $south to "[[Back to the Courtyard->Castle]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Dialog - Hall Banners [Dialog]
+<<nobr>>
+<<answerbox "hallbanners" `{answers: setup.isCozy() ? ["forest sea stars"] : ["forest upside sea stars hollow"], type: "seq", vocab: ["forest", "upside", "sea", "stars", "hollow"], hints: ["Think about the road you walked, from the very first step to the last.", setup.isCozy() ? "You began in the sweet forest. You crossed the sea. Then you flew to the stars." : "You began in the forest. Then you visited the upside-down island, and sailed the sea. Then came the stars. The Hollow came last.", setup.isCozy() ? "The order is: forest, sea, stars." : "The order is: forest, upside, sea, stars, hollow."]}`>>
+<p>Put the banners in the order you visited them. Type the words in order.</p>
+<p><<if setup.isCozy()>><span class="castle-card">stars</span> <span class="castle-card">forest</span> <span class="castle-card">sea</span><<else>><span class="castle-card">hollow</span> <span class="castle-card">sea</span> <span class="castle-card">forest</span> <span class="castle-card">stars</span> <span class="castle-card">upside</span><</if>></p>
+<p><em>Cards: forest = Lollipop Forest. upside = Upside-Down Island. sea = Open Sea. stars = Starfall. hollow = the Hollow of Forgotten Dreams.</em></p>
+<<onright>>
+<<set $castleHallSolved to 1>>The banners swing into place. The mist floats away through the windows. Close this window to go on.
+<<onwrong>>
+The banners wiggle but do not stay. Try the order you walked.
+<</answerbox>>
+<</nobr>>
+:: Castle - Library of Dreams
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>The Library of Dreams is a round room. Four tall windows face north, east, south and west. The books breathe softly, like sleeping cats.</p>
+<<if $castleLibrarySolved == 1>>
+<p>Four colors shine through the windows and fall on the floor like a rainbow. The mist is gone.</p>
+<<else>>
+<p>Each window has a carving above it. The windows are dark. Mist hides the colors that should shine through.</p>
+<<set $action to [{text: "Light the Windows", dialog: "Dialog - Window Colors", goto: "Castle - Library of Dreams"}]>>
+<</if>>
+<<if setup.lanternIsLit("Storyteller\u2019s Lantern")>><p>A violet glow rests on the shelves.</p><</if>>
+<<castlefriend "bartholomew">>
+<<castlefriend "hoarfrost">>
+<<castlefriend "shaman">>
+<<set $west to "[[Back to the Courtyard->Castle]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Dialog - Window Colors [Dialog]
+<<nobr>>
+<<answerbox "libcolors" `{answers: setup.isCozy() ? ["blue orange"] : ["blue gold orange violet"], type: "seq", vocab: ["blue", "gold", "orange", "violet", "red", "green"], hints: ["Think of the Observatory. Each door had a carving, and each lantern had a color.", setup.isCozy() ? "The snowflake was the Winter Lantern, and it shone pale blue. The flame was the Dragonfire Lantern." : "Snowflake is Winter, pale blue. Gear is Brass, gold. Flame is Dragonfire, orange. Book is Storyteller, violet.", setup.isCozy() ? "The answer is: blue, orange." : "The answer is: blue, gold, orange, violet."]}`>>
+<<if setup.isCozy()>>
+<p>The north window has a snowflake. The south window has a flame. What color does each lantern send? Type the north color, then the south color.</p>
+<<else>>
+<p>The north window has a snowflake. The east window has a gear. The south window has a flame. The west window has an open book. Type each lantern’s color in this order: north, east, south, west.</p>
+<</if>>
+<<onright>>
+<<set $castleLibrarySolved to 1>>Light pours through the windows. The mist melts away. Close this window to go on.
+<<onwrong>>
+The windows stay dim. Remember the lanterns in the Observatory.
+<</answerbox>>
+<</nobr>>
+:: Castle - Kitchens
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>The Kitchens are big and warm. Copper pots hang from hooks. A giant bowl and a cold oven wait on the table.</p>
+<<if $castleKitchenSolved == 1>>
+<p>A cake sits on the table. It is golden and frosted. The mist is gone, and the whole room smells like home.</p>
+<<else>>
+<p>A gray mist sits in the bowl. Steward Bellwick says the cooks cannot start the Feast Cake. Nobody remembers the right steps.</p>
+<<set $action to [{text: "Bake the Feast Cake", dialog: "Dialog - Feast Cake", goto: "Castle - Kitchens"}]>>
+<</if>>
+<<if setup.lanternIsLit("Dragonfire Lantern")>><p>A warm orange light rests on the oven.</p><</if>>
+<<castlefriend "marzipan">>
+<<castlefriend "troll">>
+<<castlefriend "cinderwing">>
+<<set $east to "[[Back to the Courtyard->Castle]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Dialog - Feast Cake [Dialog]
+<<nobr>>
+<<answerbox "kitchenrecipe" `{answers: setup.isCozy() ? ["mix bake frost"] : ["mix bake cool frost share"], type: "seq", vocab: ["mix", "bake", "cool", "frost", "share"], hints: ["A cake starts with a bowl and ends with a smile.", setup.isCozy() ? "You must mix before you bake. Frost goes on last." : "Never frost a hot cake. Sharing comes after the frosting.", setup.isCozy() ? "The order is: mix, bake, frost." : "The order is: mix, bake, cool, frost, share."]}`>>
+<<if setup.isCozy()>>
+<p>Put the steps in order. Type them.</p>
+<p><span class="castle-card">frost</span> <span class="castle-card">mix</span> <span class="castle-card">bake</span></p>
+<<else>>
+<p>Put the steps in order. Type them.</p>
+<p><span class="castle-card">share</span> <span class="castle-card">bake</span> <span class="castle-card">frost</span> <span class="castle-card">mix</span> <span class="castle-card">cool</span></p>
+<</if>>
+<<onright>>
+<<set $castleKitchenSolved to 1>><<addClue "feastCake" "A good cake: mix, bake, cool, frost, and share last.">>The oven glows. The mist floats up the chimney. Close this window to go on.
+<<onwrong>>
+The cake wobbles. What happens first, in the bowl?
+<</answerbox>>
+<</nobr>>
+:: Castle - Clock Gallery
+<<nobr>>
+<<if $sealBroken != 1>><<goto "Castle Gate">><<else>>
+<p>The Clock Gallery is a long hall of clocks. Big clocks, small clocks, round clocks and tall ones. All are silent. In the middle stands the Great Clock.</p>
+<<if $castleClockSolved == 1>>
+<p>The Great Clock ticks and chimes. All the little clocks join in. The mist is gone.</p>
+<<else>>
+<<if setup.isCozy()>><p>The Great Clock shows 5 o’clock. A note on its door says, “I am 2 hours slow.” The hands will not move until you set the true time.</p>
+<<else>><p>The Great Clock shows 10 o’clock. A note on its door says, “I am 4 hours slow.” The hands will not move until you set the true time.</p><</if>>
+<<set $action to [{text: "Set the Great Clock", dialog: "Dialog - Great Clock", goto: "Castle - Clock Gallery"}]>>
+<</if>>
+<<if setup.lanternIsLit("Brass Lantern")>><p>A gold light ticks softly on the floor.</p><</if>>
+<<castlefriend "marco">>
+<<castlefriend "mayor">>
+<<set $west to "[[Back to the Great Hall->Castle - Great Hall]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Dialog - Great Clock [Dialog]
+<<nobr>>
+<<answerbox "clockgallery" `{answers: setup.isCozy() ? ["7"] : ["2", "14"], type: "digits", hints: ["A slow clock shows an earlier time than the true time.", setup.isCozy() ? "Add 2 hours to 5." : "Add 4 hours to 10. If you pass 12, start again at 1.", setup.isCozy() ? "The true time is 7 o’clock." : "The true time is 2 o’clock (that is 14 on a day clock)."]}`>>
+<<if setup.isCozy()>>
+<p>The clock shows 5 and is 2 hours slow. What is the true time? Type the hour.</p>
+<<else>>
+<p>The clock shows 10 and is 4 hours slow. What is the true time on a 12-hour clock? Type the hour.</p>
+<</if>>
+<<onright>>
+<<set $castleClockSolved to 1>>Click! The hands spin and settle. The Great Clock chimes. Close this window to go on.
+<<onwrong>>
+Tick, tock, not yet. A slow clock needs time added.
+<</answerbox>>
+<</nobr>>
+:: Castle - Throne Room
+<<nobr>>
+<<if !setup.castleRoomsDone()>><<goto "Castle - Great Hall">><<else>>
+<<set $throneMet to 1>>
+<<if $grimbleMet != 1>><<set $grimbleMet to 1>><</if>>
+<p>The Throne Room has a tall window and a small golden throne. The four lantern lights gather over it, like fireflies.</p>
+<p>On the lowest step sits a short, round figure in a big gray coat. He holds a tiny lamp. It is Grimble, the Keeper of Forgotten Dreams.</p>
+<p>“Oh,” he says in a small voice. “You came. I did not think anyone would.”</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel leans in the doorway. He is very sleepy. He gives Grimble a slow, kind nod.</p><</if>>
+<<set $north to "[[Sit down beside Grimble->Castle - Grimble Talks]]">>
+<<set $south to "[[Back to the Great Hall->Castle - Great Hall]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Castle - Grimble Talks
+<<nobr>>
+<<set $grimbleTalked to 1>>
+<p>You sit on the step. Grimble holds his lamp in both hands. He does not look scary. He looks like someone who has not had a visitor in a long time.</p>
+<p>“You may ask me anything,” he says.</p>
+<p><<link "“Why did the lanterns go out?”">><<replace "#grimble-says">>“I was lonely. My Hollow is full of forgotten dreams, and nobody came. I thought if the Castle went dark, someone would look. I was wrong. I am sorry.”<</replace>><</link>></p>
+<p><<link "“Are the Nightmares yours?”">><<replace "#grimble-says">>“They are my helpers. They are shy, like me. They only wanted a friend, so they hid in the mist. Wisp has been looking after them.”<</replace>><</link>></p>
+<p><<link "“What do you wish for?”">><<replace "#grimble-says">>“I wish I had a dream of my own. I keep everyone else’s dreams. I have never had one that was mine.”<</replace>><</link>></p>
+<<if setup.fragBand() == "all">><p>He looks at you for a long moment. “You have the look of someone who found my shelves,” he says. “I will tell you about them, if you like.”</p>
+<<elseif setup.bit.count("frag") gt 0>><p>He peeks at your Journal. “Oh,” he says. “You found some of my forgotten things. You were careful with them. I can tell.”</p><</if>>
+<p id="grimble-says"><em>Grimble waits quietly.</em></p>
+<<set $north to "[[Offer Grimble your Dream Seeds->Castle - Grimble's Gift]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Grimble's Gift
+<<nobr>>
+<p>You open your seed pouch. The Dream Seeds glow softly in your hands. You have <<print $dreamSeeds>> of them.</p>
+<<if $dreamSeeds gte 16>>
+<p>Grimble gasps. “So many! Each one is a kind thing you did. They are bright as stars.”</p>
+<<elseif $dreamSeeds gte 10>>
+<p>Grimble smiles. “Each one is a kind thing you did. They are warm as tea.”</p>
+<<else>>
+<p>Grimble says, “Each one is a kind thing you did. A few seeds can still grow a whole dream.”</p>
+<</if>>
+<p>“A dream needs a shape,” you say. “What would you like to dream about?”</p>
+<p><<link "A friend who comes to visit">><<set $grimbleDream to "visit">><<goto "Castle - Grimble's Dream">><</link>></p>
+<p><<link "A little house with a lamp in the window">><<set $grimbleDream to "home">><<goto "Castle - Grimble's Dream">><</link>></p>
+<p><<link "A big table with many chairs">><<set $grimbleDream to "table">><<goto "Castle - Grimble's Dream">><</link>></p>
+<</nobr>>
+:: Castle - Grimble's Dream
+<<nobr>>
+<<if $grimbleDream == "">><<goto "Castle - Grimble's Gift">><<else>>
+<<set $dreamGiven to 1>>
+<p>The seeds float out of your pouch. They land in Grimble’s lamp, and the light grows.</p>
+<<if $grimbleDream == "visit">>
+<p>In the light, a small figure knocks on a round door. Grimble opens it. The figure says, “Hello. I came to see you.”</p>
+<<elseif $grimbleDream == "home">>
+<p>In the light, a little house appears. A lamp glows in the window. Grimble’s gray coat hangs on a hook by the door.</p>
+<<else>>
+<p>In the light, a long table appears. Every chair has someone in it. Wisp, the Nightmares, and you. A seat at the end is just for Grimble.</p>
+<</if>>
+<<if $dreamSeeds gte 16>>
+<p>The dream is big and bright. It spills out of the lamp and fills the room with stars.</p>
+<<elseif $dreamSeeds gte 10>>
+<p>The dream is warm and soft. It hums like a lullaby.</p>
+<<else>>
+<p>The dream is small, but it is true. It glows steady and gold.</p>
+<</if>>
+<<if $grimbleMasterSolved == 1>><p>The dream has everything in it: the cookie, the seed, the lamp, and more. It is the best dream there ever was.</p><</if>>
+<p>Grimble wipes his eyes. “It is mine,” he whispers. “It is really mine.”</p>
+<<if $grimbleMasterSolved != 1>><<set $action to [{text: "Make the Dream Just Right", dialog: "Dialog - Grimble's Dream Recipe", goto: "Castle - Grimble's Dream"}]>><</if>>
+<<set $north to "[[Invite Grimble to stay->Castle - Grimble Stays]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+:: Dialog - Grimble's Dream Recipe [Dialog]
+<<nobr>>
+<<answerbox "grimbledream" `{answers: setup.isCozy() ? ["cookie seed friend"] : ["cookie seed lamp star fire friend"], type: "set", master: true, vocab: ["cookie", "seed", "lamp", "star", "fire", "friend", "crown", "sword", "key"], hints: ["Think of each place you have been. Each one left you with something small and true.", setup.isCozy() ? "The sweet thing is a cookie. The small thing you planted is a seed. The last one is what Grimble needed most." : "A cookie from the hamlet. A seed on the upside-down path. A lamp on a lonely isle. A star that was lit. A dragon’s warm fire. And the thing Grimble needed most.", setup.isCozy() ? "The words are: cookie, seed, friend." : "The words are: cookie, seed, lamp, star, fire, friend."]}`>>
+<p><em>(Master Challenge)</em> A perfect dream has one part from each stretch of your journey. Grimble reads the clues aloud.</p>
+<<if setup.isCozy()>>
+<ul>
+<li>Something sweet that a little thief gave back.</li>
+<li>Something small you planted to turn a path right side up.</li>
+<li>The thing Grimble has never had, and you are now.</li>
+</ul>
+<<else>>
+<ul>
+<li>Something sweet that a little thief gave back.</li>
+<li>Something small you planted to turn a path right side up.</li>
+<li>A light on a lonely isle that guided ships.</li>
+<li>Something a Keeper lit in the sky to wake your crown.</li>
+<li>What a dragon gave, gently, to help a friend.</li>
+<li>The thing Grimble has never had, and you are now.</li>
+</ul>
+<</if>>
+<p>Type one word for each clue. The order does not matter.</p>
+<<onright>>
+<<set $grimbleMasterSolved to 1>><<addDeed "dreamMaker" "Dream Maker" "You made a perfect dream for Grimble from clues across your whole journey.">>The lamp blazes like a tiny sun. Close this window to see.
+<<onwrong>>
+The dream flickers. One clue is missing. Read each one slowly.
+<</answerbox>>
+<</nobr>>
+:: Castle - Grimble Stays
+<<nobr>>
+<<set $grimbleStays to 1>>
+<<addStar "grimbleFriend" "You gave Grimble a dream">>
+<<addDeed "dreamGiver" "Dream Giver" "You made friends with Grimble by giving him a dream.">>
+<p>“Would you like to stay?” you ask. “The Castle has a big library. It needs a Keeper of Forgotten Dreams.”</p>
+<p>Grimble blinks. “Me? Here? In the light?” He looks at the lanterns. The shy Nightmares peek in from the door, with Wisp in front.</p>
+<p>“Yes,” says Grimble. “Yes, I would like that very much.”</p>
+<p>The last of the gray mist turns into tiny stars and drifts up. The four lanterns blaze. The whole Castle glows, from the cellars to the towers.</p>
+<<set $north to "[[Place your Crown->Castle - Crown Ceremony]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Crown Ceremony
+<<nobr>>
+<<set $crownPlaced to 1>>
+<p>The Steward carries in a small velvet pillow. The throne waits. You take off your crown and look at it.</p>
+<p>It is only gold, but you remember every step it took to bring you here. The cave, the sea, the stars, the Hollow.</p>
+<p>You place it on the pillow beside the throne. The crown glows. Every lantern in the Castle glows with it. Dreamland is awake again.</p>
+<p>“It is yours,” says the Steward, “whenever you want it. But I think it belongs to everyone who helped you.”</p>
+<p>Outside, the great bell rings, and the feast begins.</p>
+<<set $north to "[[Go to the Feast->Castle - Feast]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Feast
+<<nobr>>
+<<set $feastHeld to 1>>
+<p>The Feast Hall is full of friends. Long tables glow in the lantern light. The Feast Cake is the first to go.</p>
+<<if (($friendsHelped || []).length) gt 0>>
+<p>Your friends come from every part of your road. Some tell stories. Some sing. Someone teaches Thistlebump a dance, and he steps on every foot.</p>
+<</if>>
+<p>Grimble sits at the end of a table, with Wisp on his shoulder. A small Nightmare tries a cookie and giggles like a puff of smoke.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel eats one gentle plate of sweets. Then his head droops. You tuck a blanket around his tail.</p><</if>>
+<p>When the stars come out, Steward Bellwick whispers, “Sorrel would like a word with you on the tower.”</p>
+<<set $north to "[[Climb the Tower->Castle - Sorrel's Farewell]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Sorrel's Farewell
+<<nobr>>
+<<set $sorrelFarewellDone to 1>>
+<p>On the highest tower, the night is clear. Sorrel sits at the edge, wings folded. His green scales look dull and tired.</p>
+<p>“My fire is all spent,” he says. “A dragon sleeps for a long, long time after that. I must go home to my cave.”</p>
+<<if $sorrelStoryAnswer == "kept">>
+<p>“Once, you told me a grown-up friend can keep you in his heart. I think that is true. I will keep you in mine, even asleep.”</p>
+<<elseif $sorrelStoryAnswer == "honest">>
+<p>“Once, you told me a good time is real, even when it ends. I will remember every good time with you, even asleep.”</p>
+<<elseif $sorrelStoryAnswer == "promise">>
+<p>“Once, you promised never to forget me. Promises are heavy and light at once. I will carry that one gladly, even asleep.”</p>
+<<else>>
+<p>“You are the best friend a dragon ever had. I will dream of you, even asleep.”</p>
+<</if>>
+<<if setup.chose("momCave") == "c">><p>“You asked me about the boy, once. Nobody had asked in years. I have not forgotten that.”</p>
+<<elseif setup.chose("momStar") == "a">><p>“You told me I was just right. I keep that in my pocket, next to the warm stone.”</p>
+<<elseif setup.chose("momSea") == "a">><p>“You shared the sun with me. I do not mind who has the other half now.”</p><</if>>
+<<if $sorrelChoseYou == 1>><p>“I could have stayed with my family in Emberhollow. I chose you. I would choose you again.”</p><</if>>
+<p>Your throat feels tight. The old drawings in the cave come to mind. A boy walked away and never came back.</p>
+<p><<link "“I promise I will visit you. I will come back.”">><<set $promiseMade to 1>><<replace "#sorrel-says">>Sorrel’s eyes shine. “Then I will wait,” he says. “That is the easiest thing in the world, when someone is coming.”<</replace>><</link>></p>
+<p id="sorrel-says"><em>Sorrel waits for your answer.</em></p>
+<<set $north to "[[Watch Sorrel fly away->Castle - Epilogue Friends]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Friends
+<<nobr>>
+<<set $promiseMade to 1>>
+<p>Sorrel spreads his wings. He rises slowly into the night, over the candy canes and the sea. You watch until he is a tiny green spark, then gone.</p>
+<p>In the days after, the Castle fills with life.</p>
+<<if $carvelloLetter == 1 and $marcoReunion == 1>><p>Carvello and Marco sail in together. They hug in the harbor for a very long time.</p>
+<<elseif $carvelloLetter == 1>><p>Carvello comes by boat and builds a bench by the gate. He says he will be back for visits.</p><</if>>
+<<if $trollFriend == 1>><p>Thistlebump moves into a snug room under the castle bridge. He bakes rock-hard cakes, and everyone eats them.</p><</if>>
+<<if $piratesFriends>><p>Captain Crumpet sends a letter. The pirates sail a very polite loop around the harbor every week.</p><</if>>
+<<if $wardenLaughed == 1>><p>Warden Hoarfrost sends a snowflake each winter. Every one is different, and each one makes you smile.</p><</if>>
+<<if $grimbleStays == 1>><p>Grimble keeps the Library of Dreams. At night, the shy Nightmares curl up on the shelves, purring.</p><</if>>
+<<set $north to "[[Read more->Castle - Epilogue Stars]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - Epilogue Stars
+<<nobr>>
+<p>You count your Dream Stars one last time. There are <<print $stars>> of them. You also kept <<print $deeds.length>> kind deeds.</p>
+<<if $stars gte 40>>
+<p>The sky above the Castle is full of your stars. They twinkle every night. People say the whole kingdom sleeps better.</p>
+<<elseif $stars gte 15>>
+<p>A few of your stars hang over the Castle towers. When it rains, they glow a little brighter.</p>
+<<else>>
+<p>Even one star can light a window. Yours light many.</p>
+<</if>>
+<<if $deeds.length gte 20>><p>The Steward builds a Hall of Deeds. Your name is carved over the door, in very small letters, because you asked.</p><</if>>
+<<if $grimbleMasterSolved == 1>><p>Grimble’s perfect dream is told as a bedtime story across Dreamland.</p><</if>>
+<<if $storyEnding == "picnic">><p>The Storyteller’s epilogue was a picnic. Every month, you spread a blanket on the lawn, and everyone comes.</p>
+<<elseif $storyEnding == "sail">><p>The Storyteller’s epilogue was a sail. Each spring, you sail the Open Sea, and the whale waves.</p>
+<<elseif $storyEnding == "song">><p>The Storyteller’s epilogue was a song. People hum it as they walk the Candy Cane Lane.</p>
+<<elseif $storyEnding == "dream">><p>The Storyteller’s epilogue was a dream. Sometimes you wake up humming, and you smile.</p><</if>>
+<<set $north to "[[Read the last page->Castle - Epilogue Choose]]">>
+<<include Navigation>>
+<</nobr>>
+:: Castle - The End
+<<nobr>>
+<<set $endingReached to 1>>
+<<addDeed "homeAgain" "Welcome Home" "You brought your crown home and woke the Enchanted Castle of Dreamland.">>
+<p><strong>The Enchanted Castle of Dreamland is awake.</strong></p>
+<p>You found your crown. You lit four lanterns. You made a friend of a lonely Keeper. You gave your dragon a promise, and you kept it.</p>
+<<if $promiseKept != 1>><p>But the promise is not finished. A dragon sleeps in a cave, and a friend is coming to visit.</p><</if>>
+<p><em>The Lost Crown. Thank you for playing.</em></p>
+<p>Game by Ryan Bonham, inspired by the imagination of his daughter Elizabeth. Music by David Fesliyan, Fesliyan Studios.</p>
+<<set $north to "[[Visit Sorrel, as you promised->Castle - Promise Kept]]">>
+<<include Navigation>>
+<<button "Play Again">><<run Engine.restart()>><</button>>
+<</nobr>>
+:: Castle - Promise Kept
+<<nobr>>
+<<set $promiseKept to 1>>
+<<addDeed "promiseKeeper" "Promise Keeper" "You promised Sorrel you would visit, and you did.">>
+<p>Many days later, you walk to the cave. You carry a lantern and a basket of acorn cookies.</p>
+<p>Sorrel is curled up in the big cavern, snoring softly. A little warm smoke rises from his nose. The old gifts still lie beside him: strings, sealing wax, and bright paper.</p>
+<p>You sit down beside him. You tell him about the Castle, and Grimble’s dream, and the stars.</p>
+<<if $sorrelStoryAnswer == "promise">><p>“I never forgot you,” you say. “That was the promise.”</p>
+<<elseif $sorrelStoryAnswer == "kept">><p>“You are in my heart,” you say. “I kept you there.”</p>
+<<else>><p>“I came,” you say. “I said I would.”</p><</if>>
+<p>Sorrel does not wake. But the corner of his mouth lifts into a smile.</p>
+<<set $north to "[[Look at the Cave Wall->Cave Drawing - Together]]">>
+<<include Navigation>>
+<</nobr>>
+:: Cave Drawing - Together
+<<nobr>>
+<<set $caveDrawingNew to 1>>
+<p>You lift your lantern. The wall shows four old pictures: a boy, a boat, a goodbye, and a dragon alone.</p>
+<p>Beside them is a fifth picture. It was not here before. The lines are fresh and gold.</p>
+<p>It shows a young royal in a small crown, and a green dragon. They sit side by side. Behind them are a boat, a castle and many stars. Both of them are smiling.</p>
+<p>Nobody drew it. Or maybe a sleeping dragon did, in his dream.</p>
+<<if setup.bit.count("draw") gt 3>><p>Around the golden picture, small bright panels have grown. There is one for each wall drawing you found<<if !setup.isCozy()>>, <<print setup.bit.count("draw")>> in all<</if>>. Together, they make one big, happy wall.</p><</if>>
+<p>You stay a while longer. Then you whisper, “See you soon, Sorrel,” and walk home through the light.</p>
+<p><em>Sorrel and you, together. The end.</em></p>
+<<button "Play Again">><<run Engine.restart()>><</button>>
+<</nobr>>

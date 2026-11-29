@@ -1,0 +1,426 @@
+:: D5 Everwinter Script [script]
+/* D5, part 1: Everwinter. New places hang off the M6 places with the nearby registry (no edits to the M6 passages).
+   Also holds the Sliding Blocks game. Hook edit: the Snowflake Door in Dreamway Observatory now leads to Voyage - Snow Slide 1
+   (Everwinter - Arrival is the Landing's link). Registrations wait for :storyready because deep-core.twee compiles after this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  const stage = k => setup.errand.stage(k);
+  // ---------- Sliding Blocks: slide the numbered tiles into order. Fewest moves wins. ----------
+  setup.slideBlocks = {
+    forceStart: null,
+    make: function ($box, mode) {
+      const brave = mode !== 'cozy';
+      const N = 3, SIZE = 9, shuffles = brave ? 28 : 8;
+      let tiles = [], moves = 0, over = false;
+      $box.empty().addClass('slideblocks');
+      const $status = $('<p class="sb-status" role="status" aria-live="polite"></p>').appendTo($box);
+      const $goal = $('<p class="sb-goal">Goal: 1 2 3, then 4 5 6, then 7 8, with the empty spot last.</p>').appendTo($box);
+      const $grid = $('<div class="sb-grid" role="group" aria-label="Sliding blocks"></div>').appendTo($box);
+      const $msg = $('<p class="sb-msg" aria-live="polite"></p>').appendTo($box);
+      const $btns = $('<p class="sb-buttons"></p>').appendTo($box);
+      const $again = $('<button type="button" class="sb-again">New puzzle</button>').appendTo($btns);
+      const cells = [];
+      for (let i = 0; i < SIZE; i++) { cells.push($('<button type="button" class="sb-tile"></button>').appendTo($grid)); }
+      const solved = () => tiles.every((v, i) => v === (i + 1) % SIZE);
+      const neighbors = i => {
+        const r = Math.floor(i / N), c = i % N, out = [];
+        if (r > 0) { out.push(i - N); } if (r < N - 1) { out.push(i + N); } if (c > 0) { out.push(i - 1); } if (c < N - 1) { out.push(i + 1); }
+        return out;
+      };
+      function paint() {
+        cells.forEach(function ($c, i) {
+          const v = tiles[i], r = Math.floor(i / N) + 1, c = (i % N) + 1;
+          $c.text(v ? String(v) : '').toggleClass('sb-empty', !v).attr({ 'data-tile': v, 'data-pos': i, 'aria-label': v ? 'Tile ' + v + ', row ' + r + ' column ' + c : 'Empty spot, row ' + r + ' column ' + c });
+          $c.prop('disabled', over || !v);
+        });
+        $status.text(over ? 'Done in ' + moves + ' moves.' : 'Moves: ' + moves + '. Press a tile next to the empty spot to slide it.');
+        $box.attr({ 'data-moves': moves, 'data-over': over ? 1 : 0, 'data-tiles': tiles.join(',') });
+      }
+      function start() {
+        over = false; moves = 0; $msg.text('');
+        const f = setup.slideBlocks.forceStart;
+        if (f && f.length === SIZE) { tiles = f.slice(); } else {
+          tiles = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+          let blank = 8, last = -1;
+          for (let n = 0; n < shuffles; n++) {
+            const opts = neighbors(blank).filter(x => x !== last);
+            const pick = opts[Math.floor(Math.random() * opts.length)];
+            tiles[blank] = tiles[pick]; tiles[pick] = 0; last = blank; blank = pick;
+          }
+          if (solved()) { tiles[8] = tiles[7]; tiles[7] = 0; }
+        }
+        paint();
+      }
+      cells.forEach(function ($c, i) {
+        $c.on('click', function () {
+          if (over) { return; }
+          const blank = tiles.indexOf(0);
+          if (!neighbors(blank).includes(i)) { $msg.text('That tile cannot slide. It must touch the empty spot.'); return; }
+          tiles[blank] = tiles[i]; tiles[i] = 0; moves++; $msg.text('');
+          if (solved()) {
+            over = true;
+            const better = setup.arcade.report('slideblocks', moves, true);
+            $msg.text('All in order! The tiles are happy.' + (better ? ' That is your best so far.' : ''));
+          }
+          paint();
+        });
+      });
+      $again.on('click', start);
+      start();
+    }
+  };
+  Macro.add('slideblocks', { handler() { const $b = $('<div class="arcade-box"></div>').appendTo(this.output); setup.slideBlocks.make($b, setup.mode()); } });
+  $(document).one(':storyready', function () {
+    setup.arcade.register('slideblocks', {
+      title: 'Sliding Blocks',
+      lowerIsBetter: true,
+      unlock: () => typeof visited === 'function' && visited('Frozen Lake') > 0,
+      start: function ($box, mode) { setup.slideBlocks.make($box, mode); }
+    });
+    setup.voyage.define('snowslide', {
+      title: 'The Snow Slide',
+      lines: { a: 'You leaned left, and the sled swung out over the stars.', b: 'You leaned right, and the sled whooshed along the edge of the sky.', c: 'You sat still, and the sled carried you the whole way, smooth as a sigh.' }
+    });
+    // Mitten's thread gets a third step (D1 defined two, and the first two read the same)
+    setup.errand.define('mittenThread', { title: 'The Missing Mitten', steps: ['Find where the red thread leads. Try the old oak.', 'Someone in a snowy place may know. Keep the red thread safe.', 'You found the matching mitten. Give it back to Mitten in Everwinter Village.'] });
+    setup.errand.define('globePlace', { title: 'Three Little Globes', steps: ['The Shopkeeper wants three globes set where they belong: at the Fishing Huts, on the Sledding Ridge and in the Village.', 'Two globes are set. Put the last one in Everwinter Village.'] });
+    setup.errand.define('snowBook', { title: 'A Book in the Snow', steps: ['A book from the Backwards Library lies in the snow. A moon-kite from the Treehouse can carry it to Quill.'], moon: 1, reply: 'Errand - Snow Book Returned' });
+    // places off the village and the shops
+    setup.addNearby("Everwinter Village", "Mitten's Burrow", "Duck into Mitten's Burrow");
+    setup.addNearby("Everwinter Village", "Snowman Row", "Walk along Snowman Row");
+    setup.addNearby("Everwinter Village", "Hot Cocoa Cart", "Follow the smell to the Hot Cocoa Cart");
+    setup.addNearby("Everwinter Village", "Everwinter - Hush of Snow", "Tiptoe to the Hush of Snow");
+    setup.addNearby("Snowglobe Shop", "Snowglobe Shop - Workshop Window", "Peek in the Workshop Window");
+    setup.addNearby("Frozen Lake", "Frozen Lake - Fishing Huts", "Visit the Fishing Huts");
+    setup.addNearby("Frozen Lake", "Frozen Lake - Skate Shed", "Step into the Skate Shed");
+    setup.addNearby("Frozen Lake - Skate Shed", "Arcade - Sliding Blocks", "Try the Sliding Blocks board");
+    setup.addNearby("Aurora Hill", "Aurora Hill - Sledding Ridge", "Climb up to the Sledding Ridge");
+    setup.addNearby("Aurora Hill - Watching Place", "Aurora Hill - Colour Cave", "Look into the Colour Cave");
+    setup.addNearby("Everwinter - Warden's Hall", "Hoarfrost Hall - Kitchen", "Follow the smell of tea to the Kitchen");
+    setup.addNearby("Everwinter - Warden's Hall", "Hoarfrost Hall - Weather Room", "Open the door to the Weather Room");
+    setup.addNearby("Everwinter - Lantern Square", "Everwinter - Lamplighter's Steps", "Climb the Lamplighter's Steps");
+    // maps
+    setup.mapAdd('everwinter', ["Mitten's Burrow", 'Snowman Row', 'Hot Cocoa Cart', 'Everwinter - Hush of Snow', 'Snowglobe Shop - Workshop Window', 'Frozen Lake - Fishing Huts', 'Frozen Lake - Skate Shed',
+      'Arcade - Sliding Blocks', 'Aurora Hill - Sledding Ridge', 'Aurora Hill - Colour Cave', 'Hoarfrost Hall - Kitchen', 'Hoarfrost Hall - Weather Room', "Everwinter - Lamplighter's Steps",
+      'Voyage - Snow Slide 1', 'Voyage - Snow Slide Event', 'Voyage - Snow Slide Landing']);
+    // return visits and errand actions
+    setup.addAction("Everwinter Village", { text: "Tell Mitten about your travels", dialog: "Dialog - Mitten Visit 2", gate: () => (V().lanterns || []).some(n => n !== 'Winter Lantern') });
+    setup.addAction("Everwinter Village", { text: "Give Mitten the red mitten", dialog: "Errand - Mitten Returned", gate: () => stage('mittenThread') === 3 });
+    setup.addAction("Everwinter Village", { text: "Set the last globe in the Square", dialog: "Errand - Globe Placed", gate: () => stage('globePlace') === 2 });
+    setup.addAction("Everwinter - Warden's Hall", { text: "Sit with Warden Hoarfrost", dialog: "Dialog - Hoarfrost Visit 2", gate: () => V().everwinterDone == 1 });
+    setup.addAction("Snowglobe Shop", { text: "Chat with the Shopkeeper again", dialog: "Dialog - Shopkeeper Visit 2", gate: () => V().globesSolved == 1 });
+  });
+})();
+
+:: Mitten's Burrow
+<<nobr>>
+<p>Mitten's den is a round room under a snowbank. Scarves hang from the ceiling like vines. A tiny stove glows in the corner, and a heap of knitted hats makes a very good bed.</p>
+<<if setup.errand.stage("mittenThread") == 2>>
+<p>One red mitten hangs on a peg. Its mate is missing. A red thread is tied to your pocket, and it tugs toward the hats.</p>
+<p><<look "Follow the tugging thread" "Errand - Mitten Found">></p>
+<<elseif setup.errand.stage("mittenThread") gte 3 or setup.errand.isDone("mittenThread")>>
+<p>Both red mittens hang side by side on the peg. They look pleased with each other.</p>
+<<else>>
+<p>One red mitten hangs on a peg. Its mate is not here. Mitten sighs when it looks that way.</p>
+<</if>>
+<p><<link "Try on a very tall hat">><<replace "#mb-line">>The hat covers your eyes and your nose, and then your chin. Everything is soft and warm and dark. You decide to keep it for a moment.<</replace>><</link>> <span id="mb-line"></span></p>
+<<set $south to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Mitten Found [errand]
+<<nobr>>
+<<if setup.errand.stage("mittenThread") == 2>><<errandStage "mittenThread" 3>><</if>>
+<p>Under the third hat lies a red mitten. The stitching matches the thread from the old oak, stitch for stitch. It is warm, as if someone only just took it off.</p>
+<p>You tuck it into your pocket. Mitten will want to see this.</p>
+<</nobr>>
+:: Errand - Mitten Returned [errand]
+<<nobr>>
+<<errandDone "mittenThread">>
+<<warm "mitten">>
+<<addSeed "mitten">>
+<<addClue "mittenGift" "Mitten gave me a thread bracelet. It is knotted with a small red bead.">>
+<p>Mitten stares at the mitten. Then Mitten squeaks, very loudly, and pulls on both. They fit like a hug.</p>
+<p>“You found it! I lost it a whole winter ago.” Mitten ties a thread around your wrist. “A thread that finds its way back,” the fox says. In your palm sits a tiny bright seed. You have a new Dream Seed.</p>
+<</nobr>>
+:: Snowman Row
+<<nobr>>
+<p>A row of snowmen stands along the lane. They have scarves, hats and sticks for arms. None of them has a face. They look a little lost, like people who forgot their names.</p>
+<<if setup.chose("lastCocoa") is "c">><p>The snowman at the end holds a tiny cup of cocoa. It is the happiest of them all.</p><</if>>
+<<include "Choice - Snowman Face">>
+<<companion "Snowman Row">>
+<<set $south to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Snowman Face [choice]
+<<nobr>>
+<<choose "snowmanFace">>
+<<opt "a" "Give it a smile">>You press two pebbles for eyes and a curve of twigs for a mouth. The snowman seems to sigh with relief. A little snow falls from its hat, like a nod.<<nudge "kind" 1>>
+<<opt "b" "Give it a surprised face">>You add round, wide eyes and a round mouth. The snowman looks as if it just learned something wonderful. You wonder what.<<nudge "curious" 1>>
+<<opt "c" "Give it a funny face">>You make one eyebrow high and one low, with a crooked carrot nose. A snowman down the row starts to shake, as if holding in a laugh.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Moment - Snowman Row [moment]
+<<nobr>>
+<p>Sorrel studies the nearest snowman. He pokes two pebbles into its face and steps back. The face is very serious. It has a frown like a judge.</p>
+<p>“There,” he says. “Now it looks like it knows things.” The snowman stares at you both, solemn as a stone. You start to giggle.</p>
+<</nobr>>
+:: Hot Cocoa Cart
+<<nobr>>
+<p>A red cart sits by the lane, with a chimney on top. Steam pours out in curly puffs. A round seller in a woolly hat stirs a big pot and hums the same three notes.</p>
+<p><<link "Smell the steam">><<replace "#hc-line">>Chocolate, cinnamon and a hint of orange peel. It smells like a hug that someone baked.<</replace>><</link>> <span id="hc-line"></span></p>
+<<include "Choice - Last Cocoa">>
+<<set $south to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Last Cocoa [choice]
+<<nobr>>
+<p>“Last cup of the day,” says the seller, and hands it to you. It is warm right through the mug.</p>
+<<choose "lastCocoa">>
+<<opt "a" "Drink it">>You sip slowly. It tastes of cinnamon and snow, with something secret at the bottom. You feel warm to your boots.<<nudge "curious" 1>>
+<<opt "b" "Share it with Mitten">>Mitten takes two small sips and passes it back. “You have the warmest paws,” says the fox. You both finish it together.<<nudge "kind" 1>><<warm "mitten">>
+<<opt "c" "Give it to a snowman">>You set the cup in a snowman's stick hand. Its twig fingers curl around it. A little steam rises. Somehow it seems happier.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Everwinter - Hush of Snow
+<<nobr>>
+<p>This corner of the village is very quiet. The snow falls slowly here, one flake at a time. Each flake takes a long while to land, as if it is thinking about where to go.</p>
+<<if setup.errand.stage("snowBook") == 0>><p><<look "Dig out the book in the snowbank" "Errand - Book in the Snow">></p><</if>>
+<p><<look "Catch a flake that is writing on the air" "Page - Snow That Wanted to Stay">></p>
+<<set $south to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - Snow That Wanted to Stay [collect]
+<<addCollect "page" "Snow That Wanted to Stay">>
+<<nobr>>
+<p>The flake lands on your mitten and unfolds into a small white page. The writing glitters. <em>Once there was a snowflake that did not want to melt. It asked the sun for a little time. The sun said, “Stay as long as you like. When you are ready, rain will find you.” So the snowflake stayed, and was happy, and then it rained, and that was happy too.</em></p>
+<</nobr>>
+:: Errand - Book in the Snow [errand]
+<<nobr>>
+<<errandStart "snowBook">>
+<p>The book is stiff with ice. A purple stamp on the cover says <em>Backwards Library</em>. Inside is a note: <em>Overdue since a very long winter.</em></p>
+<p>You tuck it under your arm. Quill will want it back. A moon-kite from the Treehouse can carry it that far.</p>
+<</nobr>>
+:: Errand - Snow Book Returned [errand]
+<<nobr>>
+<<errandDone "snowBook">>
+<<warm "quill">>
+<p>The moon-kite flutters home with a scrap of paper on its tail. The writing is backwards, so you hold it up to a mirror. <em>Thank you! My lost book from the snow. I have read it twice already. It smells of cold. I love it. Quill.</em></p>
+<</nobr>>
+:: Snowglobe Shop - Workshop Window
+<<nobr>>
+<p>A round window shows the glassmaker's table. Tiny tools lie in rows. A glass globe sits half-finished, with no snow inside. The shop is very still. The tools look like they are waiting.</p>
+<<if setup.errand.isDone("globePlace")>><p>The shop glows softly now. Every globe on the shelf shines, and the half-finished one has a few flakes inside.</p><</if>>
+<p><<look "Look at the globe with the empty chair" "Fragment - Empty Snowglobe House">></p>
+<p><<link "Tap on the window glass">><<replace "#ww-line">>A hand in a woolly mitten waves from behind the table, then ducks back down.<</replace>><</link>> <span id="ww-line"></span></p>
+<<set $south to "[[Back to the Shop->Snowglobe Shop]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Empty Snowglobe House [fragment]
+<<addFragment "Empty Snowglobe House">>
+<<nobr>>
+<p>Inside the globe stands a small house with one lit window. In the window sits an empty chair, and a cup of tea beside it. Steam still curls from the cup.</p>
+<p>A tag on the base reads <em>Keep the lamp on.</em> You hold the globe a long time. It feels like waiting for somebody.</p>
+<</nobr>>
+:: Frozen Lake - Fishing Huts
+<<nobr>>
+<p>Three tiny huts stand on the ice. Each has a round door and a hole cut in the floor. A paper note on the middle hut says <em>Gone fishing. Back when the ice sings.</em></p>
+<<answerbox "hutcount" `{answers: [setup.isCozy() ? "6" : "11"], type: "digits", star: true, hints: ["Count the holes in each hut, and then add them up.", setup.isCozy() ? "There are 3 huts, and each hut has 2 holes." : "The five huts have 2, 3, 2, 3 and 2 holes. One hole is frozen shut.", setup.isCozy() ? "3 times 2 is 6." : "2 + 3 + 2 + 3 + 2 is 12. Take away 1 frozen hole to get 11."]}`>>
+<p><<if setup.isCozy()>>There are 3 huts, and each hut has 2 fishing holes. How many holes are there?<<else>>Five huts have 2, 3, 2, 3 and 2 fishing holes. One hole is frozen shut. How many holes are open?<</if>></p>
+<<onright>>
+A hatch pops open under the middle hut. <<link "Look inside">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Count the holes one hut at a time.
+<</answerbox>>
+<<if setup.solved("hutcount")>><p><<look "Reach into the hatch" "Lost - Shopkeeper's Tiny Key">></p><</if>>
+<<if setup.errand.stage("globePlace") gte 1 and not setup.bit.has("flag", "globeLake")>><p><<look "Set the lake globe on the hut step" "Errand - Globe on the Lake">></p><</if>>
+<<set $south to "[[Back to the Lake->Frozen Lake]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Shopkeeper's Tiny Key [collect]
+<<addCollect "lost" "Shopkeeper's Tiny Key">>
+<<nobr>>
+<p>In the hatch lies a key no bigger than a mint. A snowglobe is cut into its handle. It is cold and a little rusty.</p>
+<p>The Shopkeeper's back door must be waiting for it. You rub the key on your scarf until it gleams.</p>
+<</nobr>>
+:: Errand - Globe on the Lake [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "globeLake")>>
+<<if setup.bit.has("flag", "globeHill") and setup.errand.stage("globePlace") == 1>><<errandStage "globePlace" 2>><</if>>
+<p>The fishing hut globe is the smallest in your satchel. You set it on the hut step, and snow starts to fall inside it. For a moment the real lake shivers with delight.</p>
+<</nobr>>
+:: Frozen Lake - Skate Shed
+<<nobr>>
+<p>Rows of skates hang on pegs. There are skates for big feet, small feet and for no feet at all. A bench in the middle holds a board of sliding tiles, left half-played. A sign says <em>Fewest moves wins.</em></p>
+<p><<link "Lace up a tiny pair of skates">><<replace "#ss-line">>You wiggle your fingers into them. They fit your hand exactly. You skate across the bench, whoosh, and everyone claps.<</replace>><</link>> <span id="ss-line"></span></p>
+<<set $south to "[[Back to the Lake->Frozen Lake]]">>
+<<include Navigation>>
+<</nobr>>
+:: Aurora Hill - Sledding Ridge
+<<nobr>>
+<p>A long white ridge slopes down to the village. A red sled waits at the top, with a rope for a handle. Its runners are polished and shiny. It looks eager to go.</p>
+<<if setup.errand.stage("globePlace") gte 1 and not setup.bit.has("flag", "globeHill")>><p><<look "Set the hill globe in the snow" "Errand - Globe on the Hill">></p><</if>>
+<<companion "Sledding Ridge">>
+<p><<link "Give the sled a tiny push">><<replace "#sr-line">>It slides all the way down alone, with a happy hiss, and stops beside a startled snowman.<</replace>><</link>> <span id="sr-line"></span></p>
+<<set $south to "[[Back to the Hill->Aurora Hill]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Sledding Ridge [moment]
+<<nobr>>
+<p>Sorrel looks at the sled and shakes his head. “Dragons fly. We do not sled,” he says.</p>
+<p>Ten breaths later he is sitting in it, wings tucked in. “Just to see,” he says. Down he goes, with a long, delighted whoop. At the bottom he waves. “Again,” he calls up.</p>
+<</nobr>>
+:: Errand - Globe on the Hill [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "globeHill")>>
+<<if setup.bit.has("flag", "globeLake") and setup.errand.stage("globePlace") == 1>><<errandStage "globePlace" 2>><</if>>
+<p>The hill globe has a tiny sled inside. You press it into the snow at the top of the ridge. A thin line of snow spirals up out of it, as if the hill is saying thanks.</p>
+<</nobr>>
+:: Aurora Hill - Colour Cave
+<<nobr>>
+<p>The cave wall is smooth ice. The aurora shines through it and splits into bands of colour that dance across the floor. The bands move slowly, one after another, like a parade.</p>
+<<answerbox "colourlight" `{answers: setup.isCozy() ? ["blue"] : ["violet", "purple"], type: "text", star: true, hints: ["The colours go in the same order as a rainbow.", setup.isCozy() ? "The bands are red, orange, yellow, green. What comes after green?" : "The bands are red, orange, yellow, green, blue and indigo. The rainbow has one more.", setup.isCozy() ? "After green comes blue." : "After indigo comes violet."]}`>>
+<p><<if setup.isCozy()>>The bands go red, orange, yellow, green. Which colour comes next?<<else>>The bands go red, orange, yellow, green, blue, indigo. Which colour comes last?<</if>></p>
+<<onright>>
+The ice hums, and a bright shape drops from the ceiling. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the colours in order, as they fall.
+<</answerbox>>
+<<if setup.solved("colourlight")>><p><<look "Pick up the shining shell" "Shell - Frost Shell">> <<look "Look at the frosty seed pod" "Errand - Frost Seed">></p><</if>>
+<<set $south to "[[Back to the Watching Place->Aurora Hill - Watching Place]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Frost Shell [collect]
+<<addCollect "shell" "Frost Shell">>
+<<nobr>>
+<p>The shell is pale as milk and cold as a spoon. Hold it to your ear and it hums a slow snowy song, with no words, only soft falling notes. Your breath makes a little cloud.</p>
+<</nobr>>
+:: Errand - Frost Seed [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "frostSeed")>>
+<<addClue "frostSeed" "A frosty seed pod from the Colour Cave in Everwinter. It glows a little at night. It might grow in the Treehouse garden.">>
+<p>The pod is as clear as glass. Inside, a seed glows, first blue, then violet, then white. It is frozen at the edges, and warm at the middle.</p>
+<p>You tuck it in your pocket. The glow slowly steadies, like a sleeping star.</p>
+<</nobr>>
+:: Hoarfrost Hall - Kitchen
+<<nobr>>
+<p>The Warden's kitchen is small and tidy. A black stove ticks in the corner. A kettle sits on top, with a thin whistle. Cups hang from hooks by size, smallest on the left.</p>
+<<companion "Hoarfrost Kitchen">>
+<p><<link "Warm your hands at the stove">><<replace "#hk-line">>The heat creeps up your fingers and into your shoulders. For the first time all day, you feel completely thawed.<</replace>><</link>> <span id="hk-line"></span></p>
+<<set $south to "[[Back to the Hall->Everwinter - Warden's Hall]]">>
+<<include Navigation>>
+<</nobr>>
+:: Moment - Hoarfrost Kitchen [moment]
+<<nobr>>
+<p>Sorrel stands very straight beside the stove. He is holding his breath. “I could light that with a sneeze,” he whispers. “I am not going to sneeze.”</p>
+<<choose "momEmber">>
+<<opt "a" "Thank him for being careful">>“Thank you for being careful,” you say. He lets out a breath. A tiny puff of warm air stirs the curtains. “That was nearly a sneeze,” he whispers.<<nudge "kind" 1>><<warm "sorrel">>
+<<opt "b" "Ask how he keeps his fire small">>“How do you keep it small?” you ask. “I think of a candle,” he says. “A very polite candle.” You both look at the stove, and it seems to look back.<<nudge "curious" 1>>
+<<opt "c" "Tell him he can do it">>“You can do this,” you say. He nods and puffs his chest. The stove glows a notch brighter and no more. “See?” he says. “Very polite.”<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Hoarfrost Hall - Weather Room
+<<nobr>>
+<p>Round dials cover the walls, each with a brass pointer. One says <em>Sun</em>, one says <em>Rain</em> and one says <em>Gentle Snow</em>. A little cloud floats above a glass jar in the corner, going round and round.</p>
+<<answerbox "weatherdials" `{answers: setup.isCozy() ? ["snow"] : ["sun"], type: "text", star: true, hints: ["The dial moves one notch every hour, and then starts over.", setup.isCozy() ? "The order is sun, cloud, rain, snow, then back to sun. The dial starts on cloud." : "The order is sun, cloud, rain, snow, then back to sun. Count the notches, and go round again.", setup.isCozy() ? "Cloud, then rain, then snow." : "Seven notches is one full turn of four, and three more. Cloud, rain, snow, sun. It lands on sun."]}`>>
+<p><<if setup.isCozy()>>The dial goes sun, cloud, rain, snow, then back to sun. It points at cloud. After 2 hours, what does it show?<<else>>The dial goes sun, cloud, rain, snow, then back to sun. It points at cloud. After 7 hours, what does it show?<</if>></p>
+<<onright>>
+The cloud above the jar gives a happy little shiver. A few flakes fall and melt on your nose.
+<<onwrong>>
+Not yet. Move the pointer one notch at a time.
+<</answerbox>>
+<<set $south to "[[Back to the Hall->Everwinter - Warden's Hall]]">>
+<<include Navigation>>
+<</nobr>>
+:: Everwinter - Lamplighter's Steps
+<<nobr>>
+<p>Wide stone steps climb up from the square. Beside each step stands a small lamp on an iron post. Some are lit. Some are dark. Someone has hung a tiny stool at the bottom, with a mitten on it.</p>
+<p><<link "Count the lamps">><<replace "#ls-line">>One, two, three, four, five, six. The seventh step has a lamp that is not lit, but it is warm. You wonder who just left.<</replace>><</link>> <span id="ls-line"></span></p>
+<p><<link "Sit on the tiny stool">><<replace "#ls-line2">>It is the perfect height for a fox, and almost perfect for you. From here you can see the whole square, and all the lamps.<</replace>><</link>> <span id="ls-line2"></span></p>
+<<set $south to "[[Back to the Square->Everwinter - Lantern Square]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Mitten Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "mitten2")>>
+<<if _new>><<visit "mitten">><</if>>
+<<if _new>>
+<p>Mitten bounces from paw to paw. “You smell like far away,” says the fox. “Tell me everything!”</p>
+<<if setup.lanternIsLit("Brass Lantern")>><p>“A town of clocks?” Mitten gasps. “Do they have a fox? They need a fox.”</p><</if>>
+<<if setup.lanternIsLit("Storyteller\u2019s Lantern")>><p>“A wood where stories grow?” Mitten whispers. “I would sit in it all day.”</p><</if>>
+<<if setup.lanternIsLit("Dragonfire Lantern")>><p>“Dragons with lanterns?” Mitten glances at the sky. “I would bring them scarves.”</p><</if>>
+<p>Mitten tucks a scarf round your neck, though you have one. “For luck,” says the fox. “Winter likes to know you are coming back.”</p>
+<<else>>
+<p>Mitten has drawn a map of your travels in the snow with a stick. “That one is the clock town,” the fox says. “I put a tiny fox at the edge. Just in case.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Hoarfrost Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "hoarfrost2")>>
+<<if _new>><<visit "hoarfrost">><<warm "hoarfrost">><<addTrophy "warmScarf">><</if>>
+<<if _new>>
+<p>Warden Hoarfrost is knitting. She looks up, and then she laughs, a small bright laugh, like ice cracking in spring. “I forgot how it feels,” she says.</p>
+<p>She hands you a thick grey scarf. “I made it over many winters of not laughing,” she says. “Funny what a person makes while waiting. Wear it, and think of us.”</p>
+<<else>>
+<p>The Warden hums while she knits. Now and then she stops, remembers, and chuckles. “It keeps coming back,” she says, with a very little smile.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Shopkeeper Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "shopkeeper2")>>
+<<if _new>><<visit "shopkeeper">><</if>>
+<<if _new>>
+<p>The Shopkeeper polishes a globe with a cloth. “You sorted my worlds,” says the round person. “Now I want to send three of them out into the real one.”</p>
+<<include "Errand - Globe Asked">>
+<<else>>
+<p>The Shopkeeper hums as the globes tick and glow. “Three little worlds, out in the big one,” says the Shopkeeper. “What a thing to ask for.”</p>
+<</if>>
+<</nobr>>
+:: Errand - Globe Asked [errand]
+<<nobr>>
+<<errandStart "globePlace">>
+<p>A knitted satchel holds three tiny globes: a fishing hut, a sledding hill and a snowy square. “Put each one where it belongs,” says the Shopkeeper. “The hut by the Fishing Huts, the hill on the Sledding Ridge, and the square in the Village.”</p>
+<</nobr>>
+:: Errand - Globe Placed [errand]
+<<nobr>>
+<<errandDone "globePlace">>
+<<warm "shopkeeper">>
+<p>You set the last globe at the foot of the ice-wrapped lantern. The snow inside starts to swirl. Across the village, all three globes glow, and the glow runs between them like a thread of light.</p>
+<p>Somewhere a shop door chimes. The Shopkeeper is smiling.</p>
+<</nobr>>
+:: Voyage - Snow Slide 1 [voyage]
+<<nobr>>
+<<voyage "snowslide">>
+<p>The Snowflake Door swings open on a white hill in the middle of the sky. A red sled waits there, shaped like a leaf. Stars twinkle all around.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel looks at the sled. “I will fly beside you,” he says. “I am much too big to sled.”</p><</if>>
+<p>You climb on and push off. The sled slides faster and faster, and the cold wind sings in your ears.</p>
+<p>[[Hold on tight->Voyage - Snow Slide Event]]</p>
+<p>[[Skip the voyage->Voyage - Snow Slide Landing]]</p>
+<</nobr>>
+:: Voyage - Snow Slide Event [voyage]
+<<nobr>>
+<p>The hill bends. Ahead, the track splits around a big floating snowflake. The sled waits for you to tell it what to do.</p>
+<<choose "slideLean">>
+<<opt "a" "Lean left">>You lean left, and the sled swings out wide over the stars. Little snowflakes spin around you like a ring of tiny dancers.<<nudge "curious" 1>>
+<<opt "b" "Lean right">>You lean right, and the sled zips close past the snowflake, so close that you could count its points. It has six. You whoop.<<nudge "brave" 1>>
+<<opt "c" "Sit still">>You sit still. The sled finds its own way round, smooth and calm. “Good sled,” you say. The sled seems proud of itself.<<nudge "kind" 1>>
+<</choose>>
+<p>[[Keep sliding->Voyage - Snow Slide Landing]]</p>
+<</nobr>>
+:: Voyage - Snow Slide Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("slideLean")>>
+<<voyageDone "snowslide" _h>>
+<p>The sled hits a soft snowbank and stops with a puff. Snow flies up, and then comes down on your hat. You are cold, and tingly, and happy.</p>
+<<if _h == "a">><p>You still feel the spin in your tummy.</p><<elseif _h == "b">><p>Your cheeks are pink, and your grin is stuck.</p><<elseif _h == "c">><p>You feel calm, as if the whole sky just tucked you in.</p><</if>>
+<p>[[Step out into Everwinter->Everwinter - Arrival]]</p>
+<</nobr>>
+:: Arcade - Sliding Blocks [arcade]
+<<nobr>>
+<p>The tiles sit in a frame on the bench. One spot is empty. Slide the tiles, one at a time, until they run in order. Try to use as few moves as you can.</p>
+<<slideblocks>>
+<p><<look "How to play" "Dialog - Arcade Tips">></p>
+<<set $south to "[[Back to the Skate Shed->Frozen Lake - Skate Shed]]">>
+<<include Navigation>>
+<</nobr>>

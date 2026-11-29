@@ -1,0 +1,367 @@
+:: M6 Everwinter Styles [stylesheet]
+/* ===== M6: Everwinter (Act V) ===== */
+.ice-grid { font-family: monospace; font-size: 1.3em; letter-spacing: .4em; line-height: 1.5; background: rgba(160, 210, 240, .18); padding: .4em .8em; border-radius: .4em; display: inline-block; }
+.aurora-chip { display: inline-block; padding: 0 .5em; border-radius: .6em; margin: .1em .15em; font-weight: bold; color: #1b2a33; }
+.aurora-red { background: #ff8c8c; }
+.aurora-orange { background: #ffbf80; }
+.aurora-gold { background: #ffe27a; }
+.aurora-green { background: #8fe3a2; }
+.aurora-blue { background: #8fc8ff; }
+.aurora-violet { background: #cdb0ff; }
+.aurora-white { background: #f4f8ff; }
+
+:: Everwinter - Arrival
+<<nobr>>
+<<set $everwinterMet to 1>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel carries you through the snowflake door. Cold air tingles on your cheeks.</p><<else>><p>You step through the snowflake door. Cold air tingles on your cheeks.</p><</if>>
+<p>Soft snow squeaks underfoot. Colored lights dance in the sky, and small windows glow warm in the distance.</p>
+<p>A tiny fox with a red scarf trots up. “Hello! I am Mitten! Nobody visits Everwinter now. Come and see the village!”</p>
+<<set $north to "[[Follow Mitten to the Village->Everwinter Village]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Everwinter Village
+<<nobr>>
+<<set $everwinterMet to 1>>
+<p>Everwinter is a ring of small houses around a snowy square. Every window glows, but the square is silent. In the middle stands a tall lantern wrapped in ice.</p>
+<<if $everwinterDone == 1>>
+<p>The Winter Lantern shines pale blue. Snow sparkles all around it, and the village hums with soft voices.</p>
+<<else>>
+<p>“That is the Winter Lantern,” says Mitten. “It will not light. Our Warden says we must be calm and wait. But I think we can help.”</p>
+<</if>>
+<p>Paths lead to a snowglobe shop, a frozen lake and a hill for watching the sky.</p>
+<p>[[Visit Hoarfrost Hall->Everwinter - Warden's Hall]]</p>
+<<set $action to [{text: "Talk to Mitten", dialog: "Dialog - Talk to Mitten", goto: "Everwinter Village"}]>>
+<<set $north to "[[The Snowglobe Shop->Snowglobe Shop]]">>
+<<set $east to "[[The Frozen Lake->Frozen Lake]]">>
+<<set $west to "[[Aurora Hill->Aurora Hill]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Talk to Mitten [Dialog]
+<<nobr>>
+<<set $mittenMet to 1>>
+<<addClue "mitten" "Mitten says three things in Everwinter need help: the snowglobes, the frozen lake and the aurora. Then the Warden can open the way to the lantern.">>
+<p>“The Warden keeps everyone safe,” says Mitten. “But she has not smiled in years. She says laughing is not proper.”</p>
+<p>“Three things need fixing. The snowglobes are muddled. The lake has lost its path. The sky lights have a message nobody can read.”</p>
+<p>“Do those three, and the Warden will listen. Then we can wake the lantern.”</p>
+<</nobr>>
+
+:: Snowglobe Shop
+<<nobr>>
+<p>The shop is full of tiny worlds under glass. Snow swirls in each globe. A small bell rings as you step inside.</p>
+<<if $shopMet != 1>>
+<p>A round person in a knitted vest peeks from behind a shelf. “Welcome, welcome! I am the Snowglobe Shopkeeper. I keep little worlds safe. But the wind knocked my shelves over, and now I cannot remember which world is which.”</p>
+<<else>>
+<p>The Snowglobe Shopkeeper hums among the shelves, setting each globe right.</p>
+<</if>>
+<<if $globesSolved == 1>><p>The globes are in order. Each one glows with a tiny, happy scene.</p><</if>>
+<<set $action to [{text: "Talk to the Shopkeeper", dialog: "Dialog - Talk to Shopkeeper", goto: "Snowglobe Shop"}]>>
+<<set $north to "[[Look at the Back Shelf->Snowglobe Shop - Back Shelf]]">>
+<<set $south to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Talk to Shopkeeper [Dialog]
+<<nobr>>
+<<set $shopMet to 1>>
+<<addClue "shopkeeper" "The Snowglobe Shopkeeper keeps a tiny world of every place a traveler has been. Match each globe to the place in it.">>
+<p>“Every traveler who comes through leaves a little of their journey,” says the Shopkeeper. “I catch it in glass. Look at the scene inside each globe. Then tell me which place it is.”</p>
+<p>“The place cards are on the back shelf. Take your time. Globes never rush.”</p>
+<</nobr>>
+
+:: Snowglobe Shop - Back Shelf
+<<nobr>>
+<p>The back shelf holds a row of globes. Each has a small card beside it. Tiny snowflakes drift around little scenes.</p>
+<<if $globesSolved != 1>>
+<p>You must match each globe to a place you have seen.</p>
+<<else>>
+<p>The globes shine in a tidy row. The Shopkeeper smiles from the door. “Now I can sleep. Thank you!”</p>
+<</if>>
+<<set $action to []>>
+<<if $globesSolved != 1>><<set $action.push({text: "Match the Globes", dialog: "Dialog - Match Globes", goto: "Snowglobe Shop - Back Shelf"})>><</if>>
+<<if $globesSolved == 1 and $globeMasterSolved != 1>><<set $action.push({text: "Turn the Shelf", dialog: "Dialog - Turning Shelf", goto: "Snowglobe Shop - Back Shelf"})>><</if>>
+<<set $south to "[[Back to the Shop->Snowglobe Shop]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Match Globes [Dialog]
+<<nobr>>
+<<answerbox "globematch" `{answers: [setup.isCozy() ? "312" : "4213"], type: "digits", hints: ["Look at each globe. Think about where you saw it.", setup.isCozy() ? "Globe A has waves and a ship. Globe B has a boat shaped like a shoe. Globe C has a sleeping dragon." : "Globe A is a house with its roof on the ground. Globe B has a sleeping dragon. Globe C has a shoe-shaped boat. Globe D has waves and a ship.", setup.isCozy() ? "Type the cards in order for A, B, C. The answer is: 312." : "Type the cards in order for A, B, C, D. The answer is: 4213."]}`>>
+<<if setup.isCozy()>>
+<p>Place cards: <strong>1</strong> Starfall Archipelago. <strong>2</strong> The Dragon's Cave. <strong>3</strong> The Open Sea.</p>
+<p><strong>Globe A:</strong> waves and a ship with white sails. <strong>Globe B:</strong> a boat shaped like a shoe, floating among stars. <strong>Globe C:</strong> a sleeping green dragon in a cave.</p>
+<p>Type the card number for A, B and C, in order.</p>
+<<else>>
+<p>Place cards: <strong>1</strong> Starfall Archipelago. <strong>2</strong> The Dragon's Cave. <strong>3</strong> The Open Sea. <strong>4</strong> Topsy Turvy Island.</p>
+<p><strong>Globe A:</strong> a house with its roof on the ground and apples falling up. <strong>Globe B:</strong> a sleeping green dragon in a cave. <strong>Globe C:</strong> a boat shaped like a shoe, floating among stars. <strong>Globe D:</strong> waves and a ship with white sails.</p>
+<p>Type the card number for A, B, C and D, in order.</p>
+<</if>>
+<<onright>>
+<<set $globesSolved to 1>><<addClue "globes" "Each snowglobe holds a tiny scene of a place you have been. Remembering the journey helps.">>The globes glow. Each one settles on its card. “Yes!” cries the Shopkeeper. Close this window to go on.
+<<onwrong>>
+Look at each scene again. Which place does it show?
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Turning Shelf [Dialog]
+<<nobr>>
+<<answerbox "globeturn" `{answers: ["boat", "shoe boat", "shoe-boat"], type: "text", master: true, hints: ["Write the shelf order after the first turn. Then turn it again.", "Start: cave, sea, shoe-boat, house. Each turn moves every globe one place right. The last globe jumps to the front.", "After one turn: house, cave, sea, boat. After two turns the boat globe is on the far left. The answer is: boat."]}`>>
+<p><em>(Master Challenge)</em> The shelf is a turning wheel. From left to right the globes are: <strong>cave, sea, shoe-boat, house</strong>.</p>
+<p>Each turn moves every globe one place to the right. The globe on the far right jumps to the far left. The shelf turns two times.</p>
+<p>Which globe ends up on the far left?</p>
+<<onright>>
+<<set $globeMasterSolved to 1>><<addDeed "globeTurner" "Globe Turner" "You followed turning globes in your head.">>The shelf spins and stops. The shoe-boat globe rests on the left. The Shopkeeper claps. Close this window to go on.
+<<onwrong>>
+Turn the shelf once on paper. Then turn it again.
+<</answerbox>>
+<</nobr>>
+
+:: Frozen Lake
+<<nobr>>
+<p>The Frozen Lake is a smooth sheet of pale blue. Rocks poke through the ice like sleeping seals. Far across, a snowy path begins.</p>
+<<if $lakeMet != 1>>
+<<set $lakeMet to 1>>
+<p>Mitten bounces ahead. “The lake used to have a safe path,” she says. “Then the ice shifted. Now nobody crosses. Come see the ice rink!”</p>
+<</if>>
+<<if $slideSolved == 1>><p>A neat line of safe ice runs across the lake now. Mitten slides along it, giggling.</p><</if>>
+<<set $action to [{text: "Ask Mitten About Ice", dialog: "Dialog - Lake Rules", goto: "Frozen Lake"}]>>
+<<set $east to "[[Walk to the Slide Rink->Frozen Lake - Slide Rink]]">>
+<<set $west to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Lake Rules [Dialog]
+<<nobr>>
+<<addClue "iceRules" "On the lake, a block moves one square at a time and stops at rocks. In the big rink, a block slides until a rock or the edge stops it.">>
+<p>“Ice is tricky,” says Mitten. “On the near rink, you may step one square at a time. Rocks block you.”</p>
+<p>“On the far rink, a block does not stop when you want. It slides straight until it bumps a rock or the edge. Plan every slide before you push!”</p>
+<</nobr>>
+
+:: Frozen Lake - Slide Rink
+<<nobr>>
+<p>Two rinks of ice lie side by side. Each is cut into squares. Little flags mark the start and the way out.</p>
+<<if $slideSolved != 1>>
+<p>A small wooden block waits at the start of the first rink.</p>
+<<else>>
+<p>The first block rests on the exit flag. The second rink gleams, bigger and tricky.</p>
+<</if>>
+<<if $slideMasterSolved == 1>><p>Both blocks sit snug at their flags.</p><</if>>
+<<set $action to []>>
+<<if $slideSolved != 1>><<set $action.push({text: "Push the Block", dialog: "Dialog - Slide Block", goto: "Frozen Lake - Slide Rink"})>><</if>>
+<<if $slideSolved == 1 and $slideMasterSolved != 1>><<set $action.push({text: "Slide the Big Block", dialog: "Dialog - Slide Master", goto: "Frozen Lake - Slide Rink"})>><</if>>
+<<set $west to "[[Back to the Lake->Frozen Lake]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Slide Block [Dialog]
+<<nobr>>
+<<answerbox "slideblock" `{answers: setup.isCozy() ? ["right right down down right"] : ["right down down right right down right", "down right down right right down right"], type: "seq", vocab: ["up", "down", "left", "right"], hints: ["Move one square each time. Rocks (#) block the way. Find a path from S to E.", setup.isCozy() ? "Go along the top row first. Then go down at the open column." : "Try starting with right or down. Two safe paths join in the middle.", setup.isCozy() ? "The answer is: right, right, down, down, right." : "The answer is: right, down, down, right, right, down, right."]}`>>
+<p>Move the block from <strong>S</strong> to <strong>E</strong>. Move one square at a time. <strong>#</strong> is rock. Dots are ice.</p>
+<<if setup.isCozy()>>
+<p class="ice-grid">S . . .<br># # . #<br>. . . E</p>
+<<else>>
+<p class="ice-grid">S . # . .<br>. . # . #<br># . . . #<br>. # # . E</p>
+<</if>>
+<p>Type the moves with words, such as: right, down, left, up.</p>
+<<onright>>
+<<set $slideSolved to 1>><<addClue "slideBlock" "To cross ice safely, plan each move before you make it. Rocks block the way.">>The block glides to the exit flag with a happy squeak. Close this window to go on.
+<<onwrong>>
+The block bumped a rock. Trace the path with your finger first.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Slide Master [Dialog]
+<<nobr>>
+<<answerbox "slidemaster" `{answers: ["right down right down"], type: "seq", vocab: ["up", "down", "left", "right"], master: true, hints: ["The block does not stop until a rock or the edge. Follow each slide to its end.", "Right from S slides to the square before the first rock. Then go down until you bump a rock.", "Right, down, right, down. The answer is: right, down, right, down."]}`>>
+<p><em>(Master Challenge)</em> Now the block slides until a rock or the edge stops it. Get it from <strong>S</strong> to <strong>E</strong>.</p>
+<p class="ice-grid">S . . # .<br># . . . .<br>. # . . .<br>. . # . E</p>
+<p>What four slides do it? Use words, such as: right, down.</p>
+<<onright>>
+<<set $slideMasterSolved to 1>><<addDeed "icePlanner" "Ice Planner" "You planned a path across a sliding lake.">>The big block sails along your path and stops dead on the flag. Mitten spins in a circle. Close this window to go on.
+<<onwrong>>
+Slide one move at a time. Where does the block stop?
+<</answerbox>>
+<</nobr>>
+
+:: Aurora Hill
+<<nobr>>
+<p>A gentle hill rises above the village. Snow hushes everything. High overhead, the northern lights ripple in green and gold.</p>
+<<if $auroraKeySeen != 1>>
+<p>An old stone stands at the top. Carved dots of color cover it, each beside a letter. “That is the Aurora Key,” says Mitten. “The lights flash a message. We never knew how to read it.”</p>
+<<else>>
+<p>The Aurora Key stone waits at the top. The sky colors wave slowly above.</p>
+<</if>>
+<<set $action to [{text: "Read the Aurora Key", dialog: "Dialog - Aurora Key", goto: "Aurora Hill"}]>>
+<<set $north to "[[Climb to the Watching Place->Aurora Hill - Watching Place]]">>
+<<set $east to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Aurora Key [Dialog]
+<<nobr>>
+<<set $auroraKeySeen to 1>>
+<<addClue "auroraKey" "Each aurora color stands for a letter. Match the colors in the sky to the key to spell the message.">>
+<p>The stone shows a color beside each letter.</p>
+<<if setup.isCozy()>>
+<p><span class="aurora-chip aurora-blue">Blue = S</span> <span class="aurora-chip aurora-green">Green = N</span> <span class="aurora-chip aurora-white">White = O</span> <span class="aurora-chip aurora-gold">Gold = W</span></p>
+<<else>>
+<p><span class="aurora-chip aurora-red">Red = A</span> <span class="aurora-chip aurora-blue">Blue = E</span> <span class="aurora-chip aurora-green">Green = M</span> <span class="aurora-chip aurora-gold">Gold = T</span> <span class="aurora-chip aurora-white">White = W</span> <span class="aurora-chip aurora-violet">Violet = R</span></p>
+<</if>>
+<p>Read the sky from left to right. Each flash is one letter.</p>
+<</nobr>>
+
+:: Aurora Hill - Watching Place
+<<nobr>>
+<p>A flat rock makes a seat for watching the sky. The lights sweep past in slow bands. They flash in a row, over and over.</p>
+<<if $auroraSolved != 1>>
+<p>You must read the message the sky is sending.</p>
+<<else>>
+<p>The lights flash their message once more, and now you know what it says. A warm glow spreads over the village.</p>
+<</if>>
+<<set $action to []>>
+<<if $auroraSolved != 1>><<set $action.push({text: "Read the Lights", dialog: "Dialog - Aurora Message", goto: "Aurora Hill - Watching Place"})>><</if>>
+<<if $auroraSolved == 1 and $auroraMasterSolved != 1>><<set $action.push({text: "Read the Rainbow Lights", dialog: "Dialog - Aurora Master", goto: "Aurora Hill - Watching Place"})>><</if>>
+<<set $south to "[[Back to the Hill->Aurora Hill]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Aurora Message [Dialog]
+<<nobr>>
+<<answerbox "auroramsg" `{answers: [setup.isCozy() ? "snow" : "warm tea"], type: "text", hints: ["Check each color against the Aurora Key. Write each letter.", setup.isCozy() ? "The first flash is Blue. Blue is S." : "The first flash is White. White is W. The second is Red, which is A.", setup.isCozy() ? "The answer is: SNOW." : "The answer is: WARM TEA."]}`>>
+<p>The lights flash these colors, one by one:</p>
+<<if setup.isCozy()>>
+<p><span class="aurora-chip aurora-blue">Blue</span> <span class="aurora-chip aurora-green">Green</span> <span class="aurora-chip aurora-white">White</span> <span class="aurora-chip aurora-gold">Gold</span></p>
+<p>What word do the letters spell?</p>
+<<else>>
+<p><span class="aurora-chip aurora-white">White</span> <span class="aurora-chip aurora-red">Red</span> <span class="aurora-chip aurora-violet">Violet</span> <span class="aurora-chip aurora-green">Green</span> (pause) <span class="aurora-chip aurora-gold">Gold</span> <span class="aurora-chip aurora-blue">Blue</span> <span class="aurora-chip aurora-red">Red</span></p>
+<p>The pause means a space. What message do the letters spell?</p>
+<</if>>
+<<onright>>
+<<set $auroraSolved to 1>><<addClue "auroraMsg" "The sky said a message that was plain and kind. Some messages are simple, and good to hear.">>The lights shimmer. A soft pink glow spreads across the snow. Mitten dances. Close this window to go on.
+<<onwrong>>
+Match each color to its letter. Then read them in order.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Aurora Master [Dialog]
+<<nobr>>
+<<answerbox "auroramaster" `{answers: ["beaded"], type: "text", master: true, hints: ["The rainbow gives the key. Count the colors in order. Red is the first letter, A.", "Red A, Orange B, Yellow C, Green D, Blue E, Violet F. Orange is the first flash.", "Orange B, Blue E, Red A, Green D, Blue E, Green D. The answer is: BEADED."]}`>>
+<p><em>(Master Challenge)</em> The rainbow lights have no stone key. Use the rainbow order instead. Red is A. Orange is B. Yellow is C. Green is D. Blue is E. Violet is F.</p>
+<p><span class="aurora-chip aurora-orange">Orange</span> <span class="aurora-chip aurora-blue">Blue</span> <span class="aurora-chip aurora-red">Red</span> <span class="aurora-chip aurora-green">Green</span> <span class="aurora-chip aurora-blue">Blue</span> <span class="aurora-chip aurora-green">Green</span></p>
+<p>What word do the lights spell?</p>
+<<onright>>
+<<set $auroraMasterSolved to 1>><<addDeed "auroraReader" "Aurora Reader" "You read the northern lights with a rainbow key.">>Small glass beads rain down from the sky and tinkle on the snow. Mitten catches one and threads it on her scarf. Close this window to go on.
+<<onwrong>>
+Count along the rainbow, one color at a time.
+<</answerbox>>
+<</nobr>>
+
+:: Everwinter - Warden's Hall
+<<nobr>>
+<<set $wardenMet to 1>>
+<p>Hoarfrost Hall is tall and white, with icicle pillars. A long blue carpet leads to a silver chair. Warden Hoarfrost sits very straight.</p>
+<<if (($shopMet == 1) and ($globesSolved == 1) and ($slideSolved == 1) and ($auroraSolved == 1))>>
+<p>“You mended my village,” she says. “Perhaps you may try the lantern. But care is needed. Go gently.”</p>
+<<else>>
+<p>“A visitor,” says the Warden. “Please wipe your feet. We keep Everwinter calm and quiet. The lantern will light when it is ready.”</p>
+<</if>>
+<<set $action to [{text: "Talk to the Warden", dialog: "Dialog - Talk to Warden", goto: "Everwinter - Warden's Hall"}]>>
+<<if $globesSolved == 1 and $slideSolved == 1 and $auroraSolved == 1>><<set $north to "[[Go Toward the Lantern->Everwinter - Sorrel's Careful Fire]]">><</if>>
+<<set $south to "[[Back to the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Talk to Warden [Dialog]
+<<nobr>>
+<<set $wardenTalked to 1>>
+<<addClue "warden" "Warden Hoarfrost keeps Everwinter calm, but she has forgotten how to laugh. The lantern needs warmth, but too much heat floods the village.">>
+<p>“Long ago, a flood of melting snow filled our streets,” says the Warden. “Since then we keep everything cold and still. Warmth is risky.”</p>
+<p>“The lantern needs a spark of warmth. A small one. But if the snow melts too fast, my village floods again.”</p>
+<<if $globesSolved == 1 and $slideSolved == 1 and $auroraSolved == 1>>
+<p>She looks at you. “You have been careful with every task. Perhaps you can measure warmth too.”</p>
+<<else>>
+<p>“Show me you can be careful,” she says. “Help with the shop, the lake and the sky first.”</p>
+<</if>>
+<</nobr>>
+
+:: Everwinter - Sorrel's Careful Fire
+<<nobr>>
+<<set $sorrelEverwinter to 1>>
+<<if $sorrelIslandReunion == 1>>
+<p>Sorrel waits at the edge of the square. His tail curls tightly. “I can warm the lantern,” he says. “But my fire is big. What if I flood the village?”</p>
+<<else>>
+<p>A shadow sweeps over the snow. Sorrel lands at the edge of the square. His tail curls tightly. “I can warm the lantern,” he says. “But my fire is big. What if I flood the village?”</p>
+<</if>>
+<p>Mitten sits by his foot. “You can do small puffs,” she says. “Like blowing on a hot spoon.”</p>
+<p>You rest a hand on Sorrel's side. “We will measure it together,” you say. “A little at a time.”</p>
+<p>Sorrel takes a slow breath. “A little at a time,” he says. His shoulders relax.</p>
+<<set $north to "[[Go to the Lantern->Everwinter - Lantern Square]]">>
+<<set $south to "[[Back to the Hall->Everwinter - Warden's Hall]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Everwinter - Lantern Square
+<<nobr>>
+<p>The Winter Lantern stands taller than a house, wrapped in thick ice. Warden Hoarfrost watches from the steps. Villagers peek from their windows.</p>
+<<if $heatSolved != 1>>
+<p>A glass gauge stands beside the lantern. It shows how much warmth the lantern needs, and how much would make the snow flood.</p>
+<<else>>
+<p>Sorrel stands ready. The gauge sits in the green zone. It is time.</p>
+<</if>>
+<<set $action to []>>
+<<if $heatSolved != 1>><<set $action.push({text: "Measure the Fire", dialog: "Dialog - Measure the Fire", goto: "Everwinter - Lantern Square"})>><</if>>
+<<if $heatSolved == 1>><<set $north to "[[Let Sorrel Warm the Lantern->Everwinter - Lantern Lit]]">><</if>>
+<<set $south to "[[Back to Sorrel->Everwinter - Sorrel's Careful Fire]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Measure the Fire [Dialog]
+<<nobr>>
+<<answerbox "heatgauge" `{answers: [setup.isCozy() ? "3" : "2"], type: "digits", hints: ["The lantern needs enough warmth, but not as much as the flood line.", setup.isCozy() ? "Each puff adds 2. Count by twos: 2, 4, 6. Stop before 8." : "Sorrel has added 4 already. Each small puff adds 3. Try 1 puff, 2 puffs, 3 puffs, and check the flood line.", setup.isCozy() ? "Three puffs make 6. The answer is: 3." : "Two puffs make 4 + 6 = 10. The answer is: 2."]}`>>
+<<if setup.isCozy()>>
+<p>The lantern needs <strong>6</strong> warmth to wake. The village floods at <strong>8</strong>. Each small puff from Sorrel adds <strong>2</strong>. The gauge starts at 0.</p>
+<p>How many small puffs should Sorrel breathe?</p>
+<<else>>
+<p>The lantern needs <strong>10</strong> warmth to wake. The village floods at <strong>12</strong>. Sorrel has already added <strong>4</strong>. Each small puff adds <strong>3</strong> more.</p>
+<p>How many more small puffs should Sorrel breathe?</p>
+<</if>>
+<<onright>>
+<<set $heatSolved to 1>><<addClue "heat" "Warmth melts ice, but too much melts it too fast. Measure first, then add a little at a time.">>The gauge needle rests in the green zone. Sorrel nods slowly. Close this window to go on.
+<<onwrong>>
+Add up the warmth. Does it reach the line to wake the lantern without reaching the flood line?
+<</answerbox>>
+<</nobr>>
+
+:: Everwinter - Lantern Lit
+<<nobr>>
+<<if $everwinterDone != 1>>
+<<set $everwinterDone to 1>>
+<<set $wardenLaughed to 1>>
+<<addSeed "warden">>
+<<lightLantern "Winter Lantern">>
+<<addStar "winterLantern" "You lit the Winter Lantern">>
+<<addDeed "winterLantern" "Winter Warmer" "You helped Sorrel light the Winter Lantern without a flood.">>
+<</if>>
+<p>Sorrel tilts his head and breathes one tiny puff of fire. A golden glow slides over the ice. Drip, drip, drip. The ice melts, a little at a time, and the water runs down the drain.</p>
+<p>Then the lantern blazes pale blue! Light spills across the square.</p>
+<p>One last warm puff tickles Sorrel's nose. He sneezes. A cloud of steam floats up and spins the Warden's tall hat right off her head. It lands on Mitten, who wears it like a crown.</p>
+<p>The Warden blinks. A tiny sound slips out. “Hee.” Then she laughs and laughs, with tears of joy. The whole village cheers.</p>
+<<set $north to "[[Say Goodbye to Everwinter->Everwinter - Departure]]">>
+<<set $south to "[[Stay in the Square->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Everwinter - Departure
+<<nobr>>
+<<addClue "winterPage" "Journal page, Everwinter: a cold heart can warm, a little at a time. The Winter Lantern shines.">>
+<p>The fog pulls back from the edge of the village. Warden Hoarfrost bows, still smiling. “Come back whenever you like. Everwinter keeps a lamp for friends.”</p>
+<p>Mitten hugs your knees. “I will tell everyone about you!” she cries.</p>
+<<if $sorrelIslandReunion == 1>><p>Sorrel gives a little snort of steam. “We did it with care,” he says.</p><</if>>
+<p>Behind you, the Winter Lantern glows, blue and calm. The snowflake door waits.</p>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<set $north to "[[Look Around the Village->Everwinter Village]]">>
+<<include Navigation>>
+<</nobr>>

@@ -1,0 +1,4767 @@
+[
+ {
+  "name": "Treehouse",
+  "kind": "treehouse",
+  "from": "Dreamway Observatory",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse - Rope Ladder"
+ },
+ {
+  "name": "Treehouse - Welcome",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 0
+  },
+  "how": "goto",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Sorrel's Perch",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Trophy Wall",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Window Seat",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Moon-Post",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Story Nook",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Arcade Corner",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Garden Balcony",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Kitchen Nook",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Telescope",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Lantern Deck",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Collection Shelf",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Errand Board",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Rope Ladder",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "observatoryOpen": 1,
+   "treeMet": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Moment - Treehouse Perch",
+  "kind": "moment",
+  "from": "Treehouse - Sorrel's Perch",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Dialog - High Scores",
+  "kind": "dialog",
+  "from": "Treehouse - Arcade Corner",
+  "needs": {
+   "treeMet": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Journal Guide",
+  "kind": "dialog",
+  "from": "Journal",
+  "needs": {},
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Trophy Look",
+  "kind": "dialog",
+  "from": "Treehouse - Trophy Wall",
+  "needs": {
+   "treeMet": 1
+  },
+  "how": "wikify",
+  "temp": {
+   "trophy": "lanternBrass"
+  }
+ },
+ {
+  "name": "Dialog - Voyage Log Entry",
+  "kind": "dialog",
+  "from": "Treehouse - Window Seat",
+  "needs": {
+   "treeMet": 1
+  },
+  "how": "wikify",
+  "temp": {
+   "voyage": "test"
+  }
+ },
+ {
+  "name": "Dialog - Hall of Deeds Preview",
+  "kind": "dialog",
+  "from": "Treehouse - Trophy Wall",
+  "needs": {
+   "treeMet": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Sticky Puddle Glade",
+  "kind": "place",
+  "from": "Yellow Lollipop Forest",
+  "needs": {},
+  "how": "link",
+  "back": "Yellow Lollipop Forest"
+ },
+ {
+  "name": "Fragment - Half a Lullaby",
+  "kind": "fragment",
+  "from": "Sticky Puddle Glade",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Sprinkle Clearing",
+  "kind": "place",
+  "from": "Orange Lollipop Forest",
+  "needs": {},
+  "how": "link",
+  "back": "Orange Lollipop Forest"
+ },
+ {
+  "name": "Pink Picnic Rock",
+  "kind": "place",
+  "from": "Pink Lollipop Forest",
+  "needs": {},
+  "how": "link",
+  "back": "Pink Lollipop Forest"
+ },
+ {
+  "name": "Choice - Share the Last Sweet",
+  "kind": "choice",
+  "from": "Pink Picnic Rock",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Purple Pouch Hollow",
+  "kind": "place",
+  "from": "Purple Lollipop Forest",
+  "needs": {},
+  "how": "link",
+  "back": "Purple Lollipop Forest"
+ },
+ {
+  "name": "Lollipop Lookout Stump",
+  "kind": "place",
+  "from": "Yellow Lollipop Forest",
+  "needs": {},
+  "how": "link",
+  "back": "Yellow Lollipop Forest"
+ },
+ {
+  "name": "Cave Echo Pool",
+  "kind": "place",
+  "from": "Cave Path",
+  "needs": {},
+  "how": "link",
+  "back": "Cave Path"
+ },
+ {
+  "name": "Shell - Cave Pool Shell",
+  "kind": "collect",
+  "from": "Cave Echo Pool",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Cave Echo Pool",
+  "kind": "moment",
+  "from": "Cave Echo Pool",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Glowworm Nook",
+  "kind": "place",
+  "from": "Large Cavern",
+  "needs": {},
+  "how": "link",
+  "back": "Large Cavern"
+ },
+ {
+  "name": "Drawing - Glowworm Ceiling",
+  "kind": "collect",
+  "from": "Glowworm Nook",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Glowworm Nook",
+  "kind": "moment",
+  "from": "Glowworm Nook",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Sorrel's Pantry",
+  "kind": "place",
+  "from": "Large Cavern",
+  "needs": {
+   "sorrelFriendship": 1
+  },
+  "how": "link",
+  "back": "Large Cavern"
+ },
+ {
+  "name": "Drawing - Pantry Wall",
+  "kind": "collect",
+  "from": "Sorrel's Pantry",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Pantry Shelf",
+  "kind": "moment",
+  "from": "Sorrel's Pantry",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Cave Chimney Ledge",
+  "kind": "place",
+  "from": "Cave Side Tunnel",
+  "needs": {},
+  "how": "link",
+  "back": "Cave Side Tunnel"
+ },
+ {
+  "name": "Fragment - Unfinished Drawing",
+  "kind": "fragment",
+  "from": "Cave Chimney Ledge",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Icicle Chime Bank",
+  "kind": "place",
+  "from": "West River Bank",
+  "needs": {},
+  "how": "link",
+  "back": "West River Bank"
+ },
+ {
+  "name": "Frozen Fishing Hole",
+  "kind": "place",
+  "from": "East River Bank",
+  "needs": {},
+  "how": "link",
+  "back": "East River Bank"
+ },
+ {
+  "name": "Tide Pools",
+  "kind": "place",
+  "from": "SeaShore - South",
+  "needs": {},
+  "how": "link",
+  "back": "SeaShore - South"
+ },
+ {
+  "name": "Shell - Tide Pool Shell",
+  "kind": "collect",
+  "from": "Tide Pools",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Driftwood Fort",
+  "kind": "place",
+  "from": "SeaShore - North",
+  "needs": {},
+  "how": "link",
+  "back": "SeaShore - North"
+ },
+ {
+  "name": "Gumdrop Scarecrow",
+  "kind": "place",
+  "from": "Gumdrop Field",
+  "needs": {},
+  "how": "link",
+  "back": "Gumdrop Field"
+ },
+ {
+  "name": "Gumdrop Orchard",
+  "kind": "place",
+  "from": "Gumdrop Field",
+  "needs": {},
+  "how": "link",
+  "back": "Gumdrop Field"
+ },
+ {
+  "name": "Peppermint Pond",
+  "kind": "place",
+  "from": "Gumdrop Field",
+  "needs": {},
+  "how": "link",
+  "back": "Gumdrop Field"
+ },
+ {
+  "name": "Choice - Pond Wish",
+  "kind": "choice",
+  "from": "Peppermint Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lollipop Lighthouse",
+  "kind": "place",
+  "from": "Peppermint Pond",
+  "needs": {},
+  "how": "link",
+  "back": "Peppermint Pond"
+ },
+ {
+  "name": "Errand - Candy Seed",
+  "kind": "errand",
+  "from": "Gumdrop Orchard",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Chocolate Cliffs",
+  "kind": "place",
+  "from": "Candy Cane Lane",
+  "needs": {},
+  "how": "link",
+  "back": "Candy Cane Lane"
+ },
+ {
+  "name": "Chocolate Cliffs - Hidden Cave",
+  "kind": "place",
+  "from": "Chocolate Cliffs",
+  "needs": {},
+  "how": "link",
+  "back": "Chocolate Cliffs"
+ },
+ {
+  "name": "Toffee Tunnel",
+  "kind": "place",
+  "from": "Chocolate Cliffs",
+  "needs": {},
+  "how": "link",
+  "back": "Chocolate Cliffs"
+ },
+ {
+  "name": "Choice - Shortcut or Scenic",
+  "kind": "choice",
+  "from": "Toffee Tunnel",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Sugarplum Bakery - Back Room",
+  "kind": "place",
+  "from": "Sugarplum Market",
+  "needs": {},
+  "how": "link",
+  "back": "Sugarplum Market"
+ },
+ {
+  "name": "Fragment - Letter Never Sent",
+  "kind": "fragment",
+  "from": "Sugarplum Bakery - Back Room",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Market Fountain",
+  "kind": "place",
+  "from": "Sugarplum Market",
+  "needs": {},
+  "how": "link",
+  "back": "Sugarplum Market"
+ },
+ {
+  "name": "Marzipan's Rooftop Garden",
+  "kind": "place",
+  "from": "Sugarplum Market",
+  "needs": {
+   "journalTutorial": 1
+  },
+  "how": "link",
+  "back": "Sugarplum Market"
+ },
+ {
+  "name": "Licorice Bridge - Underside",
+  "kind": "place",
+  "from": "Licorice Bridge",
+  "needs": {},
+  "how": "link",
+  "back": "Licorice Bridge"
+ },
+ {
+  "name": "Fragment - Button in the Dark",
+  "kind": "fragment",
+  "from": "Licorice Bridge - Underside",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Candy Cane Stalls",
+  "kind": "place",
+  "from": "Candy Cane Lane",
+  "needs": {},
+  "how": "link",
+  "back": "Candy Cane Lane"
+ },
+ {
+  "name": "Choice - Help the Stranger First",
+  "kind": "choice",
+  "from": "Candy Cane Stalls",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Old Toll Booth",
+  "kind": "place",
+  "from": "Candy Cane Lane",
+  "needs": {},
+  "how": "link",
+  "back": "Candy Cane Lane"
+ },
+ {
+  "name": "Choice - Fix the Sign",
+  "kind": "choice",
+  "from": "Old Toll Booth",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Scout Lookout",
+  "kind": "place",
+  "from": "Candy Cane Lane",
+  "needs": {
+   "act": 2
+  },
+  "how": "link",
+  "back": "Candy Cane Lane"
+ },
+ {
+  "name": "Hamlet Well",
+  "kind": "place",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "link",
+  "back": "Gingerbread Hamlet"
+ },
+ {
+  "name": "Hamlet Schoolhouse",
+  "kind": "place",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "link",
+  "back": "Gingerbread Hamlet"
+ },
+ {
+  "name": "Hamlet Rooftops",
+  "kind": "place",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "link",
+  "back": "Gingerbread Hamlet"
+ },
+ {
+  "name": "Jam Jar Cellar",
+  "kind": "place",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "link",
+  "back": "Gingerbread Hamlet"
+ },
+ {
+  "name": "Old Oak - Knothole",
+  "kind": "place",
+  "from": "Old Oak",
+  "needs": {},
+  "how": "link",
+  "back": "Old Oak"
+ },
+ {
+  "name": "Crumb Trail - Sugar Ants",
+  "kind": "place",
+  "from": "Crumb Trail",
+  "needs": {},
+  "how": "link",
+  "back": "Crumb Trail"
+ },
+ {
+  "name": "Meadow Cloud Swing",
+  "kind": "place",
+  "from": "Marshmallow Meadow",
+  "needs": {},
+  "how": "link",
+  "back": "Marshmallow Meadow"
+ },
+ {
+  "name": "Arcade - Cloud Hop",
+  "kind": "arcade",
+  "from": "Meadow Cloud Swing",
+  "needs": {},
+  "how": "link"
+ },
+ {
+  "name": "Dialog - Cloud Hop Rules",
+  "kind": "dialog",
+  "from": "Arcade - Cloud Hop",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Balloon Field - Packing Shed",
+  "kind": "place",
+  "from": "Marshmallow Meadow - Balloon Field",
+  "needs": {},
+  "how": "link",
+  "back": "Marshmallow Meadow - Balloon Field"
+ },
+ {
+  "name": "Crystal Hall - Whisper Alcove",
+  "kind": "place",
+  "from": "Crystal Hall",
+  "needs": {},
+  "how": "link",
+  "back": "Crystal Hall"
+ },
+ {
+  "name": "Drawing - Crystal Whisper",
+  "kind": "collect",
+  "from": "Crystal Hall - Whisper Alcove",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Sugar Bread",
+  "kind": "collect",
+  "from": "Dialog - Marzipan Visit 3",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Crumb Cake",
+  "kind": "collect",
+  "from": "Errand - Pim's Trail End",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Wafer Crisps",
+  "kind": "collect",
+  "from": "Errand - Wheel Rolling",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Jelly Jam",
+  "kind": "collect",
+  "from": "Jam Jar Cellar",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Mitten Clue",
+  "kind": "errand",
+  "from": "Candy Cane Stalls",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Red Thread",
+  "kind": "errand",
+  "from": "Old Oak - Knothole",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Crystal Lens",
+  "kind": "errand",
+  "from": "Crystal Hall - Whisper Alcove",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Troll Asks for Seeds",
+  "kind": "errand",
+  "from": "Dialog - Thistlebump Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Book in the Oak",
+  "kind": "errand",
+  "from": "Old Oak - Knothole",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Fudge Needs a Float",
+  "kind": "errand",
+  "from": "Dialog - Fudge Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Float Sugar Wheel",
+  "kind": "errand",
+  "from": "Balloon Field - Packing Shed",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pim's Trail Start",
+  "kind": "errand",
+  "from": "Dialog - Pim Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pim's Trail Crumbs",
+  "kind": "errand",
+  "from": "Crumb Trail - Sugar Ants",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pim's Trail Pond",
+  "kind": "errand",
+  "from": "Peppermint Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pim's Trail End",
+  "kind": "errand",
+  "from": "Dialog - Pim Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Wobbly Wheel",
+  "kind": "errand",
+  "from": "Dialog - Wafer Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Wheel Spoke",
+  "kind": "errand",
+  "from": "Balloon Field - Packing Shed",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Wheel Oil",
+  "kind": "errand",
+  "from": "Jam Jar Cellar",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Wheel Rolling",
+  "kind": "errand",
+  "from": "Dialog - Wafer Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hide and Seek 1",
+  "kind": "errand",
+  "from": "Dialog - Jelly Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hide and Seek 2",
+  "kind": "errand",
+  "from": "Hamlet Rooftops",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hide and Seek 3",
+  "kind": "errand",
+  "from": "Hamlet Well",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hide and Seek Found",
+  "kind": "errand",
+  "from": "Hamlet Schoolhouse",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Keep the Secret",
+  "kind": "choice",
+  "from": "Errand - Hide and Seek Found",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Marzipan Visit 2",
+  "kind": "visit",
+  "from": "Sugarplum Market",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Marzipan Visit 3",
+  "kind": "visit",
+  "from": "Sugarplum Market",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Thistlebump Visit 2",
+  "kind": "visit",
+  "from": "Licorice Bridge",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Thistlebump Visit 3",
+  "kind": "visit",
+  "from": "Licorice Bridge",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Fudge Visit 2",
+  "kind": "visit",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Fudge Visit 3",
+  "kind": "visit",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Pim Visit 2",
+  "kind": "visit",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Wafer Visit 2",
+  "kind": "visit",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Jelly Visit 2",
+  "kind": "visit",
+  "from": "Gingerbread Hamlet",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Tuft Visit 2",
+  "kind": "visit",
+  "from": "Old Oak",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Voyage - Barrier Crossing 1",
+  "kind": "voyage",
+  "from": "Magical Barrier",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Barrier Crossing Event",
+  "kind": "voyage",
+  "from": "Magical Barrier",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Barrier Crossing Landing",
+  "kind": "voyage",
+  "from": "Magical Barrier",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Upside-Down Beach",
+  "kind": "place",
+  "from": "Topsy Turvy Shore",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Shore"
+ },
+ {
+  "name": "Beach - Rising Tide Pools",
+  "kind": "place",
+  "from": "Upside-Down Beach",
+  "needs": {},
+  "how": "link",
+  "back": "Upside-Down Beach"
+ },
+ {
+  "name": "Shell - Rising Tide Shell",
+  "kind": "collect",
+  "from": "Beach - Rising Tide Pools",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Flip-Flop's Hat Shop",
+  "kind": "place",
+  "from": "Topsy Turvy Shore",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Shore"
+ },
+ {
+  "name": "Page - A Hat Full of Weather",
+  "kind": "collect",
+  "from": "Flip-Flop's Hat Shop",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hat Gone",
+  "kind": "errand",
+  "from": "Flip-Flop's Hat Shop",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hat Orchard",
+  "kind": "errand",
+  "from": "Orchard - Squirrel Hammocks",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hat Pond",
+  "kind": "errand",
+  "from": "Cloud Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hat Found",
+  "kind": "errand",
+  "from": "Flip-Flop's Hat Shop",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Inverted Windmill",
+  "kind": "place",
+  "from": "Topsy Turvy Crossroads",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Crossroads"
+ },
+ {
+  "name": "Windmill - Root Loft",
+  "kind": "place",
+  "from": "Inverted Windmill",
+  "needs": {
+   "answerState": {
+    "windmill": {
+     "tries": 0,
+     "hint": 0,
+     "solved": true
+    }
+   }
+  },
+  "how": "link",
+  "back": "Inverted Windmill"
+ },
+ {
+  "name": "Cloud Pond",
+  "kind": "place",
+  "from": "Topsy Turvy Crossroads",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Crossroads"
+ },
+ {
+  "name": "Lost - Quill's Bookmark",
+  "kind": "collect",
+  "from": "Cloud Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Cloud Pond - Floating Dock",
+  "kind": "place",
+  "from": "Cloud Pond",
+  "needs": {},
+  "how": "link",
+  "back": "Cloud Pond"
+ },
+ {
+  "name": "Shell - Pond Cloud Shell",
+  "kind": "collect",
+  "from": "Cloud Pond - Floating Dock",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Crossroads Signpost Corner",
+  "kind": "place",
+  "from": "Topsy Turvy Crossroads",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Crossroads"
+ },
+ {
+  "name": "Graffiti Alley",
+  "kind": "place",
+  "from": "Topsy Turvy Village",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Village"
+ },
+ {
+  "name": "Choice - Graffiti Message",
+  "kind": "choice",
+  "from": "Graffiti Alley",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Hanging Bridge",
+  "kind": "place",
+  "from": "Topsy Turvy Village",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Village"
+ },
+ {
+  "name": "Choice - Ceiling Path",
+  "kind": "choice",
+  "from": "Hanging Bridge",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Hanging Bridge - Middle Plank",
+  "kind": "place",
+  "from": "Hanging Bridge",
+  "needs": {},
+  "how": "link",
+  "back": "Hanging Bridge"
+ },
+ {
+  "name": "Upside Well",
+  "kind": "place",
+  "from": "Topsy Turvy Village",
+  "needs": {},
+  "how": "link",
+  "back": "Topsy Turvy Village"
+ },
+ {
+  "name": "Lost - Tipple's Spoon",
+  "kind": "collect",
+  "from": "Upside Well",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Elders' Bench",
+  "kind": "place",
+  "from": "Village Elders",
+  "needs": {},
+  "how": "link",
+  "back": "Village Elders"
+ },
+ {
+  "name": "Shaman's Garden",
+  "kind": "place",
+  "from": "Village Shaman",
+  "needs": {},
+  "how": "link",
+  "back": "Village Shaman"
+ },
+ {
+  "name": "Shaman's Garden - Rhyme Stones",
+  "kind": "place",
+  "from": "Shaman's Garden",
+  "needs": {},
+  "how": "link",
+  "back": "Shaman's Garden"
+ },
+ {
+  "name": "Orchard - Root Cellar",
+  "kind": "place",
+  "from": "Upside-Down Orchard",
+  "needs": {},
+  "how": "link",
+  "back": "Upside-Down Orchard"
+ },
+ {
+  "name": "Fragment - Seed Packet Marked Someday",
+  "kind": "fragment",
+  "from": "Orchard - Root Cellar",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hour in the Orchard",
+  "kind": "errand",
+  "from": "Orchard - Root Cellar",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Orchard - Squirrel Hammocks",
+  "kind": "place",
+  "from": "Upside-Down Orchard",
+  "needs": {},
+  "how": "link",
+  "back": "Upside-Down Orchard"
+ },
+ {
+  "name": "Page - The Upside-Down Fox",
+  "kind": "collect",
+  "from": "Orchard - Squirrel Hammocks",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Upside Seed",
+  "kind": "errand",
+  "from": "Orchard - Squirrel Hammocks",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Gumdrop Tree - Hollow",
+  "kind": "place",
+  "from": "Orchard - Gumdrop Tree",
+  "needs": {},
+  "how": "link",
+  "back": "Orchard - Gumdrop Tree"
+ },
+ {
+  "name": "Errand - Mirror Lens",
+  "kind": "errand",
+  "from": "Gumdrop Tree - Hollow",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Puddle Mirror",
+  "kind": "place",
+  "from": "Right-Side-Up Path",
+  "needs": {},
+  "how": "link",
+  "back": "Right-Side-Up Path"
+ },
+ {
+  "name": "Tipple's Kitchen",
+  "kind": "place",
+  "from": "Right-Side-Up House",
+  "needs": {},
+  "how": "link",
+  "back": "Right-Side-Up House"
+ },
+ {
+  "name": "Choice - Tipple's Teacake",
+  "kind": "choice",
+  "from": "Tipple's Kitchen",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Teaspoon Missing",
+  "kind": "errand",
+  "from": "Tipple's Kitchen",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Spoon Clue",
+  "kind": "errand",
+  "from": "Tipple's Kitchen",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Spoon Hunt",
+  "kind": "errand",
+  "from": "Tipple's Kitchen",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Spoon Returned",
+  "kind": "errand",
+  "from": "Tipple's Kitchen",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Tipple's Back Porch",
+  "kind": "place",
+  "from": "Tipple's Kitchen",
+  "needs": {},
+  "how": "link",
+  "back": "Tipple's Kitchen"
+ },
+ {
+  "name": "Fragment - Teacup with Two Names",
+  "kind": "fragment",
+  "from": "Tipple's Back Porch",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Library - Reading Ceiling",
+  "kind": "place",
+  "from": "Backwards Library",
+  "needs": {},
+  "how": "link",
+  "back": "Backwards Library"
+ },
+ {
+  "name": "Fragment - Backwards Bedtime Story",
+  "kind": "fragment",
+  "from": "Library - Reading Ceiling",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hour in the Library",
+  "kind": "errand",
+  "from": "Library - Reading Ceiling",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Library - Ink Cellar",
+  "kind": "place",
+  "from": "Backwards Library",
+  "needs": {
+   "quillMet": 1
+  },
+  "how": "link",
+  "back": "Backwards Library"
+ },
+ {
+  "name": "Clock Tower - Gear Loft",
+  "kind": "place",
+  "from": "Clock Tower of Tuesday",
+  "needs": {
+   "clockFixed": 1
+  },
+  "how": "link",
+  "back": "Clock Tower of Tuesday"
+ },
+ {
+  "name": "Errand - Hour Gone",
+  "kind": "errand",
+  "from": "Dialog - Pendle Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Hour Returned",
+  "kind": "errand",
+  "from": "Clock Tower - Gear Loft",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Clock Tower - Bell Roof",
+  "kind": "place",
+  "from": "Clock Tower - Gear Loft",
+  "needs": {
+   "clockFixed": 1
+  },
+  "how": "link",
+  "back": "Clock Tower - Gear Loft"
+ },
+ {
+  "name": "Festival Stage",
+  "kind": "place",
+  "from": "Weathervane Festival",
+  "needs": {
+   "clockFixed": 1,
+   "villageChiefInCage": 0
+  },
+  "how": "link",
+  "back": "Weathervane Festival"
+ },
+ {
+  "name": "Choice - Stage Fright",
+  "kind": "choice",
+  "from": "Festival Stage",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Festival Stage - Backstage",
+  "kind": "place",
+  "from": "Festival Stage",
+  "needs": {
+   "clockFixed": 1,
+   "villageChiefInCage": 0
+  },
+  "how": "link",
+  "back": "Festival Stage"
+ },
+ {
+  "name": "Errand - Float Festival Flag",
+  "kind": "errand",
+  "from": "Festival Stage - Backstage",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Float Flag Reply",
+  "kind": "errand",
+  "from": "Treehouse",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Festival Snack Tents",
+  "kind": "place",
+  "from": "Weathervane Festival",
+  "needs": {
+   "clockFixed": 1,
+   "villageChiefInCage": 0
+  },
+  "how": "link",
+  "back": "Weathervane Festival"
+ },
+ {
+  "name": "Arcade - Ring Toss",
+  "kind": "arcade",
+  "from": "Festival Stage",
+  "needs": {
+   "clockFixed": 1,
+   "villageChiefInCage": 0
+  },
+  "how": "link"
+ },
+ {
+  "name": "Dialog - Ring Toss Rules",
+  "kind": "dialog",
+  "from": "Arcade - Ring Toss",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Flip-Flop Visit 3",
+  "kind": "visit",
+  "from": "Topsy Turvy Shore",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Mako Visit 2",
+  "kind": "visit",
+  "from": "Village Elders",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Tavi Visit 2",
+  "kind": "visit",
+  "from": "Village Elders",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Shaman Visit 2",
+  "kind": "visit",
+  "from": "Village Shaman",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Shaman Visit 3",
+  "kind": "visit",
+  "from": "Village Shaman",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Tipple Visit 2",
+  "kind": "visit",
+  "from": "Right-Side-Up House",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Quill Visit 2",
+  "kind": "visit",
+  "from": "Backwards Library",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Quill Asks for Books",
+  "kind": "errand",
+  "from": "Dialog - Quill Visit 2",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Pendle Visit 2",
+  "kind": "visit",
+  "from": "Clock Tower of Tuesday",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Voyage - Tidon's Wake 1",
+  "kind": "voyage",
+  "from": "Whale Belly - Escape",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Tidon's Wake Event",
+  "kind": "voyage",
+  "from": "Whale Belly - Escape",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Tidon's Wake Landing",
+  "kind": "voyage",
+  "from": "Whale Belly - Escape",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Fishing Dock",
+  "kind": "place",
+  "from": "Sea Chart",
+  "needs": {
+   "chartRead": 1
+  },
+  "how": "link",
+  "back": "Sea Chart"
+ },
+ {
+  "name": "Choice - Fishing Dock Catch",
+  "kind": "choice",
+  "from": "Fishing Dock",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Shell - Dock Shell",
+  "kind": "collect",
+  "from": "Fishing Dock",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Poem Verse Dock",
+  "kind": "errand",
+  "from": "Fishing Dock",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Sailboat Morning",
+  "kind": "moment",
+  "from": "Fishing Dock",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Message-in-a-Bottle Reef",
+  "kind": "place",
+  "from": "Sea Chart",
+  "needs": {
+   "chartRead": 1
+  },
+  "how": "link",
+  "back": "Sea Chart"
+ },
+ {
+  "name": "Fragment - Message in a Bottle",
+  "kind": "fragment",
+  "from": "Message-in-a-Bottle Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Word Asked",
+  "kind": "errand",
+  "from": "Message-in-a-Bottle Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Word in the Fog",
+  "kind": "errand",
+  "from": "Message-in-a-Bottle Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Bottle Reply",
+  "kind": "choice",
+  "from": "Message-in-a-Bottle Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Fog Bank Song",
+  "kind": "moment",
+  "from": "Message-in-a-Bottle Reef",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Whale Song Shallows",
+  "kind": "place",
+  "from": "Sea Chart",
+  "needs": {
+   "chartRead": 1
+  },
+  "how": "link",
+  "back": "Sea Chart"
+ },
+ {
+  "name": "Shell - Whale Song Shell",
+  "kind": "collect",
+  "from": "Whale Song Shallows",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Word on the Reef",
+  "kind": "errand",
+  "from": "Whale Song Shallows",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Poem Verse Shallows",
+  "kind": "errand",
+  "from": "Whale Song Shallows",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Reef Lullaby",
+  "kind": "moment",
+  "from": "Whale Song Shallows",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Seaweed Maze",
+  "kind": "place",
+  "from": "Sea Chart",
+  "needs": {
+   "chartRead": 1
+  },
+  "how": "link",
+  "back": "Sea Chart"
+ },
+ {
+  "name": "Chart - Seaweed Corner",
+  "kind": "collect",
+  "from": "Seaweed Maze",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lost - Tamsin's Baton",
+  "kind": "collect",
+  "from": "Seaweed Maze",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Note in the Maze",
+  "kind": "errand",
+  "from": "Seaweed Maze",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Chart Table",
+  "kind": "moment",
+  "from": "Seaweed Maze",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Sailors' Rest Island",
+  "kind": "place",
+  "from": "Sea Chart",
+  "needs": {
+   "chartRead": 1
+  },
+  "how": "link",
+  "back": "Sea Chart"
+ },
+ {
+  "name": "Choice - Rest Island Blanket",
+  "kind": "choice",
+  "from": "Sailors' Rest Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Sailors' Rest Island - Hammock Grove",
+  "kind": "place",
+  "from": "Sailors' Rest Island",
+  "needs": {},
+  "how": "link",
+  "back": "Sailors' Rest Island"
+ },
+ {
+  "name": "Page - The Brave Little Buoy",
+  "kind": "collect",
+  "from": "Sailors' Rest Island - Hammock Grove",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lighthouse - Gallery Walk",
+  "kind": "place",
+  "from": "Lighthouse Isle",
+  "needs": {},
+  "how": "link",
+  "back": "Lighthouse Isle"
+ },
+ {
+  "name": "Fragment - Lighthouse Logbook",
+  "kind": "fragment",
+  "from": "Lighthouse - Gallery Walk",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Lighthouse Stairs",
+  "kind": "moment",
+  "from": "Lighthouse - Gallery Walk",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Lighthouse Isle - Keeper's Garden",
+  "kind": "place",
+  "from": "Lighthouse Isle",
+  "needs": {},
+  "how": "link",
+  "back": "Lighthouse Isle"
+ },
+ {
+  "name": "Lost - Hollis's Lens Cap",
+  "kind": "collect",
+  "from": "Lighthouse Isle - Keeper's Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Note in the Garden",
+  "kind": "errand",
+  "from": "Lighthouse Isle - Keeper's Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Pirate Cove - Crumpet's Galley",
+  "kind": "place",
+  "from": "Pirate Cove",
+  "needs": {
+   "coveMet": 1
+  },
+  "how": "link",
+  "back": "Pirate Cove"
+ },
+ {
+  "name": "Errand - Poem Asked",
+  "kind": "errand",
+  "from": "Pirate Cove - Crumpet's Galley",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Poem Read",
+  "kind": "errand",
+  "from": "Pirate Cove - Crumpet's Galley",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pirate Lens",
+  "kind": "errand",
+  "from": "Pirate Cove - Crumpet's Galley",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Word at the Cove",
+  "kind": "errand",
+  "from": "Pirate Cove - Crumpet's Galley",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Pirate Cove - Lookout Barrel",
+  "kind": "place",
+  "from": "Pirate Cove - Palm Beach",
+  "needs": {},
+  "how": "link",
+  "back": "Pirate Cove - Palm Beach"
+ },
+ {
+  "name": "Lost - Crumpet's Hat Feather",
+  "kind": "collect",
+  "from": "Pirate Cove - Lookout Barrel",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Whale Belly - Carvings Corner",
+  "kind": "place",
+  "from": "Whale Belly - Workshop",
+  "needs": {},
+  "how": "link",
+  "back": "Whale Belly - Workshop"
+ },
+ {
+  "name": "Chart - Bottle Reef Scrap",
+  "kind": "collect",
+  "from": "Whale Belly - Carvings Corner",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Hollis Visit 2",
+  "kind": "visit",
+  "from": "Lighthouse Isle",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Lens Delivered",
+  "kind": "errand",
+  "from": "Lighthouse Isle",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Hollis Visit 3",
+  "kind": "visit",
+  "from": "Lighthouse Isle",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Tamsin Visit 2",
+  "kind": "visit",
+  "from": "Choir Reef",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Crumpet Visit 2",
+  "kind": "visit",
+  "from": "Pirate Cove",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Crumpet Visit 3",
+  "kind": "visit",
+  "from": "Pirate Cove",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Cabin Boy Visit 2",
+  "kind": "visit",
+  "from": "Pirate Cove",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Note Asked",
+  "kind": "errand",
+  "from": "Choir Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Note Played",
+  "kind": "errand",
+  "from": "Choir Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Arcade - Tune Match",
+  "kind": "arcade",
+  "from": "Choir Reef",
+  "needs": {
+   "reefTuneSolved": 1
+  },
+  "how": "link"
+ },
+ {
+  "name": "Dialog - Tune Match Rules",
+  "kind": "dialog",
+  "from": "Arcade - Tune Match",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Echo Beach",
+  "kind": "place",
+  "from": "Island of Echoes",
+  "needs": {
+   "sorrelIslandReunion": 1,
+   "metEchoSpirit": 1
+  },
+  "how": "link",
+  "back": "Island of Echoes"
+ },
+ {
+  "name": "Fragment - The Echo's Half Name",
+  "kind": "fragment",
+  "from": "Echo Beach",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Shell - Echo Beach Shell",
+  "kind": "collect",
+  "from": "Echo Beach",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Echo Beach Greeting",
+  "kind": "moment",
+  "from": "Echo Beach",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Bell Meadow",
+  "kind": "place",
+  "from": "Island of Echoes",
+  "needs": {
+   "sorrelIslandReunion": 1,
+   "metEchoSpirit": 1
+  },
+  "how": "link",
+  "back": "Island of Echoes"
+ },
+ {
+  "name": "Fragment - Bell That Rings for No One",
+  "kind": "fragment",
+  "from": "Bell Meadow",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Ring the Bell",
+  "kind": "choice",
+  "from": "Bell Meadow",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Bell Meadow Nap",
+  "kind": "moment",
+  "from": "Bell Meadow",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Lantern Pond",
+  "kind": "place",
+  "from": "Whispering Garden",
+  "needs": {},
+  "how": "link",
+  "back": "Whispering Garden"
+ },
+ {
+  "name": "Moment - Lantern Pond Wish",
+  "kind": "moment",
+  "from": "Lantern Pond",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Whisper Steps",
+  "kind": "place",
+  "from": "Mirrorwood",
+  "needs": {},
+  "how": "link",
+  "back": "Mirrorwood"
+ },
+ {
+  "name": "Lost - Carvello's Chisel",
+  "kind": "collect",
+  "from": "Whisper Steps",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Old Orchard",
+  "kind": "place",
+  "from": "Island of Echoes",
+  "needs": {
+   "sorrelIslandReunion": 1,
+   "metEchoSpirit": 1
+  },
+  "how": "link",
+  "back": "Island of Echoes"
+ },
+ {
+  "name": "Errand - Echo Seed",
+  "kind": "errand",
+  "from": "Old Orchard",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Carvello's Camp",
+  "kind": "place",
+  "from": "Island of Echoes",
+  "needs": {
+   "sorrelIslandReunion": 1,
+   "metEchoSpirit": 1
+  },
+  "how": "link",
+  "back": "Island of Echoes"
+ },
+ {
+  "name": "Fragment - Carved Keeper",
+  "kind": "fragment",
+  "from": "Carvello's Camp",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Carvello Writes Again",
+  "kind": "errand",
+  "from": "Carvello's Camp",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Letter Waits",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Book in the Camp",
+  "kind": "errand",
+  "from": "Carvello's Camp",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Carvello's Question",
+  "kind": "choice",
+  "from": "Carvello's Camp",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Carvello's Camp Supper",
+  "kind": "moment",
+  "from": "Carvello's Camp",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "sorrelReunion": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Dialog - Echo Spirit Visit 2",
+  "kind": "visit",
+  "from": "Island of Echoes",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Carvello Visit 2",
+  "kind": "visit",
+  "from": "Island of Echoes",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Carvello Visit 3",
+  "kind": "visit",
+  "from": "Island of Echoes",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Word Returned",
+  "kind": "errand",
+  "from": "Island of Echoes",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Book on the Reef",
+  "kind": "errand",
+  "from": "Message-in-a-Bottle Reef",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Books Mailed",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Cloud Dock",
+  "kind": "place",
+  "from": "Starfall Archipelago",
+  "needs": {},
+  "how": "link",
+  "back": "Starfall Archipelago"
+ },
+ {
+  "name": "Sky Market",
+  "kind": "place",
+  "from": "Starfall Archipelago",
+  "needs": {},
+  "how": "link",
+  "back": "Starfall Archipelago"
+ },
+ {
+  "name": "Star Keeper's Library",
+  "kind": "place",
+  "from": "Star Keeper Lamp",
+  "needs": {
+   "starKeeperTalked": 1
+  },
+  "how": "link",
+  "back": "Star Keeper Lamp"
+ },
+ {
+  "name": "Star Keeper - Lamp Attic",
+  "kind": "place",
+  "from": "Star Keeper's Library",
+  "needs": {},
+  "how": "link",
+  "back": "Star Keeper's Library"
+ },
+ {
+  "name": "Sky Market - Tea Stall",
+  "kind": "place",
+  "from": "Sky Market",
+  "needs": {},
+  "how": "link",
+  "back": "Sky Market"
+ },
+ {
+  "name": "Sky Market - Map Seller",
+  "kind": "place",
+  "from": "Sky Market",
+  "needs": {},
+  "how": "link",
+  "back": "Sky Market"
+ },
+ {
+  "name": "Moon Pool",
+  "kind": "place",
+  "from": "Moon Island",
+  "needs": {},
+  "how": "link",
+  "back": "Moon Island"
+ },
+ {
+  "name": "Moon Island - Silver Steps",
+  "kind": "place",
+  "from": "Moon Island",
+  "needs": {},
+  "how": "link",
+  "back": "Moon Island"
+ },
+ {
+  "name": "Cloud Island - Kite Garden",
+  "kind": "place",
+  "from": "Cloud Island",
+  "needs": {},
+  "how": "link",
+  "back": "Cloud Island"
+ },
+ {
+  "name": "Cloud Island - Rain Cellar",
+  "kind": "place",
+  "from": "Cloud Island - Weather Loft",
+  "needs": {},
+  "how": "link",
+  "back": "Cloud Island - Weather Loft"
+ },
+ {
+  "name": "Lullaby Meadow",
+  "kind": "place",
+  "from": "Lullaby Island",
+  "needs": {},
+  "how": "link",
+  "back": "Lullaby Island"
+ },
+ {
+  "name": "Lullaby Island - Pillow Hill",
+  "kind": "place",
+  "from": "Lullaby Meadow",
+  "needs": {},
+  "how": "link",
+  "back": "Lullaby Meadow"
+ },
+ {
+  "name": "Lullaby Island - Quiet Pond",
+  "kind": "place",
+  "from": "Lullaby Meadow",
+  "needs": {},
+  "how": "link",
+  "back": "Lullaby Meadow"
+ },
+ {
+  "name": "Comet Slide",
+  "kind": "place",
+  "from": "Comet Island",
+  "needs": {},
+  "how": "link",
+  "back": "Comet Island"
+ },
+ {
+  "name": "Comet Island - Starting Gate",
+  "kind": "place",
+  "from": "Comet Island - Tail Track",
+  "needs": {},
+  "how": "link",
+  "back": "Comet Island - Tail Track"
+ },
+ {
+  "name": "Comet Island - Dust Workshop",
+  "kind": "place",
+  "from": "Comet Island",
+  "needs": {},
+  "how": "link",
+  "back": "Comet Island"
+ },
+ {
+  "name": "Observatory - Roof Deck",
+  "kind": "place",
+  "from": "Dreamway Observatory",
+  "needs": {
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Dreamway Observatory"
+ },
+ {
+  "name": "Observatory - Dome Library",
+  "kind": "place",
+  "from": "Dreamway Observatory",
+  "needs": {
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Dreamway Observatory"
+ },
+ {
+  "name": "Fragment - Library Card with No Name",
+  "kind": "fragment",
+  "from": "Star Keeper's Library",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Mended Dream",
+  "kind": "fragment",
+  "from": "Sky Market",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Moon Pool Reflection",
+  "kind": "fragment",
+  "from": "Moon Pool",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Chart - Market Corner",
+  "kind": "collect",
+  "from": "Sky Market - Map Seller",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Chart - Moon Pool Edge",
+  "kind": "collect",
+  "from": "Moon Pool",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Chart - Kite Tail Scrap",
+  "kind": "collect",
+  "from": "Cloud Island - Kite Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Chart - Dust Workshop Map",
+  "kind": "collect",
+  "from": "Comet Island - Dust Workshop",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Shell - Rain Cellar Shell",
+  "kind": "collect",
+  "from": "Cloud Island - Rain Cellar",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lost - Ambrose's Spectacles",
+  "kind": "collect",
+  "from": "Star Keeper - Lamp Attic",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Page - The Sleepy Comet",
+  "kind": "collect",
+  "from": "Comet Slide",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Page - Lullaby for a Lamp",
+  "kind": "collect",
+  "from": "Observatory - Dome Library",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Lamp Attic Secret",
+  "kind": "choice",
+  "from": "Star Keeper - Lamp Attic",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Market Swap",
+  "kind": "choice",
+  "from": "Sky Market",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Moon Pool Dip",
+  "kind": "choice",
+  "from": "Moon Pool",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Pillow Hill Song",
+  "kind": "choice",
+  "from": "Lullaby Island - Pillow Hill",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Race or Wait",
+  "kind": "choice",
+  "from": "Comet Island - Starting Gate",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Cloud Dock Landing",
+  "kind": "moment",
+  "from": "Cloud Dock",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Moon Pool Reflection",
+  "kind": "moment",
+  "from": "Moon Pool",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Kite Garden",
+  "kind": "moment",
+  "from": "Cloud Island - Kite Garden",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Pillow Hill",
+  "kind": "moment",
+  "from": "Lullaby Island - Pillow Hill",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Comet Slide",
+  "kind": "moment",
+  "from": "Comet Slide",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Observatory First Night",
+  "kind": "moment",
+  "from": "Observatory - Roof Deck",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "observatoryOpen": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Lantern Deck",
+  "kind": "moment",
+  "from": "Treehouse - Lantern Deck",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Dialog - Star Keeper Visit 2",
+  "kind": "visit",
+  "from": "Star Keeper Lamp",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Star Keeper Visit 3",
+  "kind": "visit",
+  "from": "Star Keeper Lamp",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Pearl Visit 2",
+  "kind": "visit",
+  "from": "Moon Island",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Fenn Visit 2",
+  "kind": "visit",
+  "from": "Cloud Island",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Hush Visit 2",
+  "kind": "visit",
+  "from": "Lullaby Island",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Star Seed",
+  "kind": "errand",
+  "from": "Cloud Island - Kite Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Float Star Wheel",
+  "kind": "errand",
+  "from": "Sky Market",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Kite Tail Missing",
+  "kind": "errand",
+  "from": "Cloud Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Kite Tail Clue",
+  "kind": "errand",
+  "from": "Cloud Island - Kite Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Kite Tail Returned",
+  "kind": "errand",
+  "from": "Cloud Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Ribbon Asked",
+  "kind": "errand",
+  "from": "Comet Island - Starting Gate",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Ribbon Hunt",
+  "kind": "errand",
+  "from": "Comet Island - Dust Workshop",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Ribbon Tied",
+  "kind": "errand",
+  "from": "Comet Island - Starting Gate",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Lullaby Asked",
+  "kind": "errand",
+  "from": "Lullaby Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Lullaby Hunt",
+  "kind": "errand",
+  "from": "Lullaby Island - Quiet Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Lullaby Sung",
+  "kind": "errand",
+  "from": "Lullaby Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pie Asked",
+  "kind": "errand",
+  "from": "Moon Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pie Ingredients",
+  "kind": "errand",
+  "from": "Sky Market - Tea Stall",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Pie Shared",
+  "kind": "errand",
+  "from": "Moon Island",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Star Seed Reply",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Star Wheel Reply",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Voyage - Shoe-Boat 1",
+  "kind": "voyage",
+  "from": "Echo Gate",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Shoe-Boat 2",
+  "kind": "voyage",
+  "from": "Echo Gate",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Shoe-Boat Event",
+  "kind": "voyage",
+  "from": "Echo Gate",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Shoe-Boat Landing",
+  "kind": "voyage",
+  "from": "Echo Gate",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Sky Flight 1",
+  "kind": "voyage",
+  "from": "Sorrel Flight - To the Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Sky Flight Event",
+  "kind": "voyage",
+  "from": "Sorrel Flight - To the Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Sky Flight Landing",
+  "kind": "voyage",
+  "from": "Sorrel Flight - To the Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Treehouse - Secret Island",
+  "kind": "treehouse",
+  "from": "Treehouse - Telescope",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Treehouse - Telescope"
+ },
+ {
+  "name": "Dialog - Secret Island Gift",
+  "kind": "dialog",
+  "from": "Treehouse - Secret Island",
+  "needs": {
+   "treeMet": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Mitten's Burrow",
+  "kind": "place",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter Village"
+ },
+ {
+  "name": "Snowman Row",
+  "kind": "place",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter Village"
+ },
+ {
+  "name": "Hot Cocoa Cart",
+  "kind": "place",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter Village"
+ },
+ {
+  "name": "Everwinter - Hush of Snow",
+  "kind": "place",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter Village"
+ },
+ {
+  "name": "Snowglobe Shop - Workshop Window",
+  "kind": "place",
+  "from": "Snowglobe Shop",
+  "needs": {},
+  "how": "link",
+  "back": "Snowglobe Shop"
+ },
+ {
+  "name": "Frozen Lake - Fishing Huts",
+  "kind": "place",
+  "from": "Frozen Lake",
+  "needs": {},
+  "how": "link",
+  "back": "Frozen Lake"
+ },
+ {
+  "name": "Frozen Lake - Skate Shed",
+  "kind": "place",
+  "from": "Frozen Lake",
+  "needs": {},
+  "how": "link",
+  "back": "Frozen Lake"
+ },
+ {
+  "name": "Aurora Hill - Sledding Ridge",
+  "kind": "place",
+  "from": "Aurora Hill",
+  "needs": {},
+  "how": "link",
+  "back": "Aurora Hill"
+ },
+ {
+  "name": "Aurora Hill - Colour Cave",
+  "kind": "place",
+  "from": "Aurora Hill - Watching Place",
+  "needs": {},
+  "how": "link",
+  "back": "Aurora Hill - Watching Place"
+ },
+ {
+  "name": "Hoarfrost Hall - Kitchen",
+  "kind": "place",
+  "from": "Everwinter - Warden's Hall",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter - Warden's Hall"
+ },
+ {
+  "name": "Hoarfrost Hall - Weather Room",
+  "kind": "place",
+  "from": "Everwinter - Warden's Hall",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter - Warden's Hall"
+ },
+ {
+  "name": "Everwinter - Lamplighter's Steps",
+  "kind": "place",
+  "from": "Everwinter - Lantern Square",
+  "needs": {},
+  "how": "link",
+  "back": "Everwinter - Lantern Square"
+ },
+ {
+  "name": "Cogsby's Workshop - Spare Parts Yard",
+  "kind": "place",
+  "from": "Cogsby's Workshop",
+  "needs": {},
+  "how": "link",
+  "back": "Cogsby's Workshop"
+ },
+ {
+  "name": "Tick-Tock Clock Fountain",
+  "kind": "place",
+  "from": "Tick-Tock Town Square",
+  "needs": {},
+  "how": "link",
+  "back": "Tick-Tock Town Square"
+ },
+ {
+  "name": "Tick-Tock Rooftop Walk",
+  "kind": "place",
+  "from": "Tick-Tock Town Square",
+  "needs": {},
+  "how": "link",
+  "back": "Tick-Tock Town Square"
+ },
+ {
+  "name": "Tick-Tock Bakery",
+  "kind": "place",
+  "from": "Tick-Tock Town Square",
+  "needs": {},
+  "how": "link",
+  "back": "Tick-Tock Town Square"
+ },
+ {
+  "name": "Tick-Tock Post Office",
+  "kind": "place",
+  "from": "Tick-Tock Town Square",
+  "needs": {},
+  "how": "link",
+  "back": "Tick-Tock Town Square"
+ },
+ {
+  "name": "Mayor's Hall - Records Room",
+  "kind": "place",
+  "from": "Tick-Tock Town - Mayor's Hall",
+  "needs": {},
+  "how": "link",
+  "back": "Tick-Tock Town - Mayor's Hall"
+ },
+ {
+  "name": "Gear Gallery - Music Box Room",
+  "kind": "place",
+  "from": "Gear Gallery",
+  "needs": {},
+  "how": "link",
+  "back": "Gear Gallery"
+ },
+ {
+  "name": "Lamp Street - Lamplighter's Shed",
+  "kind": "place",
+  "from": "Lamp Street",
+  "needs": {},
+  "how": "link",
+  "back": "Lamp Street"
+ },
+ {
+  "name": "Ticking Park",
+  "kind": "place",
+  "from": "Lamp Street",
+  "needs": {},
+  "how": "link",
+  "back": "Lamp Street"
+ },
+ {
+  "name": "Marco's Clock Shop - Back Bench",
+  "kind": "place",
+  "from": "Marco's Clock Shop",
+  "needs": {
+   "marcoMet": 1
+  },
+  "how": "link",
+  "back": "Marco's Clock Shop"
+ },
+ {
+  "name": "Clock Tower - Pendulum Stair",
+  "kind": "place",
+  "from": "Tick-Tock Town - Clock Tower",
+  "needs": {},
+  "how": "link",
+  "back": "Tick-Tock Town - Clock Tower"
+ },
+ {
+  "name": "Arcade - Sliding Blocks",
+  "kind": "arcade",
+  "from": "Frozen Lake - Skate Shed",
+  "needs": {},
+  "how": "link"
+ },
+ {
+  "name": "Arcade - Lamp Panels",
+  "kind": "arcade",
+  "from": "Lamp Street - Lamplighter's Shed",
+  "needs": {},
+  "how": "link"
+ },
+ {
+  "name": "Dialog - Arcade Tips",
+  "kind": "dialog",
+  "from": "Arcade - Sliding Blocks",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Empty Snowglobe House",
+  "kind": "fragment",
+  "from": "Snowglobe Shop - Workshop Window",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Music Box Winding Down",
+  "kind": "fragment",
+  "from": "Gear Gallery - Music Box Room",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Visiting Hours Watch",
+  "kind": "fragment",
+  "from": "Marco's Clock Shop - Back Bench",
+  "needs": {
+   "marcoMet": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Shell - Frost Shell",
+  "kind": "collect",
+  "from": "Aurora Hill - Colour Cave",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Shell - Brass Shell",
+  "kind": "collect",
+  "from": "Ticking Park",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lost - Shopkeeper's Tiny Key",
+  "kind": "collect",
+  "from": "Frozen Lake - Fishing Huts",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lost - Cogsby's Key Wheel",
+  "kind": "collect",
+  "from": "Cogsby's Workshop - Spare Parts Yard",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Page - The Clockwork Bird",
+  "kind": "collect",
+  "from": "Tick-Tock Rooftop Walk",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Page - Snow That Wanted to Stay",
+  "kind": "collect",
+  "from": "Everwinter - Hush of Snow",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Snowman Row",
+  "kind": "moment",
+  "from": "Snowman Row",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Sledding Ridge",
+  "kind": "moment",
+  "from": "Aurora Hill - Sledding Ridge",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Hoarfrost Kitchen",
+  "kind": "moment",
+  "from": "Hoarfrost Hall - Kitchen",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Clock Fountain",
+  "kind": "moment",
+  "from": "Tick-Tock Clock Fountain",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Music Box Room",
+  "kind": "moment",
+  "from": "Gear Gallery - Music Box Room",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Rooftop Walk",
+  "kind": "moment",
+  "from": "Tick-Tock Rooftop Walk",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Choice - Snowman Face",
+  "kind": "choice",
+  "from": "Snowman Row",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Last Cocoa",
+  "kind": "choice",
+  "from": "Hot Cocoa Cart",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Pendulum Stair",
+  "kind": "choice",
+  "from": "Clock Tower - Pendulum Stair",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Music Box Tune",
+  "kind": "choice",
+  "from": "Gear Gallery - Music Box Room",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Mitten Visit 2",
+  "kind": "visit",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Hoarfrost Visit 2",
+  "kind": "visit",
+  "from": "Everwinter - Warden's Hall",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Shopkeeper Visit 2",
+  "kind": "visit",
+  "from": "Snowglobe Shop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Cogsby Visit 2",
+  "kind": "visit",
+  "from": "Cogsby's Workshop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Cogsby Visit 3",
+  "kind": "visit",
+  "from": "Cogsby's Workshop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Tuppence Visit 2",
+  "kind": "visit",
+  "from": "Tick-Tock Town - Mayor's Hall",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Marco Visit 2",
+  "kind": "visit",
+  "from": "Marco's Clock Shop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Marco Visit 3",
+  "kind": "visit",
+  "from": "Marco's Clock Shop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Mitten Found",
+  "kind": "errand",
+  "from": "Mitten's Burrow",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Mitten Returned",
+  "kind": "errand",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Letter Delivered",
+  "kind": "errand",
+  "from": "Marco's Clock Shop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Marco's Reply",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Frost Seed",
+  "kind": "errand",
+  "from": "Aurora Hill - Colour Cave",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Gear Seed",
+  "kind": "errand",
+  "from": "Cogsby's Workshop - Spare Parts Yard",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Book in the Snow",
+  "kind": "errand",
+  "from": "Everwinter - Hush of Snow",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Snow Book Returned",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Globe Asked",
+  "kind": "errand",
+  "from": "Snowglobe Shop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Globe on the Lake",
+  "kind": "errand",
+  "from": "Frozen Lake - Fishing Huts",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Globe on the Hill",
+  "kind": "errand",
+  "from": "Aurora Hill - Sledding Ridge",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Globe Placed",
+  "kind": "errand",
+  "from": "Everwinter Village",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Spring Asked",
+  "kind": "errand",
+  "from": "Cogsby's Workshop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Spring Hunt",
+  "kind": "errand",
+  "from": "Cogsby's Workshop - Spare Parts Yard",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Spring Fitted",
+  "kind": "errand",
+  "from": "Cogsby's Workshop",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Parade Asked",
+  "kind": "errand",
+  "from": "Tick-Tock Town - Mayor's Hall",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Parade Gears Set",
+  "kind": "errand",
+  "from": "Ticking Park",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Voyage - Snow Slide 1",
+  "kind": "voyage",
+  "from": "Dreamway Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Snow Slide Event",
+  "kind": "voyage",
+  "from": "Voyage - Snow Slide 1",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Snow Slide Landing",
+  "kind": "voyage",
+  "from": "Voyage - Snow Slide Event",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Cog Rail 1",
+  "kind": "voyage",
+  "from": "Dreamway Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Cog Rail Event",
+  "kind": "voyage",
+  "from": "Voyage - Cog Rail 1",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Cog Rail Landing",
+  "kind": "voyage",
+  "from": "Voyage - Cog Rail Event",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Storybook Wood - Reading Nook",
+  "kind": "place",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "link",
+  "back": "Storybook Wood Clearing"
+ },
+ {
+  "name": "Storybook Wood - Bridge of Sentences",
+  "kind": "place",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "link",
+  "back": "Storybook Wood Clearing"
+ },
+ {
+  "name": "Storybook Wood - Chapter Pond",
+  "kind": "place",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "link",
+  "back": "Storybook Wood Clearing"
+ },
+ {
+  "name": "Storybook Wood - Index Stairs",
+  "kind": "place",
+  "from": "Storybook Wood - Reading Nook",
+  "needs": {},
+  "how": "link",
+  "back": "Storybook Wood - Reading Nook"
+ },
+ {
+  "name": "Builders' Meadow - Tool Shed",
+  "kind": "place",
+  "from": "Builders' Meadow",
+  "needs": {},
+  "how": "link",
+  "back": "Builders' Meadow"
+ },
+ {
+  "name": "Builders' Meadow - Fourth Little House",
+  "kind": "place",
+  "from": "Builders' Meadow - Tool Shed",
+  "needs": {
+   "errands": {
+    "fourthHouse": 2
+   }
+  },
+  "how": "link",
+  "back": "Builders' Meadow - Tool Shed"
+ },
+ {
+  "name": "Beanstalk Garden - Seed Shed",
+  "kind": "place",
+  "from": "Beanstalk Garden",
+  "needs": {},
+  "how": "link",
+  "back": "Beanstalk Garden"
+ },
+ {
+  "name": "Beanstalk Garden - Top Leaf",
+  "kind": "place",
+  "from": "Beanstalk Garden - Tall Roots",
+  "needs": {},
+  "how": "link",
+  "back": "Beanstalk Garden - Tall Roots"
+ },
+ {
+  "name": "Storybook Wood - Margin Path",
+  "kind": "place",
+  "from": "Gossip Glade",
+  "needs": {},
+  "how": "link",
+  "back": "Gossip Glade"
+ },
+ {
+  "name": "Gossip Glade - Whisper Bench",
+  "kind": "place",
+  "from": "Gossip Glade",
+  "needs": {},
+  "how": "link",
+  "back": "Gossip Glade"
+ },
+ {
+  "name": "Gossip Glade - Feather Post",
+  "kind": "place",
+  "from": "Gossip Glade",
+  "needs": {},
+  "how": "link",
+  "back": "Gossip Glade"
+ },
+ {
+  "name": "Emberhollow - Pip's Nest",
+  "kind": "place",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow Hollow"
+ },
+ {
+  "name": "Emberhollow - Cinder Market",
+  "kind": "place",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow Hollow"
+ },
+ {
+  "name": "Emberhollow - Ash Garden",
+  "kind": "place",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow Hollow"
+ },
+ {
+  "name": "Emberhollow - Overlook",
+  "kind": "place",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow Hollow"
+ },
+ {
+  "name": "Emberhollow - Singing Rocks",
+  "kind": "place",
+  "from": "Emberhollow - Trial Grounds",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow - Trial Grounds"
+ },
+ {
+  "name": "Trial Grounds - Practice Ring",
+  "kind": "place",
+  "from": "Emberhollow - Trial Grounds",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow - Trial Grounds"
+ },
+ {
+  "name": "Elder's Den - Story Corner",
+  "kind": "place",
+  "from": "Emberhollow - Elder's Den",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow - Elder's Den"
+ },
+ {
+  "name": "Emberhollow - Warm Library",
+  "kind": "place",
+  "from": "Elder's Den - Story Corner",
+  "needs": {},
+  "how": "link",
+  "back": "Elder's Den - Story Corner"
+ },
+ {
+  "name": "Egg Shelf - Cradle Room",
+  "kind": "place",
+  "from": "Emberhollow - Egg Shelf",
+  "needs": {},
+  "how": "link",
+  "back": "Emberhollow - Egg Shelf"
+ },
+ {
+  "name": "Treehouse - Pip's Basket",
+  "kind": "treehouse",
+  "from": "Treehouse - Sorrel's Perch",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "pipFriend": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Fragment - Bookmark at To Be Continued",
+  "kind": "fragment",
+  "from": "Storybook Wood - Reading Nook",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Margin Note",
+  "kind": "fragment",
+  "from": "Storybook Wood - Margin Path",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Hooded Girl's Drawing",
+  "kind": "fragment",
+  "from": "Storybook Wood - Chapter Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Ash Writing",
+  "kind": "fragment",
+  "from": "Emberhollow - Ash Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Warm Stone Handprint",
+  "kind": "fragment",
+  "from": "Elder's Den - Story Corner",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Egg with No Name",
+  "kind": "fragment",
+  "from": "Egg Shelf - Cradle Room",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Page - The Beanstalk Who Stayed Small",
+  "kind": "collect",
+  "from": "Beanstalk Garden - Top Leaf",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Page - The Magpie's Secret",
+  "kind": "collect",
+  "from": "Gossip Glade - Feather Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Lost - Chatterwing's Silver Button",
+  "kind": "collect",
+  "from": "Gossip Glade - Feather Post",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Shell - Page Shell",
+  "kind": "collect",
+  "from": "Emberhollow - Singing Rocks",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Page Seed",
+  "kind": "errand",
+  "from": "Beanstalk Garden - Seed Shed",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Ember Seed",
+  "kind": "errand",
+  "from": "Emberhollow - Ash Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Book in the Wood",
+  "kind": "errand",
+  "from": "Storybook Wood - Reading Nook",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Chapter in the Pond",
+  "kind": "errand",
+  "from": "Storybook Wood - Chapter Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Chapter in the Nook",
+  "kind": "errand",
+  "from": "Storybook Wood - Reading Nook",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Secret Bench",
+  "kind": "errand",
+  "from": "Gossip Glade - Whisper Bench",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Fourth House Built",
+  "kind": "errand",
+  "from": "Builders' Meadow - Fourth Little House",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - First Flame Practice",
+  "kind": "errand",
+  "from": "Trial Grounds - Practice Ring",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - First Flame Lit",
+  "kind": "errand",
+  "from": "Trial Grounds - Practice Ring",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Chapter Returned",
+  "kind": "errand",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Secret Said",
+  "kind": "errand",
+  "from": "Gossip Glade",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Wood Book Returned",
+  "kind": "errand",
+  "from": "Treehouse - Moon-Post",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Chapter Missing",
+  "kind": "errand",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Secret Asked",
+  "kind": "errand",
+  "from": "Gossip Glade",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Fourth House Asked",
+  "kind": "errand",
+  "from": "Builders' Meadow",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Fourth House Door",
+  "kind": "errand",
+  "from": "Builders' Meadow - Fourth Little House",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - First Flame Asked",
+  "kind": "errand",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Bartholomew Visit 2",
+  "kind": "visit",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Bartholomew Visit 3",
+  "kind": "visit",
+  "from": "Storybook Wood Clearing",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Builders Visit 2",
+  "kind": "visit",
+  "from": "Builders' Meadow",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Gardener Visit 2",
+  "kind": "visit",
+  "from": "Beanstalk Garden",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Chatterwing Visit 2",
+  "kind": "visit",
+  "from": "Gossip Glade",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Hooded Girl Visit 2",
+  "kind": "visit",
+  "from": "Gossip Glade - Hooded Girl's Path",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Pip Visit 2",
+  "kind": "visit",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Cinderwing Visit 2",
+  "kind": "visit",
+  "from": "Emberhollow - Elder's Den",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Cousins Visit 2",
+  "kind": "visit",
+  "from": "Emberhollow Hollow",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Choice - Bridge Sentence",
+  "kind": "choice",
+  "from": "Storybook Wood - Bridge of Sentences",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Story Stone Swap",
+  "kind": "choice",
+  "from": "Builders' Meadow - Tool Shed",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Dragon Page",
+  "kind": "choice",
+  "from": "Storybook Wood - Reading Nook",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Ash Garden Truth",
+  "kind": "choice",
+  "from": "Emberhollow - Ash Garden",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Choice - Pip's Warm Spot",
+  "kind": "choice",
+  "from": "Emberhollow - Pip's Nest",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Moment - Bridge of Sentences",
+  "kind": "moment",
+  "from": "Storybook Wood - Bridge of Sentences",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Beanstalk Top Leaf",
+  "kind": "moment",
+  "from": "Beanstalk Garden - Top Leaf",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Margin Path",
+  "kind": "moment",
+  "from": "Storybook Wood - Margin Path",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Singing Rocks",
+  "kind": "moment",
+  "from": "Emberhollow - Singing Rocks",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Pip's Nest",
+  "kind": "moment",
+  "from": "Emberhollow - Pip's Nest",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Cradle Room",
+  "kind": "moment",
+  "from": "Egg Shelf - Cradle Room",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Emberhollow Overlook",
+  "kind": "moment",
+  "from": "Emberhollow - Overlook",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Page Boat 1",
+  "kind": "voyage",
+  "from": "Dreamway Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Page Boat Event",
+  "kind": "voyage",
+  "from": "Voyage - Page Boat 1",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Page Boat Landing",
+  "kind": "voyage",
+  "from": "Voyage - Page Boat Event",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Ember Wind 1",
+  "kind": "voyage",
+  "from": "Dreamway Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Ember Wind Event",
+  "kind": "voyage",
+  "from": "Voyage - Ember Wind 1",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Ember Wind Landing",
+  "kind": "voyage",
+  "from": "Voyage - Ember Wind Event",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Dream Library - Lantern Shelf",
+  "kind": "place",
+  "from": "Dream Library",
+  "needs": {},
+  "how": "link",
+  "back": "Dream Library"
+ },
+ {
+  "name": "Memory Maze - Sunny Corner",
+  "kind": "place",
+  "from": "Memory Maze",
+  "needs": {},
+  "how": "link",
+  "back": "Memory Maze"
+ },
+ {
+  "name": "Staircase - Rest Landing",
+  "kind": "place",
+  "from": "Staircase to Nowhere",
+  "needs": {},
+  "how": "link",
+  "back": "Staircase to Nowhere"
+ },
+ {
+  "name": "Forgotten Hollow - Dream Pond",
+  "kind": "place",
+  "from": "Forgotten Hollow",
+  "needs": {},
+  "how": "link",
+  "back": "Forgotten Hollow"
+ },
+ {
+  "name": "Forgotten Hollow - Fragments Tally",
+  "kind": "place",
+  "from": "Forgotten Hollow - Wisp's Bench",
+  "needs": {},
+  "how": "link",
+  "back": "Forgotten Hollow - Wisp's Bench"
+ },
+ {
+  "name": "Castle - Gardens",
+  "kind": "place",
+  "from": "Castle",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle"
+ },
+ {
+  "name": "Castle - Armory of Toys",
+  "kind": "place",
+  "from": "Castle - Great Hall",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Great Hall"
+ },
+ {
+  "name": "Castle - Bell Tower",
+  "kind": "place",
+  "from": "Castle - Great Hall",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Great Hall"
+ },
+ {
+  "name": "Castle - Pantry Below",
+  "kind": "place",
+  "from": "Castle - Kitchens",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Kitchens"
+ },
+ {
+  "name": "Castle - Attic of Old Dreams",
+  "kind": "place",
+  "from": "Castle - Library of Dreams",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Library of Dreams"
+ },
+ {
+  "name": "Castle - Secret Passage",
+  "kind": "place",
+  "from": "Castle - Attic of Old Dreams",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Attic of Old Dreams"
+ },
+ {
+  "name": "Castle - Grimble's Fragments",
+  "kind": "place",
+  "from": "Castle - Grimble Talks",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Grimble Talks"
+ },
+ {
+  "name": "Castle - Hall of Deeds",
+  "kind": "place",
+  "from": "Castle - The End",
+  "needs": {
+   "endingReached": 1,
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle"
+ },
+ {
+  "name": "Hall of Deeds - Journey Wall",
+  "kind": "place",
+  "from": "Castle - Hall of Deeds",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Hall of Deeds"
+ },
+ {
+  "name": "Hall of Deeds - Friends Wall",
+  "kind": "place",
+  "from": "Castle - Hall of Deeds",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Hall of Deeds"
+ },
+ {
+  "name": "Hall of Deeds - Secrets Wall",
+  "kind": "place",
+  "from": "Castle - Hall of Deeds",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Hall of Deeds"
+ },
+ {
+  "name": "Castle - The Keeper's Name",
+  "kind": "epilogue",
+  "from": "Castle - Grimble's Fragments",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Grimble's Fragments"
+ },
+ {
+  "name": "Castle - Epilogue Choose",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Stars",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Stars"
+ },
+ {
+  "name": "Castle - Epilogue Kind Hearth",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Castle - Epilogue Curious Library",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Castle - Epilogue Brave Voyage",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Castle - Epilogue Even Hearts",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Castle - Epilogue Keeper's Chair",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Castle - Epilogue Quiet Morning",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Castle - Epilogue Garden Day",
+  "kind": "epilogue",
+  "from": "Castle - Epilogue Choose",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "link",
+  "back": "Castle - Epilogue Choose"
+ },
+ {
+  "name": "Voyage - Silver Stair 1",
+  "kind": "voyage",
+  "from": "Dreamway Observatory",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Silver Stair Event",
+  "kind": "voyage",
+  "from": "Voyage - Silver Stair 1",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Silver Stair Landing",
+  "kind": "voyage",
+  "from": "Voyage - Silver Stair Event",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Home Wind 1",
+  "kind": "voyage",
+  "from": "Voyage Home - From the Sky",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Home Wind 2",
+  "kind": "voyage",
+  "from": "Voyage - Home Wind 1",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Voyage - Home Wind Landing",
+  "kind": "voyage",
+  "from": "Voyage - Home Wind 2",
+  "needs": {},
+  "how": "play"
+ },
+ {
+  "name": "Treehouse - Reader Cover",
+  "kind": "treehouse",
+  "from": "Treehouse - Story Nook",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Treehouse - Story Nook"
+ },
+ {
+  "name": "Treehouse - Reader Goodnight",
+  "kind": "treehouse",
+  "from": "Treehouse - Reader Cover",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Dream Library Steps",
+  "kind": "moment",
+  "from": "Dream Library - Lantern Shelf",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Maze Turn",
+  "kind": "moment",
+  "from": "Memory Maze - Sunny Corner",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Staircase Landing",
+  "kind": "moment",
+  "from": "Staircase - Rest Landing",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Courtyard Return",
+  "kind": "moment",
+  "from": "Castle - Gardens",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Kitchen Warmth",
+  "kind": "moment",
+  "from": "Castle - Pantry Below",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Bell Tower Echo",
+  "kind": "moment",
+  "from": "Castle - Bell Tower",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Moment - Secret Passage Walk",
+  "kind": "moment",
+  "from": "Castle - Secret Passage",
+  "needs": {
+   "sorrelFriendship": 1,
+   "sorrelSleeping": 0,
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "play"
+ },
+ {
+  "name": "Choice - Lantern Tag",
+  "kind": "choice",
+  "from": "Dream Library - Lantern Shelf",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - The Keeper's Stool",
+  "kind": "fragment",
+  "from": "Dream Library - Lantern Shelf",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - The Quiet Shelf",
+  "kind": "fragment",
+  "from": "Memory Maze - Sunny Corner",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Chair Worn Smooth",
+  "kind": "fragment",
+  "from": "Staircase - Rest Landing",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Attic Crown Hole",
+  "kind": "fragment",
+  "from": "Castle - Attic of Old Dreams",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Fragment - Bell Rope Tag",
+  "kind": "fragment",
+  "from": "Castle - Bell Tower",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Fragment - The Keeper's Door",
+  "kind": "fragment",
+  "from": "Castle - Secret Passage",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Drawing - Staircase Wall",
+  "kind": "collect",
+  "from": "Staircase - Rest Landing",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Drawing - Hollow Ceiling",
+  "kind": "collect",
+  "from": "Forgotten Hollow - Dream Pond",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Drawing - Garden Wall",
+  "kind": "collect",
+  "from": "Castle - Gardens",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Drawing - Armory Wall",
+  "kind": "collect",
+  "from": "Castle - Armory of Toys",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Drawing - Tower Beam",
+  "kind": "collect",
+  "from": "Castle - Bell Tower",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Friendship Pie",
+  "kind": "collect",
+  "from": "Castle - Gardens",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Starlight Cocoa",
+  "kind": "collect",
+  "from": "Castle - Bell Tower",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Recipe - Castle Soup",
+  "kind": "collect",
+  "from": "Castle - Pantry Below",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Shell - Castle Shell",
+  "kind": "collect",
+  "from": "Castle - Secret Passage",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Wisp Visit 2",
+  "kind": "visit",
+  "from": "Forgotten Hollow",
+  "needs": {
+   "wispTalked": 1,
+   "dreamSeeds": 2
+  },
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Wisp Visit 3",
+  "kind": "visit",
+  "from": "Forgotten Hollow",
+  "needs": {
+   "seedLog": [
+    "wispGift"
+   ]
+  },
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Bellwick Visit 2",
+  "kind": "visit",
+  "from": "Castle",
+  "needs": {
+   "castleMet": 1,
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Dialog - Bellwick Visit 3",
+  "kind": "visit",
+  "from": "Castle",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Words Asked",
+  "kind": "errand",
+  "from": "Forgotten Hollow",
+  "needs": {
+   "wispTalked": 1,
+   "dreamSeeds": 2
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Words Found",
+  "kind": "errand",
+  "from": "Dream Library - Lantern Shelf",
+  "needs": {},
+  "how": "look"
+ },
+ {
+  "name": "Errand - Words Spoken",
+  "kind": "errand",
+  "from": "Forgotten Hollow - Wisp's Bench",
+  "needs": {},
+  "how": "action"
+ },
+ {
+  "name": "Errand - Keys Asked",
+  "kind": "errand",
+  "from": "Castle",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Keys Hunt",
+  "kind": "errand",
+  "from": "Castle - Gardens",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Errand - Keys Returned",
+  "kind": "errand",
+  "from": "Castle",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Cook Asked",
+  "kind": "errand",
+  "from": "Treehouse - Kitchen Nook",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Cook Gathered",
+  "kind": "errand",
+  "from": "Treehouse - Kitchen Nook",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Cook Served",
+  "kind": "errand",
+  "from": "Treehouse - Kitchen Nook",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Quill's Thanks",
+  "kind": "errand",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Errand - Garden Grows",
+  "kind": "errand",
+  "from": "Treehouse - Garden Balcony",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Errand - Parade in the Courtyard",
+  "kind": "errand",
+  "from": "Castle",
+  "needs": {
+   "crownFound": 1,
+   "sealBroken": 1
+  },
+  "how": "action"
+ },
+ {
+  "name": "Treehouse - Map Room",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Lost and Found Box",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Reading Hammock",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Treehouse - Starlight Roof",
+  "kind": "treehouse",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "link",
+  "back": "Treehouse"
+ },
+ {
+  "name": "Choice - Treehouse Wish",
+  "kind": "choice",
+  "from": "Treehouse - Starlight Roof",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Choice - Postcard Reply",
+  "kind": "choice",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "look"
+ },
+ {
+  "name": "Dialog - Postcard Marzipan",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Postcard Thistlebump",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Postcard Hollis",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Postcard Carvello",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Postcard Hoarfrost",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Postcard Quill",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Pim",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Wafer",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Jelly",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Tipple",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Pendle",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Flip-Flop",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Crumpet",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Errand - Reply Tamsin",
+  "kind": "dialog",
+  "from": "Treehouse - Errand Board",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1,
+   "endingReached": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Credits",
+  "kind": "dialog",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Grown-Ups Notes",
+  "kind": "dialog",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Difficulty Notes",
+  "kind": "dialog",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Read Aloud Help",
+  "kind": "dialog",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "wikify"
+ },
+ {
+  "name": "Dialog - Where Was I",
+  "kind": "dialog",
+  "from": "Treehouse",
+  "needs": {
+   "treeMet": 1,
+   "observatoryOpen": 1
+  },
+  "how": "wikify"
+ }
+]

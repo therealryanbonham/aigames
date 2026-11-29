@@ -1,0 +1,463 @@
+:: Sugarplum Market
+<<nobr>>
+<p>Striped tents stand in a happy row. Bells jingle on every pole. The air smells like warm sugar and cinnamon.</p>
+<p>A round woman in a pink apron stirs a pot of syrup. Her sign says: <em>Madam Marzipan. Fair Trades Made Here.</em></p>
+<<if $journalTutorial != 1>>
+<p>She waves her spoon at you. “A new face! Come closer, dear. I have a trick to show you.”</p>
+<<else>>
+<p>Madam Marzipan nods hello. Her shelves hold jars of sprinkles, spools of sugar thread and a basket of shiny things.</p>
+<</if>>
+<<if $trollFriend == 1>><p>A little door under a tent leads down to the Troll Tunnel.</p><</if>>
+<<set $action to [{text: "Talk to Madam Marzipan", dialog: "Dialog - Madam Marzipan", goto: "Sugarplum Market"}]>>
+<<if $journalTutorial == 1>><<set $action.push({text: "Trade with Madam Marzipan", dialog: "Dialog - Marzipan Trades", goto: "Sugarplum Market"})>><</if>>
+<<if $journalTutorial == 1>><<set $action.push({text: "Ask About the Market", dialog: "Dialog - Marzipan Story", goto: "Sugarplum Market"})>><</if>>
+<<set $action.push({text: "Look at the Stalls", dialog: "Dialog - Market Stalls", goto: "Sugarplum Market"})>>
+<<set $north to "[[Gingerbread Hamlet]]">>
+<<if $trollFriend == 1>><<set $east to "[[Troll Tunnel->Marshmallow Meadow]]">><</if>>
+<<set $west to "[[Back to the Lane->Candy Cane Lane]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Madam Marzipan [Dialog]
+<<nobr>>
+<<if $journalTutorial != 1>>
+<p>“Every traveler needs a Journal,” says Madam Marzipan. “It keeps your clues, your stars and your goals. Lost? Open it and look at the part called Where was I.”</p>
+<p>“Tap the Menu, then Journal. Try it now. I will wait.”</p>
+<<set $journalTutorial to 1>>
+<<addClue "journalLesson" "Madam Marzipan says the Journal lists my goals, clues and stars. I can also pick Cozy or Brave there.">>
+<<addStar "journalTutorial" "You learned about the Journal">>
+<<button "Open My Journal">><<run setup.openJournal()>><</button>>
+<p>“Now, trading. Bring me something I need, and I swap it for something you need. No coins. Just kind deals.”</p>
+<<else>>
+<<if $balloonRepaired == 1>>
+<p>“I saw your balloon float over the market! Lovely work, dear.”</p>
+<<elseif $trades.length gte 3>>
+<p>“Three fine trades! Now you have all you need for that old balloon in the meadow.”</p>
+<<else>>
+<p>“A balloon sits broken in Marshmallow Meadow,” says Madam Marzipan. “It needs silk, rope and light. I can make those, if you bring me fluff, a cookie and a singing shard.”</p>
+<</if>>
+<</if>>
+<</nobr>>
+:: Dialog - Marzipan Trades [Dialog]
+<<nobr>>
+<p>“Show me what you have,” says Madam Marzipan. “One fair swap at a time.”</p>
+<<set _any to 0>>
+<<if $inventory.has("Cloud Fluff") and not $trades.includes("silk")>>
+<<set _any to 1>>
+<p>Cloud Fluff for Sugar Silk.</p>
+<<button "Trade Cloud Fluff">><<removeFromInv "Cloud Fluff">><<addToInv "Sugar Silk" '<i class="fas fa-cloud"></i> Sugar Silk'>><<run $trades.push("silk")>><<run setup.notify("You got Sugar Silk")>><<run Dialog.close()>><</button>>
+<</if>>
+<<if $inventory.has("Gingerbread Cookie") and not $trades.includes("rope")>>
+<<set _any to 1>>
+<p>Gingerbread Cookie for Peppermint Rope.</p>
+<<button "Trade Gingerbread Cookie">><<removeFromInv "Gingerbread Cookie">><<addToInv "Peppermint Rope" '<i class="fas fa-link"></i> Peppermint Rope'>><<run $trades.push("rope")>><<run setup.notify("You got Peppermint Rope")>><<run Dialog.close()>><</button>>
+<</if>>
+<<if $inventory.has("Singing Crystal Shard") and not $trades.includes("candle")>>
+<<set _any to 1>>
+<p>Singing Crystal Shard for Glow Candle.</p>
+<<button "Trade Crystal Shard">><<removeFromInv "Singing Crystal Shard">><<addToInv "Glow Candle" '<i class="fas fa-fire-flame-simple"></i> Glow Candle'>><<run $trades.push("candle")>><<run setup.notify("You got a Glow Candle")>><<run Dialog.close()>><</button>>
+<</if>>
+<<if _any == 0>>
+<p>“Nothing for me today,” she says kindly. “I like cloud fluff, gingerbread cookies and singing shards.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Market Stalls [Dialog]
+<<nobr>>
+<p>One stall sells spoons that stir by themselves. Another has jars of laughing sprinkles. They giggle when you shake them.</p>
+<p>A tiny sign reads: <em>A fair trade makes two friends.</em></p>
+<</nobr>>
+:: Gingerbread Hamlet
+<<nobr>>
+<p>Little gingerbread houses sit on a hill. Their roofs are white icing. Their windows are clear sugar glass.</p>
+<p>Something is wrong. Cooling racks stand empty outside the bakery. A few crumbs lie in the street.
+<<if $cookieMysteryDone == 1>> Now a plate of fresh cookies sits by every door.<</if>></p>
+<<set $action to []>>
+<<set $action.push({text: "Talk to Baker Pim", dialog: "Dialog - Baker Pim", goto: "Gingerbread Hamlet"})>>
+<<set $action.push({text: "Talk to Mr. Wafer", dialog: "Dialog - Mr. Wafer", goto: "Gingerbread Hamlet"})>>
+<<set $action.push({text: "Talk to Little Jelly", dialog: "Dialog - Little Jelly", goto: "Gingerbread Hamlet"})>>
+<<set $action.push({text: "Talk to Mayor Fudge", dialog: "Dialog - Mayor Fudge", goto: "Gingerbread Hamlet"})>>
+<<set $action.push({text: "Look at the Houses", dialog: "Dialog - Hamlet Houses", goto: "Gingerbread Hamlet"})>>
+<<if $treatBasket == 1 and $treatsReturned != 1>><<set $action.push({text: "Return the Treats", dialog: "Dialog - Return the Treats", goto: "Gingerbread Hamlet"})>><</if>>
+<<set $north to "[[Follow the Crumbs->Crumb Trail]]">>
+<<set $south to "[[Back to the Market->Sugarplum Market]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Baker Pim [Dialog]
+<<nobr>>
+<<if $cookieMysteryDone == 1 and $cookieRewardGiven != 1>>
+<p>Baker Pim hugs you. “Tuft came by with a basket! We will bake acorn cookies every week. Take this for your trouble.”</p>
+<p>She gives you a warm Gingerbread Cookie.</p>
+<<set $cookieRewardGiven to 1>>
+<<addToInv "Gingerbread Cookie" '<i class="fas fa-cookie-bite"></i> Gingerbread Cookie'>>
+<<elseif $cookieMysteryDone == 1>>
+<p>“Thank you again,” says Baker Pim. “The hamlet smells like cookies once more.”</p>
+<<else>>
+<p>Baker Pim wrings her flour-dusty hands. “Every night, our cookies vanish. Cakes, pies and buns too. We lock the doors, and they still go.”</p>
+<p>“The crumbs always lead north. Up the hill, toward the old oak.”</p>
+<<if not $hamletTalked.includes("pim")>>
+<<run $hamletTalked.push("pim")>>
+<<addClue "pimClue" "Baker Pim says the crumbs lead north to the old oak.">>
+<</if>>
+<</if>>
+<</nobr>>
+:: Dialog - Mr. Wafer [Dialog]
+<<nobr>>
+<<if $cookieMysteryDone == 1>>
+<p>Mr. Wafer tips his hat. “A big tail, a shy heart. I should have guessed. I am glad we know.”</p>
+<<else>>
+<p>Mr. Wafer is the night watchman. He yawns. “I stayed up all night. At midnight a shadow passed. It was tall as a door, with a huge fluffy tail.”</p>
+<p>“I called out. It ran away. It did not look like a thief to me. It looked scared.”</p>
+<<if not $hamletTalked.includes("wafer")>>
+<<run $hamletTalked.push("wafer")>>
+<<addClue "waferClue" "Mr. Wafer saw a big shadow with a huge fluffy tail. It ran away like it was scared.">>
+<</if>>
+<</if>>
+<</nobr>>
+:: Dialog - Little Jelly [Dialog]
+<<nobr>>
+<<if $cookieMysteryDone == 1>>
+<p>“I knew it was not a bad monster!” says Little Jelly. “May I wave at Tuft next time?”</p>
+<<else>>
+<p>Little Jelly hops up and down. “I found something in the street! It is a nutshell. It is as big as my head! Nobody here eats nuts that big.”</p>
+<p>She holds it up. It smells like the forest.</p>
+<<if not $hamletTalked.includes("jelly")>>
+<<run $hamletTalked.push("jelly")>>
+<<addClue "jellyClue" "Little Jelly found a nutshell as big as her head.">>
+<</if>>
+<</if>>
+<</nobr>>
+:: Crumb Trail
+<<nobr>>
+<p>Cookie crumbs lead up the hill. They form a long, wobbly line. Some crumbs are as big as your thumb.</p>
+<p>Between the crumbs you see big, soft prints in the grass. They are wider than your hands.</p>
+<p>The trail climbs toward an old oak tree. It is the tallest tree you have ever seen.</p>
+<<if $hamletTalked.length lt 3>><p>You wonder if the villagers know more. Maybe you should talk to all three before you go on.</p><</if>>
+<<set $north to "[[Climb to the Oak->Old Oak]]">>
+<<set $south to "[[Back to the Hamlet->Gingerbread Hamlet]]">>
+<<include Navigation>>
+<</nobr>>
+:: Old Oak
+<<nobr>>
+<p>The old oak is as wide as a house. Acorns as big as melons lie in the grass. A round door is carved low in its trunk.</p>
+<<if $cookieCulprit == 1 and $cookieMysteryDone != 1>>
+<p>A big furry face peeks from the door. It has two shy eyes and a tail that curls above the roof.</p>
+<<elseif $cookieMysteryDone == 1>>
+<p>Tuft the squirrel waves from the door with a fluffy paw.</p>
+<<else>>
+<p>You smell cookies, but nobody is home. Who has been taking them?</p>
+<</if>>
+<<set $action to []>>
+<<if $cookieCulprit != 1>><<set $action.push({text: "Think About the Clues", dialog: "Dialog - Who Took the Cookies", goto: "Old Oak"})>><</if>>
+<<if $cookieCulprit == 1>><<set $action.push({text: "Talk to Tuft", dialog: "Dialog - Talk to Tuft", goto: "Old Oak"})>><</if>>
+<<set $action.push({text: "Look at the Acorns", dialog: "Dialog - Giant Acorns", goto: "Old Oak"})>>
+<<set $south to "[[Down the Hill->Crumb Trail]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Who Took the Cookies [Dialog]
+<<nobr>>
+<<answerbox "culprit" `{answers: ["squirrel", "a squirrel", "giant squirrel", "the squirrel"], type: "text", hints: ["Which animal has a fluffy tail, eats nuts and lives in a tree?", "Not the goose, who has no tail to speak of. Not the mouse, who is tiny.", "The answer is: squirrel."]}`>>
+<p>Your clues so far:</p>
+<ul>
+<<if $hamletTalked.includes("pim")>><li>The crumbs lead to this oak.</li><</if>>
+<<if $hamletTalked.includes("wafer")>><li>A huge fluffy tail.</li><</if>>
+<<if $hamletTalked.includes("jelly")>><li>A nutshell as big as a head.</li><</if>>
+<<if $hamletTalked.length == 0>><li>None yet. Talk to the villagers in the hamlet.</li><</if>>
+</ul>
+<p>The suspects are a goose, a mouse and a squirrel. Who took the cookies?</p>
+<<onright>>
+<<set $cookieCulprit to 1>><<addClue "culprit" "The cookie taker is a giant squirrel who lives in the old oak.">>That is right! The round door creaks open. Close this window to go on.
+<<onwrong>>
+Not quite. Read your clues again.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Talk to Tuft [Dialog]
+<<nobr>>
+<<if $cookieMysteryDone != 1>>
+<p>You sit down and wait. Slowly, a giant squirrel steps out. Her name is Tuft.</p>
+<p>“I did not mean to scare anyone,” she whispers. “A storm took my acorns. I was so hungry. And I was too shy to ask.”</p>
+<p>You smile. “You can just ask next time. The hamlet will help you.”</p>
+<p>Tuft gives you a basket of treats she did not eat. “Please take these back. And tell them I am sorry.”</p>
+<<set $cookieMysteryDone to 1>>
+<<set $treatBasket to 1>>
+<<addDeed "cookieMystery" "Gentle Detective" "You solved the Gingerbread Hamlet mystery with kindness.">>
+<<addStar "cookieMystery" "Mystery solved">>
+<<addSeed "tuft">>
+<<else>>
+<p>Tuft blushes. “Thank you, $name. For not being cross.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Return the Treats [Dialog]
+<<nobr>>
+<<answerbox "treatgrid" `{answers: ["pie,bun,cookie,cake"], type: "seq", vocab: ["cookie", "cake", "pie", "bun"], master: true, hints: ["Start with Pim. Her treat has fruit inside, and it is not a cake.", "Pim has the pie. Then the Mayor can only have the cake. Jelly cannot have the bun.", "Type: pie, bun, cookie, cake"]}`>>
+<p>The basket holds a cookie, a cake, a pie and a bun. Match each treat to its owner. <em>(Master Challenge)</em></p>
+<ul>
+<li>Mr. Wafer's treat is not a cookie or a cake.</li>
+<li>Pim's treat has fruit baked inside. It is not a cake.</li>
+<li>Jelly's treat is not a cake or a pie.</li>
+<li>The Mayor's treat is not a cookie or a bun.</li>
+</ul>
+<p>Type the treats in this order: Pim, Wafer, Jelly, Mayor.</p>
+<<onright>>
+<<set $treatsReturned to 1>><<addDeed "treatGrid" "Clue Grid Master" "You sorted every treat to the right owner.">>Every treat goes home. Cheers ring out! Close this window to go on.
+<<onwrong>>
+Not yet. Cross out what each clue says it cannot be.
+<</answerbox>>
+<</nobr>>
+:: Licorice Bridge
+<<nobr>>
+<<set _need to ($mode == "cozy" ? 2 : 3)>>
+<p>A black licorice bridge arches over a fizzy stream. It smells like sweet anise.</p>
+<<if $tollsPaid gte _need>>
+<p>On the bridge, a big troll with a mossy beard waves one huge hand. “Cross, cross! You are welcome here.”</p>
+<<else>>
+<p>A big troll with a mossy beard sits in the middle of the bridge. A sign says: <em>Toll: $tollsPaid of <<print _need>> paid.</em></p>
+<<first>><p>“I am Thistlebump,” he rumbles. “Pay my tolls, if you please. I take answers, not coins.”</p><</first>>
+<</if>>
+<<set $action to []>>
+<<set $action.push({text: "Listen to the Stream", dialog: "Dialog - Fizzy Stream", goto: "Licorice Bridge"})>>
+<<if $tollsPaid lt _need>><<set $action.push({text: "Pay a Toll", dialog: "Dialog - Troll Tolls", goto: "Licorice Bridge"})>><</if>>
+<<if $tollsPaid gte _need and $trollFriend != 1>><<set $action.push({text: "Sit with Thistlebump", dialog: "Dialog - Troll Friend", goto: "Licorice Bridge"})>><</if>>
+<<if $tollsPaid gte _need>><<set $action.push({text: "Try the Troll's Puzzle", dialog: "Dialog - Troll Master Toll", goto: "Licorice Bridge"})>><</if>>
+<<if $tollsPaid gte _need>><<set $west to "[[Cross the Bridge->Marshmallow Meadow]]">><</if>>
+<<set $east to "[[Back to the Lane->Candy Cane Lane]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Troll Tolls [Dialog]
+<<nobr>>
+<<if $tollsPaid lt 1>><<include "Dialog - Troll Toll 1">>
+<<elseif $tollsPaid lt 2>><<include "Dialog - Troll Toll 2">>
+<<else>><<include "Dialog - Troll Toll 3">>
+<</if>>
+<</nobr>>
+:: Dialog - Troll Toll 1 [Dialog]
+<<nobr>>
+<<answerbox "toll1" `{answers: ["clock", "a clock"], type: "text", hints: ["Look at a wall. It has a face and two hands.", "It ticks. It helps you know when to go to bed.", "The answer is: clock."]}`>>
+<p>“First toll,” says Thistlebump. “I have a face, but I cannot smile. I have hands, but I cannot wave. I tell you the time. What am I?”</p>
+<<onright>>
+<<set $tollsPaid to Math.max($tollsPaid, 1)>>“Ha! Tick tock!” he laughs. Close this window and ask for the next toll.
+<<onwrong>>
+“Hmm. Not that one.”
+<</answerbox>>
+<</nobr>>
+:: Dialog - Troll Toll 2 [Dialog]
+<<nobr>>
+<<answerbox "toll2" `{answers: ["16", "sixteen"], type: "digits", hints: ["Add the planks from both sides.", "Nine plus seven.", "The answer is: 16."]}`>>
+<p>“Second toll,” says Thistlebump. “I count my planks every day. There are 9 on the left side. There are 7 on the right side. How many planks in all?”</p>
+<<onright>>
+<<set $tollsPaid to Math.max($tollsPaid, 2)>>“Sixteen! Right again.” Close this window<<if $mode != "cozy">> and ask for the last toll<</if>>.
+<<onwrong>>
+“Count again, small friend.”
+<</answerbox>>
+<</nobr>>
+:: Dialog - Troll Toll 3 [Dialog]
+<<nobr>>
+<<answerbox "toll3" `{answers: ["egg", "an egg"], type: "text", hints: ["You find it in a nest or a carton.", "You crack it open to make breakfast.", "The answer is: egg."]}`>>
+<p>“Last toll,” says Thistlebump. “What must be broken before you can use it?”</p>
+<<onright>>
+<<set $tollsPaid to Math.max($tollsPaid, 3)>>“An egg! The bridge is yours.” Close this window and cross.
+<<onwrong>>
+“Think of breakfast.”
+<</answerbox>>
+<</nobr>>
+:: Dialog - Troll Friend [Dialog]
+<<nobr>>
+<p>You sit beside Thistlebump. The stream fizzes below. He looks at his big hands.</p>
+<p>“Most folk run across. I made the tolls so someone would stay and talk.”</p>
+<p>You tell him about your lost crown. He listens with his whole face.</p>
+<p>“A friend of mine may use my tunnel,” he says. “It runs from the market to the meadow. Under my bridge. Come visit, and I will keep the lamp lit.”</p>
+<<set $trollFriend to 1>>
+<<addSeed "troll">>
+<<addClue "trollTunnel" "Thistlebump the troll showed me a tunnel from the market to Marshmallow Meadow.">>
+<<addDeed "trollFriend" "Bridge Friend" "You sat with a lonely troll and made a friend.">>
+<</nobr>>
+:: Dialog - Troll Master Toll [Dialog]
+<<nobr>>
+<<answerbox "tollmaster" `{answers: ["19", "nineteen"], type: "digits", master: true, hints: ["First find how many planks there are in all. Multiply.", "Four rows of six is 24. Then take away the broken ones.", "The answer is: 19."]}`>>
+<p>“A secret toll for brave minds,” says Thistlebump. <em>(Master Challenge)</em></p>
+<p>“My bridge has 4 rows of 6 planks. A storm broke 5 planks. How many good planks are left?”</p>
+<<onright>>
+“Nineteen! You have a troll's mind.” He gives you a thumbs-up the size of a pumpkin.
+<<onwrong>>
+“Almost. Take it step by step.”
+<</answerbox>>
+<</nobr>>
+:: Marshmallow Meadow
+<<nobr>>
+<p>The meadow is covered in soft white clouds. They squish and bounce under your feet. Each step sends you up a little.</p>
+<p>Three round pads bob up and down in a row. Past them, a stream of cloud floats by.</p>
+<<set _hopsDone to ($meadowHop1 == 1 and ($meadowHop2 == 1 or $mode == "cozy"))>>
+<<if _hopsDone>><p>The way north is clear now. A big shape rises in the distance.</p><</if>>
+<<set $action to []>>
+<<if ndef $fluffFound>><<set $action.push({text: "Gather Cloud Fluff", dialog: "Dialog - Get Cloud Fluff", goto: "Marshmallow Meadow"})>><</if>>
+<<set $action.push({text: "Meet the Cloud Bunnies", dialog: "Dialog - Cloud Bunnies", goto: "Marshmallow Meadow"})>>
+<<if $meadowHop1 != 1>><<set $action.push({text: "Watch the Pads", dialog: "Dialog - Cloud Hop 1", goto: "Marshmallow Meadow"})>><</if>>
+<<if $meadowHop1 == 1 and $meadowHop2 != 1 and $mode != "cozy">><<set $action.push({text: "Watch the Cloud Stream", dialog: "Dialog - Cloud Hop 2", goto: "Marshmallow Meadow"})>><</if>>
+<<if $meadowHop1 == 1>><<set $action.push({text: "Try the Triple Pads", dialog: "Dialog - Triple Hop", goto: "Marshmallow Meadow"})>><</if>>
+<<if _hopsDone>><<set $north to "[[Go North->Marshmallow Meadow - Balloon Field]]">><</if>>
+<<set $east to "[[Back to the Bridge->Licorice Bridge]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Get Cloud Fluff [Dialog]
+<<nobr>>
+<p>You pull a handful of cloud fluff from the ground. It is as light as a sigh and smells like vanilla.</p>
+<<set $fluffFound to 1>>
+<<addToInv "Cloud Fluff" '<i class="fas fa-cloud"></i> Cloud Fluff'>>
+<</nobr>>
+:: Dialog - Cloud Hop 1 [Dialog]
+<<nobr>>
+<<answerbox "hop1" `{answers: ["6", "six", "beat 6"], type: "digits", hints: ["List the beats for each pad. Look for a number in both lists.", "Pad A: 2, 4, 6, 8. Pad B: 3, 6, 9.", "The answer is: 6."]}`>>
+<p>The first pad pops up on beats 2, 4, 6 and 8. The second pad pops up on beats 3, 6 and 9. You can hop only when both pads are up together.</p>
+<p>On which beat do both pads rise at the same time?</p>
+<<onright>>
+<<set $meadowHop1 to 1>>You count the beats, and hop at six. Boing! Close this window to go on.
+<<onwrong>>
+You bounce back. Try listing the beats.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Cloud Hop 2 [Dialog]
+<<nobr>>
+<<answerbox "hop2" `{answers: ["9", "nine", "beat 9"], type: "digits", hints: ["The cloud comes on beats 1, 5, 9. Where are you on the beat line?", "You get there on beat 6. The cloud left on beat 5. When does it come next?", "The answer is: 9."]}`>>
+<p>A cloud floats by every 4 beats. It passed on beat 1 and on beat 5. You reach the stream on beat 6.</p>
+<p>On which beat does the next cloud pass?</p>
+<<onright>>
+<<set $meadowHop2 to 1>>You wait, then step on at nine. Boing! Close this window to go on.
+<<onwrong>>
+You wait on the bank. Count by fours.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Triple Hop [Dialog]
+<<nobr>>
+<<answerbox "triplehop" `{answers: ["12", "twelve", "beat 12"], type: "digits", master: true, hints: ["Write the beats for each pad, one list at a time.", "Pad A: 2, 4, 6, 8, 10, 12. Pad B: 3, 6, 9, 12. Pad C: 4, 8, 12.", "The answer is: 12."]}`>>
+<p>Three pads rise. Pad A rises every 2 beats. Pad B rises every 3 beats. Pad C rises every 4 beats. <em>(Master Challenge)</em></p>
+<p>On which beat do all three rise together? Count up to 12 or more.</p>
+<<onright>>
+You land on all three at once. A cloud bunny hops over and gives you a high five.
+<<onwrong>>
+Not yet. Find a beat in all three lists.
+<</answerbox>>
+<</nobr>>
+:: Marshmallow Meadow - Balloon Field
+<<nobr>>
+<p>A big hot-air balloon lies on the grass. It is striped in pink and blue. It has a torn side, a frayed rope and a basket with no light.</p>
+<<if $balloonRepaired == 1>>
+<p>Your repaired balloon floats gently on its rope, ready for a ride.</p>
+<<else>>
+<p>An old note is tied to the basket: <em>Needs silk, rope and a warm light.</em></p>
+<<if $balloonSilk == 1 and $balloonRope == 1 and $balloonLight == 1>><p>Everything is ready. Try the balloon once more.</p><</if>>
+<</if>>
+<<set $action to []>>
+<<set $action.push({text: "Fix the Balloon", dialog: "Dialog - Fix the Balloon", goto: "Marshmallow Meadow - Balloon Field"})>>
+<<set $south to "[[Back to the Meadow->Marshmallow Meadow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Fix the Balloon [Dialog]
+<<nobr>>
+<<if $balloonRepaired == 1>>
+<p>The balloon floats high above the meadow. From up here you see the Castle towers far to the north, and the sea shining in the south.</p>
+<<else>>
+<p>The balloon needs three things.</p>
+<<if $balloonSilk != 1>>
+<<if $inventory.has("Sugar Silk")>><<button "Patch the Tear with Sugar Silk">><<removeFromInv "Sugar Silk">><<set $balloonSilk to 1>><<run Dialog.close()>><</button>><<else>><p>A patch of Sugar Silk.</p><</if>>
+<<else>><p>The tear is patched.</p><</if>>
+<<if $balloonRope != 1>>
+<<if $inventory.has("Peppermint Rope")>><<button "Tie On the Peppermint Rope">><<removeFromInv "Peppermint Rope">><<set $balloonRope to 1>><<run Dialog.close()>><</button>><<else>><p>A strong Peppermint Rope.</p><</if>>
+<<else>><p>The rope is tied on.</p><</if>>
+<<if $balloonLight != 1>>
+<<if $inventory.has("Glow Candle")>><<button "Light the Glow Candle">><<removeFromInv "Glow Candle">><<set $balloonLight to 1>><<run Dialog.close()>><</button>><<else>><p>A warm Glow Candle.</p><</if>>
+<<else>><p>The light is glowing.</p><</if>>
+<<if $balloonSilk == 1 and $balloonRope == 1 and $balloonLight == 1>>
+<<set $balloonRepaired to 1>>
+<<addDeed "balloon" "Sky Mender" "You repaired the old hot-air balloon.">>
+<<addStar "balloon" "Balloon repaired">>
+<<addSeed "balloon">>
+<<addClue "balloonView" "From the balloon I saw the Castle towers to the north and a bright shape far over the sea.">>
+<p>The balloon swells with warm air. It rises, and you float over the whole meadow. What a view!</p>
+<</if>>
+<</if>>
+<</nobr>>
+:: Crystal Hall
+<<nobr>>
+<p>Your lantern shows a round room. Crystals grow from the floor and the walls. They are gold, pink, blue and green.</p>
+<p>They hum softly, like they are waiting for a song.</p>
+<<set $action to []>>
+<<set $action.push({text: "Read the Wall Carvings", dialog: "Dialog - Old Friend Carvings", goto: "Crystal Hall"})>>
+<<if $crystalTuneSolved != 1>><<set $action.push({text: "Touch the Singing Crystals", dialog: "Dialog - Singing Crystals", goto: "Crystal Hall"})>><</if>>
+<<if $crystalTuneSolved == 1>><<set $action.push({text: "Play the Tune Backward", dialog: "Dialog - Backward Tune", goto: "Crystal Hall"})>><</if>>
+<<set $action.push({text: "Hum to the Crystals", dialog: "Dialog - Crystal Echoes", goto: "Crystal Hall"})>>
+<<set $south to "[[Back to the Tunnel->Cave Side Tunnel]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Old Friend Carvings [Dialog]
+<<nobr>>
+<p>Pictures are scratched into the wall. A small boy sits beside a green dragon. Between them is a ring of crystals.</p>
+<p>The boy hums a tune. Three little dots mark the notes: <strong>gold, pink, blue</strong>.</p>
+<p>Under the picture is a message: <em>For my friend, so he is never alone. Sing it when I am far away.</em></p>
+<<if $sorrelFriendship == 1>><p>You think of Sorrel. He was never alone, not really. Someone loved him enough to leave this song.</p><</if>>
+<<set $crystalLore to 1>>
+<<addClue "crystalTune" "The boy carved a tune for Sorrel in the Crystal Hall. The notes are gold, pink, blue.">>
+<</nobr>>
+:: Dialog - Singing Crystals [Dialog]
+<<nobr>>
+<<answerbox "crystaltune" `{answers: ["gold,pink,blue"], type: "seq", vocab: ["gold", "pink", "blue", "green"], hints: ["Look at the wall carvings. The dots tell you the tune.", "The tune starts with gold. Then pink. Then blue.", "Type: gold, pink, blue"]}`>>
+<p>Four crystals wait in a row: gold, pink, blue and green. Touch them in the order of the boy's tune.</p>
+<p>Type the colors in order, like this: gold, green.</p>
+<<onright>>
+<<set $crystalTuneSolved to 1>><<addToInv "Singing Crystal Shard" '<i class="fas fa-gem"></i> Singing Crystal Shard'>>The crystals sing! The song fills the cave. A small shard falls into your hand. It hums like a bell. Close this window to go on.
+<<onwrong>>
+The crystals buzz and go quiet. Try the tune again.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Backward Tune [Dialog]
+<<nobr>>
+<<answerbox "crystalback" `{answers: ["blue,pink,gold"], type: "seq", vocab: ["gold", "pink", "blue", "green"], master: true, hints: ["Backward means the last note comes first.", "The tune was gold, pink, blue. Say it from the end.", "Type: blue, pink, gold"]}`>>
+<p>The boy's tune was gold, pink, blue. A line is carved below it: <em>Sing it backward when you miss me.</em> <em>(Master Challenge)</em></p>
+<p>Play the tune backward.</p>
+<<onright>>
+<<addClue "crystalBack" "Played backward, the tune says: I will come home. It is a promise.">>The crystals glow warm. A soft voice seems to say, “I will come home.” Close this window to go on.
+<<onwrong>>
+Not yet. Start with the last note.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Marzipan Story [Dialog]
+<<nobr>>
+<p>Madam Marzipan leans on her counter. “I came here as a girl with one spoon and a big dream. I wanted a place where everyone could swap and share.”</p>
+<p>“Now look. Bakers, trolls and cloud bunnies all come by. A trade is a promise, you see. Both sides go home happy.”</p>
+<<if $balloonRepaired != 1>>
+<p>“If you want to help the balloon, ask the meadow for fluff. Ask the hamlet for a cookie. Ask the cave for a shard that sings.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Mayor Fudge [Dialog]
+<<nobr>>
+<p>Mayor Fudge wears a tall hat made of icing. He clears his throat. “A grand village needs a grand mystery solver. That is not me. I only sign papers.”</p>
+<p>“If you find our treats, remember that each one has a happy home. The cookie, the cake, the pie and the bun belong to four neighbors. Pim, Wafer, Jelly and I.”</p>
+<<if $cookieMysteryDone != 1>><p>“Do come back when you know who the thief is.”</p><</if>>
+<</nobr>>
+:: Dialog - Hamlet Houses [Dialog]
+<<nobr>>
+<p>Each little house has a door made of a chocolate bar. The windows shine like clear candy. Gumdrops line every roof.</p>
+<p>A small girl licks the corner of her own gate. “Do not tell Baker Pim,” she whispers. “I am only tasting it a little.”</p>
+<p>You smile and keep her secret.</p>
+<</nobr>>
+:: Dialog - Fizzy Stream [Dialog]
+<<nobr>>
+<p>The stream under the bridge fizzes like soda. Tiny bubbles tickle your fingers when you reach in.</p>
+<p>Each bubble pops with a small sound. If you listen closely, they pop in a pattern: pop, pop, pause. Pop, pop, pause.</p>
+<p>Thistlebump looks over. “That is my favorite song. It never gets old.”</p>
+<</nobr>>
+:: Dialog - Cloud Bunnies [Dialog]
+<<nobr>>
+<p>A family of cloud bunnies hops past. They are round and white, with ears like puffs of steam. They leave tiny dents where they land.</p>
+<p>The smallest one sniffs your hand. It sneezes, and a little cloud floats away.</p>
+<p>“Bless you,” you say. The bunny giggles and bounces off.</p>
+<</nobr>>
+:: Dialog - Crystal Echoes [Dialog]
+<<nobr>>
+<p>You hum a low note. The blue crystal hums back, a little higher. The gold crystal joins in. For a moment the whole room seems to sing with you.</p>
+<p>The song fades slowly, like a hug that does not want to let go.</p>
+<<if $sorrelFriendship == 1>><p>You wonder if Sorrel has heard this room sing. Maybe one day you can bring him here.</p><</if>>
+<</nobr>>
+:: Dialog - Giant Acorns [Dialog]
+<<nobr>>
+<p>The acorns are as big as melons. Some have been cracked open. Others are only half eaten, and they have tiny tooth marks.</p>
+<p>A few have sprouted. Small green shoots curl up from their tops. Soon there will be baby oaks.</p>
+<</nobr>>

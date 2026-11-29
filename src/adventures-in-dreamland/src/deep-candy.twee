@@ -1,0 +1,748 @@
+:: D1 Candy Script [script]
+/* D1: Candy Kingdom places, return visits, errands and the Cloud Hop game.
+   Registrations wait for :storyready because deep-core.twee compiles after this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const act2 = () => (V().act | 0) >= 2;
+  const talked = k => (V().hamletTalked || []).includes(k);
+  setup.cloudHop = {
+    stepOverride: null,
+    make: function ($box, mode) {
+      const brave = mode !== 'cozy';
+      const rounds = brave ? 10 : 8, width = brave ? 1 : 2, N = 5;
+      const step = setup.cloudHop.stepOverride || (brave ? 520 : 1000);
+      let pos = 0, dir = 1, round = 0, hops = 0, goal = [], over = false, stepMode = false, timer = null;
+      $box.empty().addClass('cloudhop');
+      const $status = $('<p class="ch-status" role="status" aria-live="polite"></p>').appendTo($box);
+      const $row = $('<div class="ch-row" aria-hidden="true"></div>').appendTo($box);
+      const clouds = [];
+      for (let i = 0; i < N; i++) { clouds.push($('<span class="ch-cloud"></span>').appendTo($row)); }
+      const $msg = $('<p class="ch-msg" aria-live="polite"></p>').appendTo($box);
+      const $btns = $('<p class="ch-buttons"></p>').appendTo($box);
+      const $hop = $('<button type="button" class="ch-hop">Hop!</button>').appendTo($btns);
+      const $move = $('<button type="button" class="ch-move">Move the bunny</button>').prop('hidden', true).appendTo($btns);
+      const $mode = $('<button type="button" class="ch-mode">Step mode: off</button>').appendTo($btns);
+      const $again = $('<button type="button" class="ch-again">Play again</button>').prop('hidden', true).appendTo($btns);
+      const say = () => 'Round ' + (round + 1) + ' of ' + rounds + '. Hop when the paw is on a cloud with a star. The star is on cloud ' + goal.map(g => g + 1).join(' and ') + ', counting from the left.';
+      function paint() {
+        clouds.forEach(function ($c, i) {
+          $c.toggleClass('ch-goal', goal.includes(i)).toggleClass('ch-on', i === pos);
+          $c.html('<i class="fas fa-' + (i === pos ? 'paw' : (goal.includes(i) ? 'star' : 'cloud')) + '"></i>');
+        });
+        $box.attr({ 'data-pos': pos, 'data-goal': goal.join(','), 'data-round': round, 'data-hops': hops, 'data-over': over ? 1 : 0 });
+      }
+      function newRound() {
+        const g = Math.floor(Math.random() * (N - width + 1));
+        goal = []; for (let i = 0; i < width; i++) { goal.push(g + i); }
+        $status.text(say()); paint();
+      }
+      function advance() {
+        pos += dir;
+        if (pos >= N - 1) { pos = N - 1; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
+        paint();
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      function go() {
+        stop();
+        if (stepMode || over) { return; }
+        timer = setInterval(function () { if (!document.body.contains($box[0])) { stop(); return; } advance(); }, step);
+      }
+      function finish() {
+        over = true; stop(); goal = [];
+        const better = setup.arcade.report('cloudhop', hops);
+        $status.text('All done! You landed ' + hops + ' of ' + rounds + ' hops.' + (better ? ' That is your best so far.' : ''));
+        $msg.text(''); $hop.prop('hidden', true); $move.prop('hidden', true); $mode.prop('hidden', true); $again.prop('hidden', false); paint();
+      }
+      $hop.on('click', function () {
+        if (over) { return; }
+        if (goal.includes(pos)) { hops++; $msg.text('Boing! You landed it.'); } else { $msg.text('Whoops. The cloud was too soft. Try the next one.'); }
+        round++;
+        if (round >= rounds) { finish(); } else { newRound(); }
+      });
+      $move.on('click', function () { if (!over) { advance(); } });
+      $mode.on('click', function () {
+        stepMode = !stepMode; $mode.text('Step mode: ' + (stepMode ? 'on' : 'off')); $move.prop('hidden', !stepMode); go();
+      });
+      $again.on('click', function () {
+        round = 0; hops = 0; pos = 0; dir = 1; over = false; $msg.text('');
+        $hop.prop('hidden', false); $mode.prop('hidden', false); $again.prop('hidden', true); $move.prop('hidden', !stepMode);
+        newRound(); go();
+      });
+      newRound(); go();
+    }
+  };
+  Macro.add('cloudhop', { handler() { const $b = $('<div class="arcade-box"></div>').appendTo(this.output); setup.cloudHop.make($b, setup.mode()); } });
+  $(document).one(':storyready', function () {
+    setup.arcade.register('cloudhop', {
+      title: 'Cloud Hop',
+      unlock: () => setup.d1Flag('cloudSwing') || (typeof visited === 'function' && visited('Marshmallow Meadow') > 0),
+      start: function ($box, mode) { setup.cloudHop.make($box, mode); }
+    });
+    setup.errand.define('mittenThread', { title: 'The Missing Mitten', steps: ['Find where the red thread leads. Try the old oak.', 'Someone in a snowy place may know. Keep the red thread safe.'] });
+    setup.errand.define('hollisLens', { title: 'A Lens for a Lamp', steps: ['Keep the crystal lens safe. A lighthouse keeper may need it.'] });
+    setup.errand.define('trollSeeds', { title: "Thistlebump's Garden", steps: ['Find a seed in the candy lands.', 'Take the candy seed to Thistlebump.', 'Bring Thistlebump a seed from each faraway land.'] });
+    setup.errand.define('bookOak', { title: 'The Overdue Book', steps: ['Find the overdue book in the oak.', 'Take the blue book to Quill, the bat in the Backwards Library.'] });
+    setup.errand.define('float', { title: "Mayor Fudge's Float", steps: ['Find a sugar wheel for the parade float.', 'Take the sugar wheel to Mayor Fudge.'] });
+    setup.errand.define('pimTrail', { title: "Baker Pim's Lost Sack", steps: ['Find the sugar ants on the Crumb Trail.', 'Follow the ants to the end of the trail.', 'Take the flour sack back to Baker Pim.'] });
+    setup.errand.define('wobblyWheel', { title: "Mr. Wafer's Wobbly Wheel", steps: ['Find a strong spoke and a drop of oil.', 'You have the spoke. Find a drop of oil.', 'You have the oil. Find a strong spoke.', 'Take the spoke and the oil to Mr. Wafer.'] });
+    setup.errand.define('hideSeek', { title: 'Hide and Seek with Jelly', steps: ['Look for Jelly high on the hamlet roofs.', 'Jelly hides where a shout comes back. Try the well.', 'Jelly sits where the children sit. Try the schoolhouse.'] });
+
+    setup.addNearby("Candy Cane Lane", "Chocolate Cliffs", "Walk to the Chocolate Cliffs");
+    setup.addNearby("Candy Cane Lane", "Candy Cane Stalls", "Browse the Candy Cane Stalls");
+    setup.addNearby("Candy Cane Lane", "Old Toll Booth", "Peek at the Old Toll Booth");
+    setup.addNearby("Candy Cane Lane", "Scout Lookout", "Look for the Scout Lookout", act2);
+    setup.addNearby("Chocolate Cliffs", "Chocolate Cliffs - Hidden Cave", "Slip through the crack");
+    setup.addNearby("Chocolate Cliffs", "Toffee Tunnel", "Enter the Toffee Tunnel");
+    setup.addNearby("Sugarplum Market", "Sugarplum Bakery - Back Room", "Step into the Bakery Back Room");
+    setup.addNearby("Sugarplum Market", "Market Fountain", "Visit the Market Fountain");
+    setup.addNearby("Sugarplum Market", "Marzipan's Rooftop Garden", "Climb to the Rooftop Garden", () => V().journalTutorial == 1);
+    setup.addNearby("Licorice Bridge", "Licorice Bridge - Underside", "Crawl under the bridge");
+    setup.addNearby("Gingerbread Hamlet", "Hamlet Well", "Walk to the Hamlet Well");
+    setup.addNearby("Gingerbread Hamlet", "Hamlet Schoolhouse", "Peek into the Schoolhouse");
+    setup.addNearby("Gingerbread Hamlet", "Hamlet Rooftops", "Climb to the Rooftops");
+    setup.addNearby("Gingerbread Hamlet", "Jam Jar Cellar", "Go down to the Jam Jar Cellar");
+    setup.addNearby("Old Oak", "Old Oak - Knothole", "Look in the Knothole");
+    setup.addNearby("Crumb Trail", "Crumb Trail - Sugar Ants", "Watch the Sugar Ants");
+    setup.addNearby("Marshmallow Meadow", "Meadow Cloud Swing", "Find the Cloud Swing");
+    setup.addNearby("Marshmallow Meadow - Balloon Field", "Balloon Field - Packing Shed", "Open the Packing Shed");
+    setup.addNearby("Crystal Hall", "Crystal Hall - Whisper Alcove", "Tiptoe into the Whisper Alcove");
+    setup.mapAdd('lane', ['Chocolate Cliffs', 'Chocolate Cliffs - Hidden Cave', 'Toffee Tunnel', 'Candy Cane Stalls', 'Old Toll Booth', 'Scout Lookout']);
+    setup.mapAdd('market', ['Sugarplum Bakery - Back Room', 'Market Fountain', "Marzipan's Rooftop Garden"]);
+    setup.mapAdd('bridge', ['Licorice Bridge - Underside']);
+    setup.mapAdd('hamlet', ['Hamlet Well', 'Hamlet Schoolhouse', 'Hamlet Rooftops', 'Jam Jar Cellar', 'Old Oak - Knothole', 'Crumb Trail - Sugar Ants']);
+    setup.mapAdd('meadow', ['Meadow Cloud Swing', 'Balloon Field - Packing Shed', 'Arcade - Cloud Hop']);
+    setup.mapAdd('crystal', ['Crystal Hall - Whisper Alcove']);
+
+    setup.addAction("Sugarplum Market", { text: "Chat with Madam Marzipan", dialog: "Dialog - Marzipan Visit 2", gate: () => act2() && setup.d1Flag('scoutSeen') });
+    setup.addAction("Sugarplum Market", { text: "Ask Madam Marzipan about recipes", dialog: "Dialog - Marzipan Visit 3", gate: () => (V().trades || []).length >= 3 });
+    setup.addAction("Licorice Bridge", { text: "Chat with Thistlebump", dialog: "Dialog - Thistlebump Visit 2", gate: () => V().trollFriend == 1 });
+    setup.addAction("Licorice Bridge", { text: "Give Thistlebump the seed", dialog: "Dialog - Thistlebump Visit 3", gate: () => setup.errand.stage('trollSeeds') >= 2 });
+    setup.addAction("Gingerbread Hamlet", { text: "Chat with Mayor Fudge", dialog: "Dialog - Fudge Visit 2", gate: () => (V().hamletTalked || []).length >= 2 });
+    setup.addAction("Gingerbread Hamlet", { text: "Tell Mayor Fudge about the wheel", dialog: "Dialog - Fudge Visit 3", gate: () => setup.errand.stage('float') == 2 || setup.errand.isDone('float') });
+    setup.addAction("Gingerbread Hamlet", { text: "Chat with Baker Pim", dialog: "Dialog - Pim Visit 2", gate: () => V().cookieRewardGiven == 1 });
+    setup.addAction("Gingerbread Hamlet", { text: "Chat with Mr. Wafer", dialog: "Dialog - Wafer Visit 2", gate: () => talked('wafer') });
+    setup.addAction("Gingerbread Hamlet", { text: "Chat with Little Jelly", dialog: "Dialog - Jelly Visit 2", gate: () => talked('jelly') });
+    setup.addAction("Old Oak", { text: "Chat with Tuft", dialog: "Dialog - Tuft Visit 2", gate: () => V().treatBasket == 1 });
+  });
+})();
+
+:: D1 Styles [stylesheet]
+.cloudhop .ch-row { display: flex; gap: 0.5em; justify-content: center; margin: 0.6em 0; }
+.cloudhop .ch-cloud { display: inline-block; min-width: 3em; padding: 0.5em 0.4em; text-align: center; border-radius: 1.2em; background: rgba(255,255,255,0.14); border: 2px solid transparent; font-size: 1.3em; }
+.cloudhop .ch-cloud.ch-goal { border-color: #f3d36b; }
+.cloudhop .ch-cloud.ch-on { background: rgba(243,211,107,0.35); }
+.cloudhop button { margin: 0.2em 0.3em 0.2em 0; }
+.cloudhop .ch-msg { min-height: 1.4em; }
+
+:: Chocolate Cliffs
+<<nobr>>
+<p>A tall wall of dark chocolate leans over the lane. It smells like cocoa on a cold day. Near the bottom is a crack as wide as a door. Warm air breathes out of it.</p>
+<p><<link "Knock on the cliff">><<replace "#cliff-line">>Knock, knock. It answers with a hollow sound, like a drum full of cocoa.<</replace>><</link>> <span id="cliff-line"></span></p>
+<<set $south to "[[Back to the Lane->Candy Cane Lane]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Chocolate Cliffs - Hidden Cave
+<<nobr>>
+<p>Inside the crack, the cave walls shine like caramel. It is warm and sweet and very quiet. Someone has drawn on one wall with white chalk.</p>
+<p><<link "Trace the chalk with your finger">><<replace "#chalk-line">>A crooked castle. Next to it, a loaf of bread with a smiling face. Under both, three words: <em>home is warm</em>. Whoever drew it loved bread and castles.<</replace>><</link>> <span id="chalk-line"></span></p>
+<<set $north to "[[Back to the Cliffs->Chocolate Cliffs]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Toffee Tunnel
+<<nobr>>
+<p>Golden toffee drips from the ceiling in long, slow strings. The tunnel is sticky but short. At the far end you can see market tents. You could also take the long way round.</p>
+<<include "Choice - Shortcut or Scenic">>
+<<if setup.chose("shortcutScenic")>><<set $north to "[[Come Out at the Market->Sugarplum Market]]">><</if>>
+<<set $south to "[[Back to the Cliffs->Chocolate Cliffs]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Choice - Shortcut or Scenic [choice]
+<<nobr>>
+<<choose "shortcutScenic">>
+<<opt "a" "Squeeze through the tunnel">>You squeeze through. Toffee tugs at your sleeves, and you pop out at the end with a sticky grin. That was quick!<<nudge "curious" 1>>
+<<opt "b" "Take the scenic way">>You walk the long way, past singing birds and a pink hill. You are not in a hurry. You arrive rested and happy.<<nudge "kind" 1>>
+<<opt "c" "Race the dripping toffee">>You dash between the drips and never get stuck. You reach the end laughing and out of breath.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+
+:: Sugarplum Bakery - Back Room
+<<nobr>>
+<p>Flour sacks lean in the corner like sleepy friends. A tall oven ticks as it cools. A round cat naps on the biggest sack. On the table, a letter lies under a dusting of flour.</p>
+<p><<look "Read the letter on the table" "Fragment - Letter Never Sent">></p>
+<<set $east to "[[Back to the Market->Sugarplum Market]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Fragment - Letter Never Sent [fragment]
+<<addFragment "Letter Never Sent">>
+<<nobr>>
+<p>The letter begins: <em>Dear visitor, I have saved you a seat by the window.</em> That is all. The ink stops there.</p>
+<p>The paper is still warm, as if somebody just put the pen down. There is no name at the top and none at the bottom. Whoever wrote it wanted very much to finish.</p>
+<</nobr>>
+
+:: Market Fountain
+<<nobr>>
+<p>A round fountain bubbles with pink fizzy water. Tiny coins and pebbles twinkle at the bottom. A painted sign says: <em>Toss one in and hear what the water knows.</em></p>
+<p><<link "Toss in a pebble">><<replace "#fountain-line">><<print either("“A troll on the bridge loves a good riddle.”", "“The old oak keeps a library no bigger than a loaf of bread.”", "“There is a lighthouse by the pond, and it has no lamp.”", "“Ants always know where the crumbs go.”")>><</replace>><</link>> <span id="fountain-line"></span></p>
+<<set $south to "[[Back to the Market->Sugarplum Market]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Marzipan's Rooftop Garden
+<<nobr>>
+<p>Pots of mint and sugar thyme sit on a flat roof. Bees hum between them. From here you can see the towers of the Enchanted Castle, glowing at the end of the lane.</p>
+<p><<link "Smell the mint">><<replace "#mint-line">>Cool and green, like a minty breeze. You feel calm all the way to your toes.<</replace>><</link>> <span id="mint-line"></span></p>
+<<set $south to "[[Back to the Market->Sugarplum Market]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Licorice Bridge - Underside
+<<nobr>>
+<p>A low crawl space runs under the bridge. It is dim and cool and smells like black licorice. The fizzy stream hums close by. Something small is wedged between two stones.</p>
+<p><<look "Pick up the grey button" "Fragment - Button in the Dark">></p>
+<<set $east to "[[Back to the Bridge->Licorice Bridge]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Fragment - Button in the Dark [fragment]
+<<addFragment "Button in the Dark">>
+<<nobr>>
+<p>A scrap of cloth has a grey button sewn on it. In thin thread are the words: <em>wait for me.</em></p>
+<p>The button is cold and a bit worn. Somebody sewed it with great care so it would not be lost, and then it was lost anyway. You put it in your Journal so it will not be lost again.</p>
+<</nobr>>
+
+:: Candy Cane Stalls
+<<nobr>>
+<p>Five small stalls line the lane. They sell ribbons, kites, spoons, balloons and sugar mice. A red thread is caught on one of the posts. Nearby, a girl stands under a candy cane tree with her chin tipped up.</p>
+<p><<look "Look at the red thread" "Errand - Mitten Clue">></p>
+<<include "Choice - Help the Stranger First">>
+<<set $west to "[[Back to the Lane->Candy Cane Lane]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Choice - Help the Stranger First [choice]
+<<nobr>>
+<p>The girl is Tansy. Her red kite is stuck in the tree. She looks at it, then at you.</p>
+<<choose "helpStranger">>
+<<opt "a" "Help her now">>You hook the string with a candy cane. The kite floats down into her arms. “You are the best!” says Tansy.<<nudge "kind" 1>>
+<<opt "b" "Finish your errand first">>“I will be back,” you promise. Tansy nods. When you return, a stall keeper has helped. She waves at you with both hands.<<nudge "brave" 1>>
+<<opt "c" "Ask what a kind friend would do">><<if setup.companionHere()>>You think of Sorrel. “Two hands are better than one for a kite,” he would say. So you help together.<<else>>You think a moment. A kind friend would use two hands for a kite. So you lend yours, and the kite is free.<</if>><<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+
+:: Old Toll Booth
+<<nobr>>
+<p>A tiny booth stands at the edge of the lane. Its sign leans like a tired hat: <em>TOLL: ONE SMILE.</em> The paint is peeling. A brush and a pot of paint sit beside it.</p>
+<<include "Choice - Fix the Sign">>
+<<set $east to "[[Back to the Lane->Candy Cane Lane]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Choice - Fix the Sign [choice]
+<<nobr>>
+<<choose "fixSign">>
+<<opt "a" "Repaint the letters">>You paint slowly, with your tongue between your teeth. The sign stands up straight and proud. A passing baker grins at it.<<nudge "brave" 1>>
+<<opt "b" "Leave a kind note">>You write “Thank you for the smiles” on a card and pin it under the sign. Someone will find it and grin.<<nudge "kind" 1>>
+<<opt "c" "Leave it crooked">>You step back and tilt your head. The crooked sign makes people look twice. You decide it looks just right.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+
+:: Scout Lookout
+<<nobr>>
+<<run setup.bit.add('flag', 'scoutSeen')>>
+<p>Behind a candy cane fence, a hollow looks over the lane. A small grey cloak lies folded on a rock. The footprints are tiny and neat. Whoever hides here is more shy than scary.</p>
+<p>A note says: <em>Gone to look for something that is not gone. Back soon.</em></p>
+<p><<link "Leave a sweet by the note">><<replace "#scout-line">>A small voice whispers from the bushes: “Thank you.” Then it is quiet again.<</replace>><</link>> <span id="scout-line"></span></p>
+<<set $south to "[[Back to the Lane->Candy Cane Lane]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Hamlet Well
+<<nobr>>
+<p>The well in the middle of the hamlet is round and smells of caramel. If you lean over and call, it sings your last word back, softer and softer.</p>
+<p><<link "Say “hello”">><<replace "#well-line">>Hello... ello... lo... o...<</replace>><</link>> <<link "Say “moon”">><<replace "#well-line">>Moon... oon... on... n...<</replace>><</link>> <<link "Say “cookie”">><<replace "#well-line">>Cookie... ookie... kie... ie...<</replace>><</link>></p>
+<p id="well-line"></p>
+<p><<look "Peer deeper into the well" "Errand - Hide and Seek 3">></p>
+<<set $south to "[[Back to the Hamlet->Gingerbread Hamlet]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Hamlet Schoolhouse
+<<nobr>>
+<p>A small schoolhouse has a gingerbread door and a bell made of sugar. Inside, tiny desks sit in a row. A big black slate leans in the corner with something propped behind it.</p>
+<p><<look "Look behind the slate" "Errand - Hide and Seek Found">></p>
+<<set $west to "[[Back to the Hamlet->Gingerbread Hamlet]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Hamlet Rooftops
+<<nobr>>
+<p>The gingerbread roofs are sloped and sticky with white icing. Gumdrop chimneys puff sweet smoke. From up here you can see the whole hamlet and a small shape that is the Old Oak.</p>
+<p><<look "Check behind the tall chimney" "Errand - Hide and Seek 2">></p>
+<<set $south to "[[Climb Down->Gingerbread Hamlet]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Jam Jar Cellar
+<<nobr>>
+<p>The cellar is cool and dim. Shelves of jam jars climb to the ceiling. Three jars on the front shelf have lost their labels. A pile of paper labels sits nearby.</p>
+<<answerbox "jamjars" `{answers: [setup.isCozy() ? "apricot strawberry" : "apricot strawberry plum"], type: "seq", vocab: ["apricot", "strawberry", "plum"], star: true, hints: ["Match each color to its jam. Start from the left.", "Apricot jam is gold. Strawberry jam is red. Plum jam is purple.", "The labels, left to right, are " + (setup.isCozy() ? "apricot, strawberry." : "apricot, strawberry, plum.")]}`>>
+<p><<if setup.isCozy()>>The jars, left to right: a gold jar, then a red jar.<<else>>The jars, left to right: a gold jar, a red jar, a purple jar.<</if>> Which label goes on each jar? Apricot jam is gold. Strawberry jam is red. Plum jam is purple.</p>
+<<onright>>
+Every jar has its label now. A little card slips from the shelf. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not quite. Check each color again.
+<</answerbox>>
+<<if setup.solved("jamjars")>><p><<look "Pick up the recipe card" "Recipe - Jelly Jam">></p><</if>>
+<p><<look "Look at the squeaky shelf wheel" "Errand - Wheel Oil">></p>
+<<set $north to "[[Back to the Hamlet->Gingerbread Hamlet]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Old Oak - Knothole
+<<nobr>>
+<p>A round knothole in the big oak opens into a tiny library. Shelves hold books no bigger than a thumb. A sign says: <em>Please return books by Thursday-ish.</em></p>
+<p><<look "Look at the blue book on the shelf" "Errand - Book in the Oak">></p>
+<<if setup.errand.stage("mittenThread") gte 1>><p><<look "Follow the red thread" "Errand - Red Thread">></p><</if>>
+<<set $south to "[[Back to the Oak->Old Oak]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Crumb Trail - Sugar Ants
+<<nobr>>
+<p>A neat line of sugar ants marches across the path. Each one carries a crumb bigger than its head. A few of them wave tiny flags. They seem very proud of their work.</p>
+<p><<look "Follow the ants" "Errand - Pim's Trail Crumbs">></p>
+<<set $south to "[[Back to the Trail->Crumb Trail]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Meadow Cloud Swing
+<<nobr>>
+<<run setup.bit.add('flag', 'cloudSwing')>>
+<p>A swing hangs from a rope of cloud. Nothing holds the other end. Push off, and the soft seat bounces you into the sky. A painted sign shows five clouds in a row.</p>
+<p>It says: <em>Cloud Hop. Hop from cloud to cloud, and see how many you land.</em></p>
+<p>[[Play Cloud Hop->Arcade - Cloud Hop]]</p>
+<<set $south to "[[Back to the Meadow->Marshmallow Meadow]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Arcade - Cloud Hop [arcade]
+<<nobr>>
+<p>Five fluffy clouds float in a row. A paw hops from one to the next. Press Hop when the paw is on a cloud with a star.</p>
+<<cloudhop>>
+<p><<look "How to play" "Dialog - Cloud Hop Rules">></p>
+<<set $south to "[[Back to the Swing->Meadow Cloud Swing]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Cloud Hop Rules [Dialog]
+<<nobr>>
+<p>A paw hops back and forth across five clouds. Some clouds have a star. Press the Hop button when the paw is on a star. Each press is one try. Your score is how many hops you land.</p>
+<p>Want it slower? Turn on Step mode. Then the paw moves only when you press Move the bunny. Cozy play is slower and has bigger stars. Your best score stays on this device.</p>
+<</nobr>>
+
+:: Balloon Field - Packing Shed
+<<nobr>>
+<p>A wooden shed stands at the edge of the field. It is full of tools, rolled ropes and dusty crates. A cloth map hangs on the wall with most of its marks rubbed away.</p>
+<p><<look "Look in the wheel crate" "Errand - Float Sugar Wheel">> <<look "Look in the tool drawer" "Errand - Wheel Spoke">></p>
+<<set $south to "[[Back to the Balloon Field->Marshmallow Meadow - Balloon Field]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Crystal Hall - Whisper Alcove
+<<nobr>>
+<p>A small alcove opens off the Crystal Hall. The crystals here are as small as buttons, and they whisper. You cannot make out the words, but they sound friendly.</p>
+<p><<look "Listen to the carved wall" "Drawing - Crystal Whisper">> <<look "Pick up a clear crystal" "Errand - Crystal Lens">></p>
+<<set $south to "[[Back to the Crystal Hall->Crystal Hall]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Drawing - Crystal Whisper [collect]
+<<addCollect "draw" "Crystal Whisper">>
+<<nobr>>
+<p>The crystals have grown a picture on the wall, line by line. It shows a long ship, a small light and a round hill with a flag. Under it, in whisper letters, is one word: <em>Someday.</em></p>
+<p>You hum back. The picture glows once, softly, and then it is still.</p>
+<</nobr>>
+
+:: Recipe - Sugar Bread [collect]
+<<addCollect "recipe" "Sugar Bread">>
+<<nobr>>
+<p>A folded card, edges soft from use. <em>Sugar Bread: two spoons of sugar, one cup of patience. Do not rush the rise.</em> A small drawing shows a loaf with a smile.</p>
+<</nobr>>
+
+:: Recipe - Crumb Cake [collect]
+<<addCollect "recipe" "Crumb Cake">>
+<<nobr>>
+<p>A card in Baker Pim's round writing. <em>Crumb Cake: save every crumb you can. Press them into a pan with butter and love. Bake until golden.</em> A drawing shows a happy ant wearing a hat.</p>
+<</nobr>>
+
+:: Recipe - Wafer Crisps [collect]
+<<addCollect "recipe" "Wafer Crisps">>
+<<nobr>>
+<p>A neat card from Mr. Wafer. <em>Wafer Crisps: roll thin, bake light, share warm.</em> A tiny picture shows a cart with a straight wheel.</p>
+<</nobr>>
+
+:: Recipe - Jelly Jam [collect]
+<<addCollect "recipe" "Jelly Jam">>
+<<nobr>>
+<p>A card with sticky fingerprints. <em>Jelly Jam: mash the berries, stir for one song, and lick the spoon. Always lick the spoon.</em> A purple smudge on the corner is probably plum.</p>
+<</nobr>>
+
+:: Errand - Mitten Clue [errand]
+<<nobr>>
+<<errandStart "mittenThread">>
+<p>A bit of red wool is caught on the stall post. It is soft and a little frayed, like the end of a mitten. The thread runs across the lane and into the trees.</p>
+<p>Someone has lost a mitten. You tuck the thread end in your pocket so it can lead you. You think it goes toward the old oak.</p>
+<</nobr>>
+
+:: Errand - Red Thread [errand]
+<<nobr>>
+<<if setup.errand.stage("mittenThread") == 1>>
+<<errandStage "mittenThread" 2>>
+<p>The thread ends at the knothole, tied in a small bow. A tag hangs from the bow. It says: <em>For someone with cold paws. Please return to the snowy place.</em></p>
+<p>You do not know a snowy place yet. Maybe you will find one on your journey. You keep the thread safe.</p>
+<<else>>
+<p>A red thread is tied to the knothole in a small bow. It runs back toward the lane. Somebody is missing a mitten.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Crystal Lens [errand]
+<<nobr>>
+<<errandStart "hollisLens">>
+<<run setup.bit.add("flag", "crystalLens")>>
+<p>The crystal is as small as a button and clear as water. Look through it, and far things look near. You can see a tiny hill and a flag.</p>
+<p>It would make a fine lens for a lamp. You tuck it away until you meet someone who needs light.</p>
+<</nobr>>
+
+:: Errand - Troll Asks for Seeds [errand]
+<<nobr>>
+<<errandStart "trollSeeds">>
+<p>“I want a little garden by my bridge,” Thistlebump says. “A garden needs seeds. Seeds from faraway places are the best kind. Bring me one from every land you visit.”</p>
+<p>He holds out a cracked teacup for the soil. “I will keep this ready.”</p>
+<</nobr>>
+
+:: Errand - Book in the Oak [errand]
+<<nobr>>
+<<if setup.errand.stage("bookOak") == 0>>
+<<errandStart "bookOak">>
+<<errandStage "bookOak" 2>>
+<p>A small blue book sits on the shelf, just right for a mouse. A stamp inside says: <em>Overdue. Please return to the Backwards Library.</em></p>
+<p>You carefully take it. Somebody there must be missing it.</p>
+<<else>>
+<p>The blue book is with you already. You hope the library will be glad to see it.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Fudge Needs a Float [errand]
+<<nobr>>
+<<errandStart "float">>
+<p>“The Parade of Pies is next week!” says Mayor Fudge. “My float is ready, except for a wheel. A round sugar wheel, if you please. The Packing Shed in the meadow might have one.”</p>
+<</nobr>>
+
+:: Errand - Float Sugar Wheel [errand]
+<<nobr>>
+<<if setup.errand.stage("float") == 1>>
+<<errandStage "float" 2>>
+<p>Under a pile of rope sits a round sugar wheel. It is perfect, shiny and crunchy at the rim. You roll it out carefully.</p>
+<<elseif setup.errand.stage("float") gte 2 or setup.errand.isDone("float")>>
+<p>The crate is empty now. The sugar wheel is already on its way.</p>
+<<else>>
+<p>A round sugar wheel sits in the crate. It looks like it belongs to a parade. You leave it for now. Someone may ask for it.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Pim's Trail Start [errand]
+<<nobr>>
+<<errandStart "pimTrail">>
+<p>“I have lost a sack of flour,” says Baker Pim. “It had a tiny hole. It left a sugar trail behind it. Ants love sugar. Maybe they know where it went.”</p>
+<</nobr>>
+
+:: Errand - Pim's Trail Crumbs [errand]
+<<nobr>>
+<<if setup.errand.stage("pimTrail") == 1>>
+<<errandStage "pimTrail" 2>>
+<p>The ants wave their flags and march away. You follow them across the path and through the grass. The line leads east, toward a gleam of red and white water.</p>
+<<elseif setup.errand.stage("pimTrail") gte 2 or setup.errand.isDone("pimTrail")>>
+<p>The ants march on toward the pond. They know where they are going.</p>
+<<else>>
+<p>The ants march along in their tidy line. They look busy. You wave. Several wave back.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Pim's Trail Pond [errand]
+<<nobr>>
+<<if setup.errand.stage("pimTrail") == 2>>
+<<errandStage "pimTrail" 3>>
+<p>The sugar trail ends at the reeds. A flour sack is snagged there, with a tiny hole in the corner. The ants are having a picnic nearby. You lift the sack out gently.</p>
+<<elseif setup.errand.stage("pimTrail") gte 3 or setup.errand.isDone("pimTrail")>>
+<p>The reeds nod in the breeze. The ants are done with their picnic, and the sack is in good hands.</p>
+<<else>>
+<p>The reeds whisper in the wind. A few sugar crumbs lie at their feet. It looks like something sweet came this way.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Pim's Trail End [errand]
+<<nobr>>
+<<errandDone "pimTrail">>
+<p>Baker Pim hugs the flour sack like an old friend. “You found it! Every crumb of it!” She pats your head and presses a card into your hand.</p>
+<<include "Recipe - Crumb Cake">>
+<<warm "pim">><<nudge "kind" 1>>
+<</nobr>>
+
+:: Errand - Wobbly Wheel [errand]
+<<nobr>>
+<<errandStart "wobblyWheel">>
+<p>“My cart wheel wobbles,” says Mr. Wafer. “It needs a strong new spoke and a drop of oil. The Packing Shed has tools. The Jam Jar Cellar has a squeaky shelf wheel, and where there is squeak there is oil.”</p>
+<</nobr>>
+
+:: Errand - Wheel Spoke [errand]
+<<nobr>>
+<<set _w to setup.errand.stage("wobblyWheel")>>
+<<if _w == 1>>
+<<errandStage "wobblyWheel" 2>>
+<p>In the tool drawer lies a strong wooden spoke, just the right size. You tuck it in your pocket for Mr. Wafer.</p>
+<<elseif _w == 3>>
+<<errandStage "wobblyWheel" 4>>
+<p>In the tool drawer lies a strong wooden spoke, just the right size. Now you have the oil and the spoke.</p>
+<<elseif _w == 2 or _w == 4 or setup.errand.isDone("wobblyWheel")>>
+<p>You already took the spoke. The drawer holds only nails and string.</p>
+<<else>>
+<p>The drawer holds nails, string and a nice strong spoke. Maybe someone could use it.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Wheel Oil [errand]
+<<nobr>>
+<<set _w to setup.errand.stage("wobblyWheel")>>
+<<if _w == 1>>
+<<errandStage "wobblyWheel" 3>>
+<p>You dab a drop of oil from the squeaky wheel into a tiny bottle. The shelf stops squeaking. It almost sighs.</p>
+<<elseif _w == 2>>
+<<errandStage "wobblyWheel" 4>>
+<p>You dab a drop of oil from the squeaky wheel into a tiny bottle. Now you have the spoke and the oil.</p>
+<<elseif _w == 3 or _w == 4 or setup.errand.isDone("wobblyWheel")>>
+<p>The shelf wheel rolls without a sound now. You already have your drop of oil.</p>
+<<else>>
+<p>The shelf wheel squeaks when it turns. A little oil would help it. You tuck the thought away.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Wheel Rolling [errand]
+<<nobr>>
+<<errandDone "wobblyWheel">>
+<p>Mr. Wafer fits the spoke and a drop of oil. The wheel spins smooth and quiet. “It rolls like a song!” he cries. He tips his hat and gives you a card.</p>
+<<include "Recipe - Wafer Crisps">>
+<<warm "wafer">><<nudge "kind" 1>>
+<</nobr>>
+
+:: Errand - Hide and Seek 1 [errand]
+<<nobr>>
+<<errandStart "hideSeek">>
+<p>Little Jelly covers her eyes. “Count to ten, and then find me!” She peeks through her fingers. “Hint one: look up high, where the chimneys puff.”</p>
+<p>She giggles and runs off.</p>
+<</nobr>>
+
+:: Errand - Hide and Seek 2 [errand]
+<<nobr>>
+<<if setup.errand.stage("hideSeek") == 1>>
+<<errandStage "hideSeek" 2>>
+<p>Under a chimney pot, you find a folded note. <em>Not here! Where does a shout come back to you? Look there.</em> You think of the well.</p>
+<<elseif setup.errand.stage("hideSeek") gte 2 or setup.errand.isDone("hideSeek")>>
+<p>The chimney puffs sweet smoke. The note says to try the well, so that is where you are headed.</p>
+<<else>>
+<p>The chimney puffs sweet smoke. A rooftop is a fine place to hide, if anyone were hiding.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Hide and Seek 3 [errand]
+<<nobr>>
+<<if setup.errand.stage("hideSeek") == 2>>
+<<errandStage "hideSeek" 3>>
+<p>You lean over the well. “Jelly!” you call. “...elly... elly...” A paper boat floats on the water. <em>Warmer! Now sit where the children sit.</em></p>
+<<elseif setup.errand.stage("hideSeek") gte 3 or setup.errand.isDone("hideSeek")>>
+<p>The paper boat bobs on the water. It points toward the schoolhouse.</p>
+<<else>>
+<p>You peer into the well. A paper boat bobs on the water, the way a boat does when somebody has been playing.</p>
+<</if>>
+<</nobr>>
+
+:: Errand - Hide and Seek Found [errand]
+<<nobr>>
+<<if setup.errand.stage("hideSeek") == 3>>
+<<errandDone "hideSeek">>
+<<addSeed "jelly">>
+<<warm "jelly">>
+<p>You peek behind the slate. There sits Jelly with her knees tucked up. “You found me!” she squeals. “Nobody ever finds me. You are very good.”</p>
+<p>She whispers that a gap behind the stove holds a nest of paper stars. It is her secret place.</p>
+<<include "Choice - Keep the Secret">>
+<<elseif setup.errand.isDone("hideSeek")>>
+<p>Nobody is hiding behind the slate now. The paper stars glint from the gap by the stove. You remember where they are.</p>
+<<else>>
+<p>The slate is big and black. Behind it, there is only dust and one lost chalk. Somebody could hide here, but nobody is.</p>
+<</if>>
+<</nobr>>
+
+:: Choice - Keep the Secret [choice]
+<<nobr>>
+<<choose "keepSecret">>
+<<opt "a" "Tell the others">>“Everyone should see the stars!” you say. Jelly beams. By night the whole hamlet is gazing at paper stars together.<<nudge "kind" 1>>
+<<opt "b" "Keep it secret">>You press a finger to your lips. Jelly nods hard. A secret between friends is a warm thing to carry.<<nudge "curious" 1>>
+<<opt "c" "Give them a hint">>“There might be stars somewhere,” you tell the others, grinning. Soon a big game of seek begins, and everybody laughs.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+
+:: Dialog - Marzipan Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "marz2")>>
+<<if _new>><<visit "marzipan">><</if>>
+<<if _new>>
+<p>Madam Marzipan leans close. “Little grey scouts,” she whispers. “They watch the lane from behind the fence. They are shy, not wicked. Leave a sweet at their lookout and they leave you be.”</p>
+<<else>>
+<p>“Still thinking of the grey scouts?” she asks. “A sweet and a smile, dear. That is all they need.”</p>
+<</if>>
+<<if setup.chose("shortcutScenic") == "a">><p>She picks toffee off your sleeve. “The tunnel? Quick, but sticky!”</p>
+<<elseif setup.chose("shortcutScenic") == "b">><p>“You look rested,” she says. “The scenic way is good for the soul.”</p>
+<<elseif setup.chose("shortcutScenic") == "c">><p>“You raced the toffee?” she says. “Brave and quick. I like that in a trader.”</p><</if>>
+<p>“If you ever need a clear crystal, try the whisper corner of the Crystal Hall. They grow nicely there.”</p>
+<</nobr>>
+
+:: Dialog - Marzipan Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "marz3")>>
+<<if _new>><<visit "marzipan">><<warm "marzipan">><</if>>
+<<if _new>>
+<p>“Three fair trades,” says Madam Marzipan. “That makes you family, dear. Family gets the secret of my sugar bread.”</p>
+<p>She presses a card into your hand and winks.</p>
+<<else>>
+<p>“Do not rush the rise,” she says again. “That is the whole secret.”</p>
+<</if>>
+<<include "Recipe - Sugar Bread">>
+<</nobr>>
+
+:: Dialog - Thistlebump Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "thistle2")>>
+<<if _new>><<visit "troll">><</if>>
+<<set _s to setup.errand.stage("trollSeeds")>>
+<<if _s == 0>>
+<<include "Errand - Troll Asks for Seeds">>
+<<elseif _s == 1>>
+<p>“Any seeds yet?” Thistlebump asks. “The candy lands may have one growing. Gumdrops like to grow in rows.”</p>
+<<elseif _s == 2>>
+<p>“You have a seed!” Thistlebump says. “Please hand it over when you are ready.”</p>
+<<else>>
+<p>Thistlebump pats the teacup. A sprout has come up. “It likes company,” he says. “More seeds, when you find them.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Thistlebump Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "thistle3")>>
+<<if _new>><<visit "troll">><</if>>
+<<if setup.errand.stage("trollSeeds") == 2>>
+<<errandStage "trollSeeds" 3>>
+<<warm "troll">>
+<p>Thistlebump takes the seed in two huge fingers. He settles it in the cracked teacup and pats the soil. “My very first toll was a smile,” he chuckles. “Now my first seed is a gumdrop.”</p>
+<p>“A friend of mine up high flies moon kites,” he adds. “A kite can carry a note to faraway friends. Look for a house in the branches.”</p>
+<<else>>
+<p>Thistlebump smiles at the teacup. “It is a good start,” he says. “Come back with more seeds from far places.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Fudge Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "fudge2")>>
+<<if _new>><<visit "fudge">><</if>>
+<<set _s to setup.errand.stage("float")>>
+<<if _s == 0>>
+<<include "Errand - Fudge Needs a Float">>
+<<elseif _s == 1>>
+<p>“Still no wheel?” Mayor Fudge sighs. “Try the Packing Shed by the balloon. It is full of useful things.”</p>
+<<elseif _s == 2>>
+<p>“You have the wheel!” Mayor Fudge cries. “Please do come and tell me so.”</p>
+<<else>>
+<p>Mayor Fudge tips his icing hat. “The parade was grand. Thank you again.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Fudge Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "fudge3")>>
+<<if _new>><<visit "fudge">><</if>>
+<<if setup.errand.stage("float") == 2>>
+<<errandDone "float">>
+<<warm "fudge">>
+<p>Mayor Fudge rolls the sugar wheel onto the float. It fits perfectly. “The Parade of Pies shall roll!” he cheers.</p>
+<p>Then he lowers his voice. “I hear the Castle bells have been quiet since the Crown went away. Finding it would make a lot of people happy.”</p>
+<<else>>
+<p>“Pie after pie, all down the street!” says Mayor Fudge. “Best parade ever.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Pim Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "pim2")>>
+<<if _new>><<visit "pim">><</if>>
+<<set _s to setup.errand.stage("pimTrail")>>
+<<if _s == 0>>
+<<include "Errand - Pim's Trail Start">>
+<<elseif _s == 1>>
+<p>“The ants are on the Crumb Trail,” says Baker Pim. “Watch where they carry the crumbs.”</p>
+<<elseif _s == 2>>
+<p>“Follow them to the end,” says Baker Pim. “Ants always finish what they start.”</p>
+<<elseif _s == 3>>
+<<include "Errand - Pim's Trail End">>
+<<else>>
+<p>“Crumb cake for everyone!” says Baker Pim. “The sack is safe, and so are you.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Wafer Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "wafer2")>>
+<<if _new>><<visit "wafer">><</if>>
+<<set _s to setup.errand.stage("wobblyWheel")>>
+<<if _s == 0>>
+<<include "Errand - Wobbly Wheel">>
+<<elseif _s lt 4 and _s gt 0>>
+<p>“Still wobbling,” Mr. Wafer says, patting his cart. “A strong spoke and a drop of oil, that is all I need.”</p>
+<<elseif _s == 4>>
+<<include "Errand - Wheel Rolling">>
+<<else>>
+<p>Mr. Wafer rolls his cart down the lane. It does not wobble even once. “Smooth as butter,” he says.</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Jelly Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "jelly2")>>
+<<if _new>><<visit "jelly">><</if>>
+<<set _s to setup.errand.stage("hideSeek")>>
+<<if _s == 0>>
+<<include "Errand - Hide and Seek 1">>
+<<elseif _s == 1>>
+<p>Little Jelly's voice floats down from somewhere. “Look up high! Where the chimneys puff!”</p>
+<<elseif _s == 2>>
+<p>“Try the well!” whispers a voice. “Shout and see what comes back.”</p>
+<<elseif _s == 3>>
+<p>“Warm, warm, warm!” whispers a voice. “Where do the children sit?”</p>
+<<else>>
+<p>“Again, again!” Little Jelly cries. “But you have to count slower this time.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Tuft Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "tuft2")>>
+<<if _new>><<visit "tuft">><</if>>
+<<if _new>>
+<p>Tuft's big tail curls. “A secret,” he whispers. “Inside the oak there is a hole that is a tiny library. One book on the third shelf has been overdue for a very long time. It is blue.”</p>
+<p>“Somebody should take it back. I am too shy to ask.”</p>
+<<else>>
+<p>“The blue book,” Tuft reminds you softly. “Third shelf. Through the knothole.”</p>
+<</if>>
+<</nobr>>

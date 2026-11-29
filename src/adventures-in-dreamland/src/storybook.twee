@@ -1,0 +1,321 @@
+:: M8 Storybook Styles [stylesheet]
+/* ===== M8: The Storybook Wood (Act VII) ===== */
+.page-card { display: inline-block; min-width: 4.5em; text-align: center; padding: .1em .6em; margin: .15em; border-radius: .3em; background: #f5ead0; color: #3b2a14; font-weight: bold; box-shadow: 1px 2px 0 rgba(0, 0, 0, .3); }
+.book-page { background: rgba(245, 234, 208, .15); border-left: 5px solid #c9a96b; padding: .4em .8em; margin: .5em 0; }
+.free-ending { width: 100%; min-height: 5em; font-size: 1.05em; padding: .4em .6em; border-radius: 8px; }
+:: Storybook Wood - Arrival
+<<nobr>>
+<<set $woodMet to 1>>
+<<if $sorrelIslandReunion == 1>><p>Sorrel carries you through the book door. Pages flutter like leaves.</p><<else>><p>You step through the book door. Pages flutter like leaves.</p><</if>>
+<p>Tall trees stand like open books. Paths curl across the ground as if a pencil drew them.</p>
+<p>A round worm in tiny glasses peeks from a page. “Oh! A reader! I am Bartholomew Bookworm. I tell the tales here. But I have lost my place, and the stories will not end.”</p>
+<<set $north to "[[Follow Bartholomew into the Wood->Storybook Wood Clearing]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Storybook Wood Clearing
+<<nobr>>
+<<set $woodMet to 1>>
+<p>The clearing is a round page, wide and soft. A tall violet lantern stands at its edge. It is dark.</p>
+<<if $storybookDone == 1>>
+<p>The Storyteller's Lantern shines violet now. Every tale in the wood has an ending.</p>
+<<else>>
+<p>Three paths wander off like lines of writing. Each one leads to a tale that is stuck.</p>
+<</if>>
+<<if $builderOrderSolved == 1 and $beanCauseSolved == 1 and $retellSolved == 1>>
+<p>[[Go to the Storyteller's Table->Storybook Wood - Storyteller's Table]]</p>
+<</if>>
+<<if $sorrelIslandReunion == 1>><p>[[Sit with Sorrel and the Pages->Storybook Wood - Sorrel Reads]]</p><</if>>
+<<set $action to [{text: "Talk to Bartholomew", dialog: "Dialog - Talk to Bartholomew", goto: "Storybook Wood Clearing"}]>>
+<<set $north to "[[Builders' Meadow->Builders' Meadow]]">>
+<<set $east to "[[Beanstalk Garden->Beanstalk Garden]]">>
+<<set $west to "[[Gossip Glade->Gossip Glade]]">>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Bartholomew [Dialog]
+<<nobr>>
+<<set $bookwormTalked to 1>>
+<<addClue "bartholomew" "Bartholomew Bookworm lost his place. Three tales are stuck: the Three Builders, the Beanstalk, and the Hooded Girl's walk. Help each one, then write an ending at the Storyteller's Table.">>
+<p>“Every story needs an ending,” says Bartholomew. “Mine lost theirs when I lost my place.”</p>
+<p>“The Three Builders tell the same tale again and again. The beanstalk will not stop growing. And Dame Chatterwing keeps telling the Hooded Girl's walk all wrong.”</p>
+<p>“Help each one. Then come to the Table and write the ending. You may choose it.”</p>
+<</nobr>>
+:: Builders' Meadow
+<<nobr>>
+<<set $buildersMet to 1>>
+<p>Three houses stand in the meadow: one of reeds, one of twigs and one of stone. Three builders sit on a log, dusty and tired.</p>
+<<if $builderOrderSolved == 1>>
+<p>The builders laugh and share bread. The loop is broken, and they are glad.</p>
+<<else>>
+<p>“We build, and the wind comes, and then we start again,” sighs the first. “We cannot remember how it ends.”</p>
+<</if>>
+<<set $action to [{text: "Talk to the Builders", dialog: "Dialog - Talk to the Builders", goto: "Builders' Meadow"}]>>
+<<set $north to "[[Go to the Story Stones->Builders' Meadow - Story Stones]]">>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to the Builders [Dialog]
+<<nobr>>
+<<addClue "builders" "The Three Builders repeat one tale forever. Put its events in the right order and the loop will break.">>
+<p>“We are the Three Builders,” says the tallest. “Our tale has a few big moments. Plan, build, wind, hide, cheer.”</p>
+<p>“But the moments got shuffled. Now we start over each time. Please, can you set them in order?”</p>
+<p>“The Story Stones to the north hold our moments.”</p>
+<</nobr>>
+:: Builders' Meadow - Story Stones
+<<nobr>>
+<p>Flat stones sit in a ring. Each stone has a picture painted on it. A little breeze tugs at them.</p>
+<<if $builderOrderSolved != 1>>
+<p>The stones are mixed up. Put them in the order of the tale.</p>
+<<else>>
+<p>The stones lie in a neat line. The tale has a happy end.</p>
+<</if>>
+<<set $action to []>>
+<<if $builderOrderSolved != 1>><<set $action.push({text: "Order the Story Stones", dialog: "Dialog - Order the Story", goto: "Builders' Meadow - Story Stones"})>><</if>>
+<<if $builderOrderSolved == 1 and $builderLoopSolved != 1>><<set $action.push({text: "Count the Loop", dialog: "Dialog - Count the Loop", goto: "Builders' Meadow - Story Stones"})>><</if>>
+<<set $south to "[[Back to the Meadow->Builders' Meadow]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Order the Story [Dialog]
+<<nobr>>
+<<answerbox "builderorder" `{answers: setup.isCozy() ? ["build wind hide"] : ["plan build wind hide cheer"], type: "seq", vocab: ["plan", "build", "wind", "hide", "cheer"], hints: ["Think about what happens first, next and last. A storm cannot come before the houses.", setup.isCozy() ? "They build first. Then the wind blows. Then they hide." : "They plan first. Cheering comes when the wind is gone, so it is last.", setup.isCozy() ? "The answer is: build, wind, hide." : "The answer is: plan, build, wind, hide, cheer."]}`>>
+<<if setup.isCozy()>>
+<p>Three stones are mixed up:</p>
+<p><span class="page-card">hide</span> <span class="page-card">build</span> <span class="page-card">wind</span></p>
+<p>The builders <strong>build</strong> houses, a <strong>wind</strong> blows, and they <strong>hide</strong>. Type the words in story order.</p>
+<<else>>
+<p>Five stones are mixed up:</p>
+<p><span class="page-card">wind</span> <span class="page-card">cheer</span> <span class="page-card">plan</span> <span class="page-card">hide</span> <span class="page-card">build</span></p>
+<p>Type the words in story order, from first to last. The last stone is the ending that the tale has been missing.</p>
+<</if>>
+<<onright>>
+<<set $builderOrderSolved to 1>><<addClue "builderOrder" "A story has an order: what happens first, then next, then last. Without an ending, a tale can loop.">>The stones click into a line. The builders cheer, and the tale ends at last. Close this window to go on.
+<<onwrong>>
+Not quite. Ask yourself: what must happen before what?
+<</answerbox>>
+<</nobr>>
+:: Dialog - Count the Loop [Dialog]
+<<nobr>>
+<<answerbox "builderloop" `{answers: ["3"], type: "digits", master: true, hints: ["Write the events in a row: plan, build, wind, hide. Then write them again, and again.", "Number them. Events 3, 7 and 11 are all wind.", "Count the winds in the first 11 events. The answer is: 3."]}`>>
+<p><em>(Master Challenge)</em> Before you fixed it, the tale looped. One loop had four events, in this order: plan, build, wind, hide. Then it began again.</p>
+<p>The loop ran 11 events in all. How many times did the wind blow?</p>
+<<onright>>
+<<set $builderLoopSolved to 1>><<addDeed "loopBreaker" "Loop Breaker" "You counted a tale that went around in circles.">>The builders clap. “So that is how we got dizzy!” they say. Close this window to go on.
+<<onwrong>>
+Write out all 11 events in a list. Then count the winds.
+<</answerbox>>
+<</nobr>>
+:: Beanstalk Garden
+<<nobr>>
+<<set $gardenerMet to 1>>
+<p>A garden of giant leaves grows here. In the middle, a beanstalk rises past the clouds, and keeps rising.</p>
+<<if $beanCauseSolved == 1>>
+<p>The stalk has stopped. Its top rests among the clouds, green and calm. The Gardener tips her hat to you.</p>
+<<else>>
+<p>A gardener in a wide straw hat wrings her hands. “It grows an inch every minute. Soon it will tickle the moon!”</p>
+<</if>>
+<<set $action to [{text: "Talk to the Gardener", dialog: "Dialog - Talk to the Gardener", goto: "Beanstalk Garden"}]>>
+<<set $north to "[[Go to the Tall Roots->Beanstalk Garden - Tall Roots]]">>
+<<set $west to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to the Gardener [Dialog]
+<<nobr>>
+<<addClue "gardener" "The Beanstalk Gardener cannot stop the stalk. It grows because of something that happens first. Find the cause, and the growing will stop.">>
+<p>“I am the Beanstalk Gardener,” she says. “I planted one small bean. Now look at it!”</p>
+<p>“Something makes it grow, and I cannot see what. Everything that happens has a reason. If we find the cause, we can stop the effect.”</p>
+<p>“Look at the Tall Roots to the north. The clues are there.”</p>
+<</nobr>>
+:: Beanstalk Garden - Tall Roots
+<<nobr>>
+<p>The roots are as thick as barrels. A small sign hangs on one root. Beside it hangs a brass bell, tied with string.</p>
+<<if $beanCauseSolved != 1>>
+<p>The sign lists what makes the stalk grow.</p>
+<<else>>
+<p>The sign now says: “Stopped, with thanks.”</p>
+<</if>>
+<<set $action to []>>
+<<if $beanCauseSolved != 1>><<set $action.push({text: "Read the Sign", dialog: "Dialog - Why It Grows", goto: "Beanstalk Garden - Tall Roots"})>><</if>>
+<<if $beanCauseSolved == 1 and $beanChainSolved != 1>><<set $action.push({text: "Measure the Stalk", dialog: "Dialog - Measure the Stalk", goto: "Beanstalk Garden - Tall Roots"})>><</if>>
+<<set $south to "[[Back to the Garden->Beanstalk Garden]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Why It Grows [Dialog]
+<<nobr>>
+<<answerbox "beancause" `{answers: ["2"], type: "digits", hints: ["Start with the sign. What makes the stalk grow? Then ask what makes that happen.", setup.isCozy() ? "The can pours when it is tipped. Which choice keeps it from tipping?" : "The weathercock turns the wind. The wind rings the bell. The bell grows the stalk. The Gardener can reach only the weathercock.", "The answer is: 2."]}`>>
+<<if setup.isCozy()>>
+<p>The sign says: <em>The stalk grows each time the watering can pours. The can pours when it is tipped.</em></p>
+<p>What should the Gardener do?</p>
+<p>1. Cheer for the stalk.<br>2. Stand the can upright.<br>3. Paint the leaves.</p>
+<<else>>
+<p>The sign says: <em>The stalk grows each time the bell rings. The bell rings when the wind blows. The wind blows when the weathercock turns.</em></p>
+<p>The bell hangs in the clouds, where no one can reach it. What should the Gardener do?</p>
+<p>1. Pick the beans.<br>2. Tie down the weathercock.<br>3. Ask the stalk to stop.<br>4. Climb up and stop the bell.</p>
+<</if>>
+<p>Type the number of your choice.</p>
+<<onright>>
+<<set $beanCauseSolved to 1>><<addClue "beanCause" "Find the cause and you can stop the effect. Follow the chain back to the first thing that happens.">>The Gardener does it. The growing slows, and slows, and stops. The stalk gives a happy rustle. Close this window to go on.
+<<onwrong>>
+Not that one. Which choice stops the thing that starts it all?
+<</answerbox>>
+<</nobr>>
+:: Dialog - Measure the Stalk [Dialog]
+<<nobr>>
+<<answerbox "beanchain" `{answers: ["34"], type: "digits", master: true, hints: ["Work out how much it grows in one gust. Then use all four gusts.", "One gust rings the bell 2 times. Each ring adds 3 feet. So one gust adds 6 feet.", "Four gusts add 24 feet. Add the first 10 feet. The answer is: 34."]}`>>
+<p><em>(Master Challenge)</em> Before it stopped, the stalk was 10 feet tall. Then four gusts of wind blew. Each gust rang the bell 2 times. Each ring made the stalk grow 3 feet.</p>
+<p>How many feet tall was the stalk after the four gusts?</p>
+<<onright>>
+<<set $beanChainSolved to 1>><<addDeed "stalkMeasurer" "Stalk Measurer" "You followed a chain of causes to measure a very tall plant.">>The Gardener writes “34” on the sign. “Now I will know when a gust is coming,” she says. Close this window to go on.
+<<onwrong>>
+Do it in steps: rings per gust, feet per gust, then all four gusts.
+<</answerbox>>
+<</nobr>>
+:: Gossip Glade
+<<nobr>>
+<<set $gossipMet to 1>>
+<p>Leafy benches circle a mossy stage. On the highest branch sits a magpie in a feathered shawl. She is telling a tale to anyone who will listen.</p>
+<<if $retellSolved == 1>>
+<p>“Oh, I was mixed up,” she says, blushing. “Thank you, dear. I will tell it right from now on.”</p>
+<<else>>
+<p>“I am Dame Chatterwing,” she calls. “I know every tale. Ask me anything! Well, I may have a few small details wrong.”</p>
+<</if>>
+<<set $action to [{text: "Talk to Dame Chatterwing", dialog: "Dialog - Talk to Chatterwing", goto: "Gossip Glade"}]>>
+<<set $north to "[[Follow the Little Path->Gossip Glade - Hooded Girl's Path]]">>
+<<set $east to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Talk to Chatterwing [Dialog]
+<<nobr>>
+<<addClue "chatterwing" "Dame Chatterwing tells tales with mistakes. The Hooded Girl knows the true story. Compare what is told with what is true.">>
+<p>“The Hooded Girl is my favorite tale,” says Dame Chatterwing. “I tell it every day.”</p>
+<p>“Some folks say I get it wrong. Pish! If you can catch a mistake, I will gladly stop.”</p>
+<p>“The Girl herself is on the little path. She has the true page.”</p>
+<</nobr>>
+:: Gossip Glade - Hooded Girl's Path
+<<nobr>>
+<<set $girlMet to 1>>
+<p>A narrow path winds between mossy stones. A girl in a green hood sits on a stump, a basket in her lap. A real book page rests beside her.</p>
+<<if $retellSolved != 1>>
+<p>“That tale is not quite right,” she says kindly. “I have the true page here. Will you compare them?”</p>
+<<else>>
+<p>“Now the tale is right,” says the Hooded Girl, smiling under her hood.</p>
+<</if>>
+<<set $action to []>>
+<<if $retellSolved != 1>><<set $action.push({text: "Compare the Tales", dialog: "Dialog - Spot the Mistake", goto: "Gossip Glade - Hooded Girl's Path"})>><</if>>
+<<if $retellSolved == 1 and $retellMasterSolved != 1>><<set $action.push({text: "Check the Long Retelling", dialog: "Dialog - Spot the Mistakes", goto: "Gossip Glade - Hooded Girl's Path"})>><</if>>
+<<set $south to "[[Back to the Glade->Gossip Glade]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Spot the Mistake [Dialog]
+<<nobr>>
+<<answerbox "retellmistake" `{answers: setup.isCozy() ? ["2"] : ["3"], type: "digits", hints: ["Read the true page. Then read each line of the retelling. Which line says something different?", setup.isCozy() ? "The true page says her basket held pears." : "The true page says she crossed the stream on a log bridge.", setup.isCozy() ? "Line 2 says apples. The answer is: 2." : "Line 3 says stepping stones. The answer is: 3."]}`>>
+<<if setup.isCozy()>>
+<div class="book-page"><strong>The true page:</strong> The Hooded Girl wore a green hood. Her basket was full of pears. She walked to see her aunt.</div>
+<p><strong>Dame Chatterwing's retelling:</strong></p>
+<p>1. A girl in a green hood walked through the wood.<br>2. Her basket was full of apples.<br>3. She went to see her aunt.</p>
+<<else>>
+<div class="book-page"><strong>The true page:</strong> The Hooded Girl wore a green hood. Her basket was full of pears. She crossed the stream on a log bridge. She reached her aunt's blue cottage before sunset.</div>
+<p><strong>Dame Chatterwing's retelling:</strong></p>
+<p>1. A girl in a green hood set off with her basket of pears.<br>2. She came to a stream.<br>3. She hopped across on stepping stones.<br>4. She reached her aunt's blue cottage before sunset.</p>
+<</if>>
+<p>Which line is wrong? Type its number.</p>
+<<onright>>
+<<set $retellSolved to 1>><<addClue "retellMistake" "To check a retelling, hold it up against the true page and look for lines that do not match.">>“Oh my!” cries Dame Chatterwing. “So it was!” She fixes her shawl and tells it again, correctly. Close this window to go on.
+<<onwrong>>
+Compare one line at a time with the true page.
+<</answerbox>>
+<</nobr>>
+:: Dialog - Spot the Mistakes [Dialog]
+<<nobr>>
+<<answerbox "retellmaster" `{answers: ["3 5 6"], type: "set", vocab: ["1", "2", "3", "4", "5", "6"], master: true, hints: ["Read the true page. Check each line against it, one by one. Some lines are right.", "The Girl set out at dawn, took the stream path, met a goat, and stayed the night.", "Lines 3, 5 and 6 do not match. The answer is: 3 5 6."]}`>>
+<p><em>(Master Challenge)</em> The Girl made a second trip.</p>
+<div class="book-page"><strong>The true page:</strong> She set out at dawn with a lantern. She took the path by the stream. She met a friendly goat. Her aunt gave her a honey cake. She stayed the night at her aunt's.</div>
+<p><strong>The long retelling:</strong></p>
+<p>1. As the sun came up, she set out.<br>2. She carried a lantern.<br>3. She took the road over the hill.<br>4. A friendly goat said hello.<br>5. Her aunt gave her a pear tart.<br>6. She hurried home and slept in her own bed.</p>
+<p>Which lines do not match the true page? Type the numbers.</p>
+<<onright>>
+<<set $retellMasterSolved to 1>><<addDeed "truthSpotter" "Truth Spotter" "You found three mistakes in a long retelling.">>The Hooded Girl nods. “Sharp eyes,” she says. “Dame Chatterwing, you have been told.” The magpie bows. Close this window to go on.
+<<onwrong>>
+There is more than one mistake. Check every line, then list them all.
+<</answerbox>>
+<</nobr>>
+:: Storybook Wood - Storyteller's Table
+<<nobr>>
+<<set $tableMet to 1>>
+<p>A long table of pale wood stands in a ring of trees. The Builders, the Gardener and the Hooded Girl have come. Bartholomew Bookworm sits on a cushion, a pencil as tall as himself in his arms.</p>
+<<if $storybookDone == 1>>
+<p>The ending is written. The Storyteller's Lantern glows on the table.</p>
+<<set $north to "[[Look at the Lantern->Storybook Wood - Lantern Lit]]">>
+<<else>>
+<p>“We found our places,” says Bartholomew. “Now our tale needs an ending. How shall it end? There is no wrong choice.”</p>
+<p><<link "Everyone shares a big picnic.">><<set $storyEnding to "picnic">><<goto "Storybook Wood - Lantern Lit">><</link>></p>
+<p><<link "They set sail on a new adventure.">><<set $storyEnding to "sail">><<goto "Storybook Wood - Lantern Lit">><</link>></p>
+<p><<link "They sing together by a warm light.">><<set $storyEnding to "song">><<goto "Storybook Wood - Lantern Lit">><</link>></p>
+<p><<link "They fall asleep, and dream of tomorrow.">><<set $storyEnding to "dream">><<goto "Storybook Wood - Lantern Lit">><</link>></p>
+<</if>>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Storybook Wood - Lantern Lit
+<<nobr>>
+<<if $storybookDone != 1>>
+<<set $storybookDone to 1>>
+<<lightLantern "Storyteller\u2019s Lantern">>
+<<addStar "storytellerLantern" "You lit the Storyteller's Lantern">>
+<<addDeed "storytellerLantern" "Story Finisher" "You helped the tales of the wood find their endings and lit the Storyteller's Lantern.">>
+<<addClue "myEnding" "You chose how the Storybook Wood tale ended. Every ending is a good one.">>
+<</if>>
+<p>The pencil scratches. The last page turns. Bartholomew reads the new ending aloud.</p>
+<<if $storyEnding == "picnic">>
+<p>“And everyone shared a big picnic, with pears and honey cake. The crumbs were for the birds.”</p>
+<<elseif $storyEnding == "sail">>
+<p>“And they built a little boat of reeds and twigs. They set sail for a new tale.”</p>
+<<elseif $storyEnding == "song">>
+<p>“And they sang together by a warm light. The sound rolled over the wood like a blanket.”</p>
+<<else>>
+<p>“And they all fell asleep, and dreamed of tomorrow. Tomorrow was kind.”</p>
+<</if>>
+<p>The Storyteller's Lantern flickers, and then glows violet. Pages rustle in every tree.</p>
+<<if $mode == "brave" and $freeEnding == "">><p>[[Write your own ending, too->Storybook Wood - Free Ending]]</p><</if>>
+<<set $north to "[[Say Goodbye to the Wood->Storybook Wood - Departure]]">>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Storybook Wood - Free Ending
+<<nobr>>
+<p>Bartholomew hands you the great pencil. “Would you like to write more? Any ending at all. I will keep it in your Journal.”</p>
+<p><em>Your words stay on your own device. Nothing is sent anywhere.</em></p>
+<p><textarea id="free-ending" class="free-ending" maxlength="300" aria-label="Your own ending"></textarea></p>
+<<button "Save My Ending">>
+<<set $freeEnding to $("#free-ending").val().trim().slice(0, 300)>>
+<<if $freeEnding.length > 0>>
+<<addDeed "ownEnding" "Author" "You wrote your own ending for a tale.">>
+<<replace "#fe-result">>Saved to your Journal. Bartholomew reads it twice and smiles.<</replace>>
+<<else>>
+<<replace "#fe-result">>Write a few words first.<</replace>>
+<</if>>
+<</button>>
+<p id="fe-result" role="status"></p>
+<<set $south to "[[Back to the Lantern->Storybook Wood - Lantern Lit]]">>
+<<include Navigation>>
+<</nobr>>
+:: Storybook Wood - Sorrel Reads
+<<nobr>>
+<<set $woodSorrelRead to 1>>
+<p>Sorrel lies in the soft moss with a big book open between his paws. He reads each word with his claw, slowly.</p>
+<p>“Stories are nice,” he says. “They keep friends in them. My old friend told me a story once. I think it had no ending.”</p>
+<p>He looks at you. “Perhaps I will write one. About a dragon, and a friend who came back.”</p>
+<p>You smile. “I would read that.”</p>
+<<set $south to "[[Back to the Clearing->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>
+:: Storybook Wood - Departure
+<<nobr>>
+<<addClue "woodPage" "Journal page, Storybook Wood: every tale needs an ending, and you can help write it. The Storyteller's Lantern shines violet.">>
+<p>The trees close their pages, one by one. The Three Builders wave. The Gardener hands you a single green leaf. The Hooded Girl smiles from under her hood.</p>
+<p>“Come back and read to us,” says Bartholomew. “I will keep your place.”</p>
+<p>Behind you, the Storyteller's Lantern glows. The book door waits.</p>
+<<set $south to "[[Back to the Observatory->Dreamway Observatory]]">>
+<<set $north to "[[Look Around the Wood->Storybook Wood Clearing]]">>
+<<include Navigation>>
+<</nobr>>

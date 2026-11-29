@@ -1,0 +1,560 @@
+:: M0 Systems Script [script]
+/* ===== M0 systems: answer box, hints, stars and deeds, journal, map, play style, saves ===== */
+(function () {
+  'use strict';
+
+  // ---------- small helpers ----------
+  const V = () => State.variables;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const domId = s => String(s).replace(/[^A-Za-z0-9_-]/g, '-');
+  const ensure = (name, init) => { if (V()[name] == null) { V()[name] = init; } return V()[name]; };
+
+  // ---------- play style (Cozy / Brave) ----------
+  setup.mode = () => (V().mode === 'cozy' ? 'cozy' : 'brave');
+  setup.isCozy = () => setup.mode() === 'cozy';
+  setup.setMode = function (m) {
+    V().mode = (m === 'cozy') ? 'cozy' : 'brave';
+    setup.notify('Play style: ' + (V().mode === 'cozy' ? 'Cozy' : 'Brave'));
+  };
+
+  // ---------- stars, deeds, clues ----------
+  setup.addStar = function (key, reason) {
+    const log = ensure('starLog', []);
+    if (log.includes(key)) { return false; }
+    log.push(key);
+    V().stars = (V().stars || 0) + 1;
+    setup.notify('<i class="fas fa-star"></i> Dream Star: ' + esc(reason || 'Well done!'));
+    return true;
+  };
+  setup.addDeed = function (key, title, text) {
+    const deeds = ensure('deeds', []);
+    if (deeds.some(d => d.key === key)) { return false; }
+    deeds.push({ key: key, title: title, text: text || '', step: V().turnCount || 0 });
+    setup.notify('<i class="fas fa-award"></i> Deed: ' + esc(title));
+    return true;
+  };
+  setup.addClue = function (key, text) {
+    const clues = ensure('clues', []);
+    if (clues.some(c => c.key === key)) { return false; }
+    clues.push({ key: key, text: text });
+    setup.notify('<i class="fas fa-book"></i> Added to your Journal');
+    return true;
+  };
+  // Dream Seeds (M10). One seed per kind choice, keyed so it counts only once. They are the gift for Grimble in Act X.
+  setup.addSeed = function (key) {
+    const log = ensure('seedLog', []);
+    if (log.includes(key)) { return false; }
+    log.push(key);
+    V().dreamSeeds = (V().dreamSeeds || 0) + 1;
+    setup.notify('<i class="fas fa-seedling"></i> Dream Seed gathered');
+    return true;
+  };
+  Macro.add('addSeed', { handler() { setup.addSeed(this.args[0]); } });
+  Macro.add('addStar', { handler() { setup.addStar(this.args[0], this.args[1]); } });
+  Macro.add('addDeed', { handler() { setup.addDeed(this.args[0], this.args[1], this.args[2]); } });
+  Macro.add('addClue', { handler() { setup.addClue(this.args[0], this.args[1]); } });
+
+  // ---------- act, lanterns and Nightmare spread ----------
+  // Spread tier 0-3. Acts I-III grow it as the story moves on, realms (acts V-VIII) shrink it
+  // as Dream Lanterns are lit, and the last two acts stay at the top tier.
+  setup.computeSpread = function () {
+    const v = V();
+    const act = v.act || 1;
+    const lit = (v.lanterns || []).length;
+    let base;
+    if (act <= 1) { base = v.sorrelFriendship ? 1 : 0; }
+    else if (act === 2) { base = 1; }
+    else if (act === 3) { base = 2; }
+    else { base = 3; }
+    if (act >= 9) { return 3; }
+    return Math.max(0, Math.min(3, base - lit));
+  };
+  setup.updateSpread = function () { V().nightmareSpread = setup.computeSpread(); };
+  setup.setAct = function (n) {
+    if ((V().act || 1) < n) { V().act = n; }
+    setup.updateSpread();
+  };
+  setup.lightLantern = function (name) {
+    const l = ensure('lanterns', []);
+    if (l.includes(name)) { return false; }
+    l.push(name);
+    setup.updateSpread();
+    setup.notify('<i class="fas fa-fire"></i> A Dream Lantern glows: ' + esc(name));
+    return true;
+  };
+  Macro.add('setAct', { handler() { setup.setAct(Number(this.args[0])); } });
+  Macro.add('lightLantern', { handler() { setup.lightLantern(String(this.args[0])); } });
+
+  // ---------- who gives hints ----------
+  setup.hintGiver = function () {
+    const p = (typeof passage === 'function') ? passage() : '';
+    if (/^Treehouse/.test(p)) { return 'Sorrel'; }
+    if (/^Castle|^Cave Drawing|^Hall of Deeds|Home Wind/.test(p)) { return 'Steward Bellwick'; }
+    if (/Forgotten Hollow|Dream Library|Memory Maze|Staircase|Silver Stair/.test(p)) { return 'Wisp'; }
+    if (/Everwinter|Snowglobe|Frozen Lake|Aurora Hill|Hoarfrost|Mitten|Snowman|Hot Cocoa|Sliding Blocks|Snow Slide/.test(p)) { return 'Mitten'; }
+    if (/Emberhollow|Egg Shelf|Cinderwing|Pip|Trial Grounds|Elder's Den|Ember Wind/.test(p)) { return 'Pip'; }
+    if (/Storybook|Builders|Beanstalk|Gossip|Bartholomew|Page Boat/.test(p)) { return 'Bartholomew'; }
+    if (/Tick|Cogsby|Gear Gallery|Lamp Street|Marco|Mayor's Hall|Clock Fountain|Pendulum|Lamp Panels|Cog Rail/.test(p)) { return 'Cogsby'; }
+    if (/Starfall|Moon Island|Moon Pool|Cloud Island|Cloud Dock|Sky Market|Lullaby Island|Lullaby Meadow|Comet Island|Comet Slide|Star Keeper|Dreamway|Observatory - |Shoe-Boat|Sky Flight/.test(p)) { return 'The Star Keeper'; }
+    if (/Echo|Mirrorwood|Whispering|Crown Vault|Forgotten Tower|Lost Cove|Thorn|Shimmer|Bell Meadow|Lantern Pond|Whisper Steps|Old Orchard|Carvello's Camp/.test(p) || (V().act || 1) >= 4) {
+      return 'The Echo Spirit';
+    }
+    if (V().sorrelFriendship && !V().sorrelGuardingBoat && (V().act || 1) < 3) { return 'Sorrel'; }
+    if (/Whale Belly/.test(p)) { return 'Carvello'; }
+    return 'A little voice in your head';
+  };
+
+  // ---------- answer matching ----------
+  function norm(s) {
+    s = String(s == null ? '' : s).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9\s]/g, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    s = s.replace(/^(it is|its|it was|i think it is|i think its|i think|the answer is|answer is|is it)\s+/, '');
+    s = s.replace(/^(a|an|the)\s+/, '');
+    return s.replace(/\s/g, '');
+  }
+  const forms = w => { const f = [w]; if (w.length > 3 && w.endsWith('s')) { f.push(w.slice(0, -1)); } if (w.length > 4 && w.endsWith('es')) { f.push(w.slice(0, -2)); } return f; };
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function tokens(s, vocab, sorted) {
+    const text = String(s || '').toLowerCase();
+    const words = vocab.slice().sort((a, b) => b.length - a.length).map(w => w.toLowerCase());
+    const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    let t = text.match(re) || [];
+    if (sorted) { t = Array.from(new Set(t)).sort(); }
+    return t.join(',');
+  }
+  setup.answerMatches = function (input, opts) {
+    const answers = Array.isArray(opts.answers) ? opts.answers : [opts.answers];
+    const type = opts.type || 'text';
+    if (type === 'digits') {
+      const d = String(input || '').replace(/\D/g, '');
+      return d.length > 0 && answers.some(a => String(a).replace(/\D/g, '') === d);
+    }
+    if (type === 'seq' || type === 'set') {
+      const sorted = type === 'set';
+      const got = tokens(input, opts.vocab || [], sorted);
+      return got.length > 0 && answers.some(a => tokens(a, opts.vocab || [], sorted) === got);
+    }
+    const g = norm(input);
+    if (!g) { return false; }
+    const gf = forms(g);
+    return answers.some(a => {
+      const n = norm(a), nf = forms(n);
+      if (gf.some(x => nf.includes(x))) { return true; }
+      return n.length >= 6 && gf.some(x => nf.some(y => lev(x, y) <= 1));
+    });
+  };
+
+  // ---------- <<answerbox>> ----------
+  // <<answerbox "id" `{answers:["x"], type:"text|digits|seq|set", vocab:[..], hints:[nudge, clue, answer], star:true, master:false}`>>
+  //   prompt text
+  // <<onright>> text and macros run once, when the answer is right
+  // <<onwrong>> text shown after a wrong answer
+  // <</answerbox>>
+  function boxState(id) {
+    const all = ensure('answerState', {});
+    if (!all[id]) { all[id] = { tries: 0, hint: 0, solved: false }; }
+    return all[id];
+  }
+  function defaultHints(opts) {
+    const a = String((Array.isArray(opts.answers) ? opts.answers[0] : opts.answers) || '');
+    const shown = a.replace(/,/g, ', ');
+    return [
+      'Read it again, slowly. Look for the biggest clue.',
+      /^[a-z ]+$/i.test(a) ? ('The answer has ' + a.replace(/\s/g, '').length + ' letters and starts with "' + a.charAt(0) + '".') : 'Count the parts of the answer. Match each one in order.',
+      'The answer is: ' + shown
+    ];
+  }
+  Macro.add('answerbox', {
+    tags: ['onright', 'onwrong'],
+    handler: function () {
+      if (this.args.length < 2) { return this.error('answerbox needs an id and an options object.'); }
+      const id = String(this.args[0]);
+      const opts = this.args[1] || {};
+      if (!opts.answers) { return this.error('answerbox options need answers.'); }
+      let intro = '', right = '', wrong = '';
+      this.payload.forEach((pl, i) => {
+        if (i === 0) { intro = pl.contents; }
+        else if (pl.name === 'onright') { right = pl.contents; }
+        else if (pl.name === 'onwrong') { wrong = pl.contents; }
+      });
+      const hints = (opts.hints && opts.hints.length === 3) ? opts.hints : defaultHints(opts);
+      const dom = domId(id);
+      const st = boxState(id);
+      const $box = $('<div class="answerbox"></div>').attr('data-box', id).appendTo(this.output);
+      $('<div class="ab-intro"></div>').wiki(intro).appendTo($box);
+      if (st.solved) {
+        $('<div class="ab-solved" role="status"><i class="fas fa-circle-check"></i> Solved!</div>').appendTo($box);
+        return;
+      }
+      const $row = $('<div class="ab-row"></div>').appendTo($box);
+      const $label = $('<label class="ab-label"></label>').attr('for', 'ab-in-' + dom).text('Your answer:').appendTo($row);
+      const $in = $('<input type="text" class="ab-input" autocomplete="off" autocapitalize="off" spellcheck="false">').attr('id', 'ab-in-' + dom).appendTo($row);
+      const $submit = $('<button type="button" class="ab-submit">Submit</button>').appendTo($row);
+      const $hintBtn = $('<button type="button" class="ab-hintbtn"><i class="fas fa-lightbulb"></i> Need a hint?</button>').appendTo($row);
+      const $count = $('<div class="ab-count" aria-live="off"></div>').appendTo($box);
+      const $hints = $('<div class="ab-hints"></div>').appendTo($box);
+      const $result = $('<div class="ab-result" role="status" aria-live="polite"></div>').appendTo($box);
+
+      const threshold = setup.isCozy() ? 1 : 3;
+      function refresh() {
+        $count.text(st.tries === 0 ? '' : ('Tries: ' + st.tries));
+        const canHint = !st.solved && st.hint < 3 && (st.tries >= threshold || st.hint > 0);
+        $hintBtn.toggle(canHint);
+        $hintBtn.text(st.hint === 0 ? 'Need a hint?' : (st.hint === 1 ? 'Another hint?' : 'Show the answer'));
+        $hints.empty();
+        const who = setup.hintGiver();
+        for (let i = 0; i < st.hint; i++) {
+          $('<p class="ab-hint"></p>').append($('<strong></strong>').text(who + ' says: ')).append(document.createTextNode(hints[i])).appendTo($hints);
+        }
+      }
+      function submit() {
+        const val = $in.val();
+        if (!String(val).trim()) { $result.text('Type an answer first.'); $in.trigger('focus'); return; }
+        st.tries += 1;
+        if (setup.answerMatches(val, opts)) {
+          st.solved = true;
+          if (opts.star !== false && st.tries === 1) { setup.addStar('first:' + id, 'First try!'); }
+          if (opts.master) { setup.addStar('master:' + id, 'Master Challenge'); }
+          $row.hide(); $hints.hide();
+          $count.text('Solved in ' + st.tries + (st.tries === 1 ? ' try.' : ' tries.'));
+          $result.empty().wiki(right);
+          $box.trigger(':answerright');
+        } else {
+          $result.empty().wiki(wrong || 'Not quite. Try again!');
+          $in.trigger('focus').trigger('select');
+          refresh();
+        }
+      }
+      $submit.on('click', submit);
+      $in.on('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } });
+      $hintBtn.on('click', function () { if (st.hint < 3) { st.hint += 1; refresh(); } });
+      refresh();
+    }
+  });
+
+  setup.patternHtml = function (arr) {
+    const known = ['blue', 'green', 'red', 'yellow', 'orange', 'purple', 'indigo'];
+    return arr.map(w => '<span class="' + (known.includes(w) ? 'c-' + w : '') + '" style="font-weight:bold">' + esc(w) + '</span>').join(', ');
+  };
+
+  // ---------- goals for "Where was I?" ----------
+  setup.currentGoals = function () {
+    const v = V();
+    const has = k => v.inventory && v.inventory.has(k);
+    const act = v.act || 1;
+    const goals = [];
+    if (act <= 1) {
+      if (!v.journalTutorial) { goals.push('Optional: Visit Madam Marzipan at the Sugarplum Market, east of Candy Cane Lane.'); }
+      else if (!v.cookieMysteryDone) { goals.push('Optional: Help the Gingerbread Hamlet find its missing cookies.'); }
+      else if (!v.balloonRepaired && v.trollFriend) { goals.push('Optional: Repair the hot-air balloon in Marshmallow Meadow.'); }
+      if (!has('Lantern') && !has('Lantern-debug')) { goals.push('Find a lantern. Try digging in the sand on the north shore.'); }
+      if (!v.sorrelFriendship) { goals.push('Find the dragon in the cave. He misses something that was lost in the forest.'); }
+      if (!has('Sword') && !has('Sword of Dreams')) { goals.push('Look for a sword that waits in the cave.'); }
+      if (!v.sailboatLinesCut) { goals.push('Free the sailboat. Something sharp can cut the ropes.'); }
+      if (!has('Topsy Turvy Gumdrops')) { goals.push('Find Topsy Turvy Gumdrops. They help you cross the magic barrier.'); }
+      else { goals.push('Sail to the magic barrier and eat the gumdrops to cross.'); }
+    } else if (act === 2) {
+      if (!v.villageGateUnlocked) { goals.push('Solve the gate puzzle to enter the village.'); }
+      else if (v.villageChiefInCage) { goals.push('Free the Village Chief. Ask the elders about the mountain.'); }
+      else if (!v.villageChiefToldStory) { goals.push('Talk to the Village Chief in the village.'); }
+      else { goals.push('Sail the open sea and call the Great Whale.'); }
+      if (v.villageGateUnlocked && !v.orchardSolved) { goals.push('Optional: Explore south of the Topsy Turvy Shore. A crossroads leads to an orchard, a library and a festival.'); }
+      else if (v.villageGateUnlocked && v.clockFixed && !v.festMasterDone && !v.chiefSecretTold && !v.villageChiefInCage) { goals.push('Optional: Play the games at the Weathervane Festival to earn the Chief\u2019s trust.'); }
+    } else if (act === 3) {
+      if (!v.whaleFound) { goals.push('Answer the sea\u2019s riddles to call the Great Whale.'); }
+      if (!v.whaleFound) {
+        if (!v.chartRead) { goals.push('Optional: Read the sea chart on your ship. Sail north from the Open Sea.'); }
+        else if (!v.lampLit) { goals.push('Optional: Relight the lamp on Lighthouse Isle (D2 on the chart).'); }
+        else if (!v.reefTuneSolved) { goals.push('Optional: Help the choir on Choir Reef (E4 on the chart). Fog hides the way.'); }
+        else if (!v.piratesFriends) { goals.push('Optional: Visit Pirate Cove (B1 on the chart). The pirates need help.'); }
+      }
+      else if (!v.escapeFireLit) { goals.push('Escape the whale. Find driftwood in the north and whale oil in the south. Then help Carvello.'); }
+      else if (!v.crownFound) {
+        if (!v.gardenRiddleSolved) { goals.push('Explore the island. Try the garden to the north.'); }
+        else if (!v.thornThicketSolved) { goals.push('Wake the sleeping knight in the thorns. Find something that rings and something that shows hidden things.'); }
+        else if (!v.shimmerPathSolved) { goals.push('Fix the path of colored stones with the Shimmer Stone.'); }
+        else { goals.push('Enter the Crown Vault and take your crown.'); }
+      } else if (!v.endingReached) { goals.push('You have your crown. Go home to the Castle, or step through the Echo Gate.'); }
+      else { goals.push('The Castle is home. Step through the Echo Gate to find new adventures.'); }
+    } else if (act === 4) {
+      if (!v.starKeeperTalked) { goals.push('Meet the Star Keeper in the Starfall Archipelago.'); }
+      else if (!v.crownRelit) {
+        const n = (v.starsLit || []).length;
+        goals.push('Light the four stars: Moon (north), Cloud (east), Lullaby (west) and Comet (south). Stars lit: ' + n + ' of 4.');
+        if (n >= 4) { goals.push('Show your crown to the Star Keeper.'); }
+      } else if ((v.lanterns || []).length < 4) {
+        goals.push('Visit the Dreamway Observatory. Light the four Dream Lanterns through the four doors, in any order. Lit so far: ' + (v.lanterns || []).length + ' of 4.');
+      } else { goals.push('All four Dream Lanterns shine. Fly home to the Castle.'); }
+    } else if (act === 9) {
+      if (!v.hollowDone) { goals.push('Explore the Hollow of Forgotten Dreams with Wisp. Visit the library, the maze and the staircase.'); }
+      else { goals.push('You have gathered ' + (v.dreamSeeds || 0) + ' Dream Seeds. Fly home to the Castle.'); }
+    } else if (act === 10) {
+      if (!v.sealBroken) { goals.push('Go to the Castle Gate. Sorrel can break the Nightmare seal.'); }
+      else if (!setup.castleRoomsDone()) { goals.push('Help the Castle rooms: the Great Hall, the Library of Dreams, the Kitchens and the Clock Gallery. Your friends have come to help.'); }
+      else if (!v.grimbleStays) { goals.push('Go to the Throne Room and meet Grimble. Bring your Dream Seeds.'); }
+      else if (!v.endingReached) { goals.push('Enjoy the feast and say goodbye to Sorrel.'); }
+      else if (!v.promiseKept) { goals.push('Keep your promise. Visit Sorrel in his cave.'); }
+      else { goals.push('The Castle is awake, and Sorrel is dreaming. Thank you for playing.'); }
+    } else {
+      goals.push('Follow the light of the Dream Lanterns toward the Enchanted Castle.');
+    }
+    return goals;
+  };
+
+  // ---------- dialogs: journal, map, play style, saves ----------
+  function openDialog(title, cls, $content) {
+    Dialog.setup(title, cls);
+    Dialog.append($content[0] || $content);
+    Dialog.open();
+  }
+
+  setup.journalTab = 'goals';
+  setup.openJournal = function (tab) {
+    const v = V();
+    const $c = $('<div class="journal"></div>');
+    const goals = setup.currentGoals();
+    const deeds = v.deeds || [];
+    // Goals panel: where was I, clues, stars, play style. Extra tabs (D0 core) appear only once they have an entry.
+    const tabs = [{
+      id: 'goals', label: 'Goals', icon: 'scroll',
+      build: function ($p) {
+        $('<h3>Where was I?</h3>').appendTo($p);
+        const $g = $('<ul class="journal-goals"></ul>').appendTo($p);
+        goals.forEach(g => $('<li></li>').text(g).appendTo($g));
+        $('<h3>Clues I found</h3>').appendTo($p);
+        const clues = v.clues || [];
+        if (!clues.length) { $('<p class="journal-empty">Nothing yet. Clues you find will show up here.</p>').appendTo($p); }
+        else { const $cl = $('<ul class="journal-clues"></ul>').appendTo($p); clues.forEach(c => $('<li></li>').text(c.text).appendTo($cl)); }
+        $('<h3>Dream Stars</h3>').appendTo($p);
+        $('<p class="journal-stars"></p>').html('<i class="fas fa-star"></i> Dream Stars: <strong>' + (v.stars || 0) + '</strong>').appendTo($p);
+        if (v.dreamSeeds) { $('<p class="journal-seeds"></p>').html('<i class="fas fa-seedling"></i> Dream Seeds: <strong>' + v.dreamSeeds + '</strong>').appendTo($p); }
+        if (!deeds.length) { $('<p class="journal-empty">No deeds yet. Kind and brave choices are written here.</p>').appendTo($p); }
+        if (v.freeEnding) { $('<h3>My own ending</h3>').appendTo($p); $('<p class="journal-ending"></p>').text(v.freeEnding).appendTo($p); }
+        $('<h3>Play style</h3>').appendTo($p);
+        const $m = $('<div class="journal-mode"></div>').appendTo($p);
+        [['cozy', 'Cozy', 'Fewer steps. Hints come sooner.'], ['brave', 'Brave', 'Full puzzles. Hints come later.']].forEach(function (o) {
+          const $b = $('<button type="button" class="mode-btn"></button>').text(o[1]).attr('title', o[2]).toggleClass('active', setup.mode() === o[0]).attr('aria-pressed', setup.mode() === o[0]);
+          $b.on('click', function () { setup.setMode(o[0]); setup.openJournal(setup.journalTab); });
+          $m.append($b);
+        });
+        $('<p class="journal-empty"></p>').text(setup.isCozy() ? 'Cozy: fewer steps, hints come sooner.' : 'Brave: full puzzles, hints come later.').appendTo($p);
+      }
+    }];
+    (typeof setup.journalTabs === 'function' ? setup.journalTabs() : []).forEach(t => tabs.push(t));
+    if (deeds.length) {
+      tabs.push({ id: 'deeds', label: 'Deeds', icon: 'award', build: function ($p) {
+        $('<h3>Deeds</h3>').appendTo($p);
+        const $d = $('<ul class="journal-deeds"></ul>').appendTo($p);
+        deeds.forEach(d => $('<li></li>').append($('<strong></strong>').text(d.title)).append(document.createTextNode(d.text ? ' \u2013 ' + d.text : '')).appendTo($d));
+      } });
+    }
+    const active = tabs.some(t => t.id === tab) ? tab : 'goals';
+    setup.journalTab = active;
+    const $panels = [];
+    if (tabs.length > 1) {
+      const $bar = $('<div class="journal-tabs" role="tablist" aria-label="Journal pages"></div>').appendTo($c);
+      tabs.forEach(function (t) {
+        $('<button type="button" class="journal-tab" role="tab"></button>').attr('aria-label', t.label).attr('data-tab', t.id)
+          .attr('aria-selected', t.id === active).toggleClass('active', t.id === active)
+          .html('<i class="fas fa-' + t.icon + '" aria-hidden="true"></i> ').append(document.createTextNode(t.label))
+          .on('click', function () { setup.journalTab = t.id; setup.openJournal(t.id); }).appendTo($bar);
+      });
+    }
+    tabs.forEach(function (t) {
+      if (t.id !== active) { return; }
+      const $p = $('<div class="journal-panel" role="tabpanel"></div>').attr('data-panel', t.id).appendTo($c);
+      t.build($p);
+    });
+    openDialog('Dreamer\u2019s Journal', 'journal-dialog', $c);
+  };
+
+  setup.openStyle = function () { setup.openJournal(); };
+
+  // Map places. Each place lists passage names; it shows once any of them was visited.
+  setup.mapPlaces = [
+    { id: 'echoes', label: 'Island of Echoes', x: 86, y: 9, p: ['Island of Echoes', 'Whispering Garden', 'Mirrorwood', 'Forgotten Tower', 'Forgotten Tower - Inside', 'Lost Cove', 'Thorn Thicket', 'Shimmer Path', 'Crown Vault', 'Crown Vault - Crown Found', 'Echo Gate'], note: 'A shining island where echoes live. The crown is said to sleep here.' },
+    { id: 'whale', label: 'Inside Tidon', x: 64, y: 17, p: ['Whale Passage', 'Whale Belly - Workshop', 'Whale Belly - North', 'Whale Belly - South', 'Whale Belly - Escape'], note: 'The belly of the Great Whale. Carvello carves here.' },
+    { id: 'sea', label: 'Open Sea', x: 40, y: 22, p: ['Open Sea', 'Riddle'], note: 'Wide water, riddles and wind. You travel here by sailboat.' },
+    { id: 'mountain', label: 'Mountain', x: 12, y: 14, p: ['Mountain Road', 'Mountain Road - High', 'Mountain Peak', 'Mountain Peak - Nightmare', 'Secret Mountain Pass', 'Mountain Top - Behind Large Rock'], note: 'A high road above the village.' },
+    { id: 'tshore', label: 'Topsy Turvy Shore', x: 14, y: 28, p: ['Topsy Turvy Shore'], note: 'The upside-down island. Flip-Flop the crab lives here.' },
+    { id: 'barrier', label: 'Magical Barrier', x: 40, y: 36, p: ['Magical Barrier'], note: 'A wall of magic. Gumdrops help you cross.' },
+    { id: 'village', label: 'Village', x: 14, y: 41, p: ['Topsy Turvy Village', 'Village Gate', 'Village Elders', 'Village Shaman'], note: 'The Topsy Turvy village, home of the Chief.' },
+    { id: 'jungle', label: 'Jungle', x: 14, y: 53, p: ['Jungle'], note: 'A thick jungle between the gate and the temple.' },
+    { id: 'temple', label: 'Hidden Temple', x: 14, y: 65, p: ['Hidden Jungle Temple', 'Red Temple Chamber', 'Blue Temple Chamber', 'Purple Temple Chamber'], note: 'An old temple with cogs and wheels.' },
+    { id: 'castlegate', label: 'Castle Gate', x: 88, y: 44, p: ['Castle Gate', 'Castle Gate - Seal', "Castle Gate - Sorrel's Fire", 'Castle', 'Castle - Great Hall', 'Castle - Library of Dreams', 'Castle - Kitchens', 'Castle - Clock Gallery', 'Castle - Throne Room', 'Castle - Grimble Talks', "Castle - Grimble's Gift", "Castle - Grimble's Dream", 'Castle - Grimble Stays', 'Castle - Crown Ceremony', 'Castle - Feast', "Castle - Sorrel's Farewell", 'Castle - Epilogue Friends', 'Castle - Epilogue Stars', 'Castle - The End', 'Castle - Promise Kept', 'Cave Drawing - Together', 'Voyage Home'], note: 'The gate of the Enchanted Castle, your home.' },
+    { id: 'chart', label: 'Sea Chart', x: 40, y: 12, p: ['Sea Chart', 'Fog Bank'], note: 'A chart in squares, and a fog bank where the compass fails.' },
+    { id: 'lighthouse', label: 'Lighthouse Isle', x: 52, y: 5, p: ['Lighthouse Isle', 'Lighthouse - Lamp Room'], note: 'A white lighthouse. Keeper Hollis needs a mirror turned.' },
+    { id: 'reef', label: 'Choir Reef', x: 52, y: 12, p: ['Choir Reef'], note: 'A reef where sea creatures sing in a choir.' },
+    { id: 'starfall', label: 'Starfall Archipelago', x: 64, y: 5, p: ['Starfall Archipelago', 'Star Keeper Lamp', 'Moon Island', 'Moon Island - Moonpetal Glade', 'Cloud Island', 'Cloud Island - Weather Loft', 'Lullaby Island', 'Lullaby Island - Harp Cave', 'Comet Island', 'Comet Island - Tail Track'], note: 'Four sky islands and the Star Keeper. You travel here by shoe-boat.' },
+    { id: 'observatory', label: 'Dreamway Observatory', x: 75, y: 5, p: ['Dreamway Observatory', 'Sorrel Flight - To the Observatory'], note: 'A glass room in the sky with four doors and four Dream Lanterns.' },
+    { id: 'everwinter', label: 'Everwinter', x: 86, y: 5, p: ['Everwinter - Arrival', 'Everwinter Village', 'Snowglobe Shop', 'Snowglobe Shop - Back Shelf', 'Frozen Lake', 'Frozen Lake - Slide Rink', 'Aurora Hill', 'Aurora Hill - Watching Place', 'Everwinter - Warden\'s Hall', 'Everwinter - Sorrel\'s Careful Fire', 'Everwinter - Lantern Square', 'Everwinter - Lantern Lit', 'Everwinter - Departure'], note: 'A quiet snowy land of aurora lights. Home of the Winter Lantern.' },
+    { id: 'ticktock', label: 'Tick-Tock Town', x: 86, y: 14, p: ['Tick-Tock Town - Arrival', 'Tick-Tock Town Square', "Tick-Tock Town - Mayor's Hall", "Cogsby's Workshop", "Cogsby's Workshop - Parts Bench", 'Gear Gallery', 'Gear Gallery - Great Wheel Room', 'Lamp Street', 'Lamp Street - Lamp Door', "Marco's Clock Shop", 'Tick-Tock Town - Clock Tower', 'Tick-Tock Town - Lantern Lit', 'Tick-Tock Town - Departure'], note: 'A clockwork town of brass and gears. Home of the Brass Lantern and of Marco.' },
+    { id: 'storybook', label: 'Storybook Wood', x: 86, y: 23, p: ['Storybook Wood - Arrival', 'Storybook Wood Clearing', "Builders' Meadow", "Builders' Meadow - Story Stones", 'Beanstalk Garden', 'Beanstalk Garden - Tall Roots', 'Gossip Glade', "Gossip Glade - Hooded Girl's Path", "Storybook Wood - Storyteller's Table", 'Storybook Wood - Lantern Lit', 'Storybook Wood - Free Ending', 'Storybook Wood - Sorrel Reads', 'Storybook Wood - Departure'], note: 'A wood of trees shaped like open books. Home of the Storyteller\u2019s Lantern.' },
+    { id: 'emberhollow', label: 'Emberhollow', x: 86, y: 32, p: ['Emberhollow - Arrival', 'Emberhollow Hollow', "Emberhollow - Elder's Den", 'Emberhollow - Trial Grounds', 'Emberhollow - Trial of Fire', 'Emberhollow - Trial of Wing', 'Emberhollow - Trial of Scale', 'Emberhollow - Trial of Heart', 'Emberhollow - Heart Door', 'Emberhollow - Egg Shelf', 'Egg Shelf - Warm Stones', "Emberhollow - Sorrel's Story", "Emberhollow - Sorrel's Answer", "Emberhollow - Sorrel's Choice", 'Emberhollow - Lantern Lit', 'Emberhollow - Departure'], note: 'A warm dragon valley with glowing rivers. Sorrel\u2019s birthplace and home of the Dragonfire Lantern.' },
+    { id: 'hollow', label: 'Hollow of Forgotten Dreams', x: 75, y: 14, p: ['Forgotten Hollow - Arrival', 'Forgotten Hollow', 'Forgotten Hollow - Shy Nightmares', "Forgotten Hollow - Wisp's Bench", 'Dream Library', 'Dream Library - Window Dream', 'Dream Library - Bell Dream', 'Dream Library - Boat Dream', 'Memory Maze', 'Memory Maze - Candy Room', 'Memory Maze - Island Room', 'Memory Maze - Sea Room', 'Memory Maze - Heart Room', 'Staircase to Nowhere', 'Staircase - Mirror Landing', 'Staircase - Turning Rooms', 'Forgotten Hollow - Dream Heart', "Forgotten Hollow - Grimble's Glimpse", 'Forgotten Hollow - Departure'], note: 'A soft dream place with a library, a maze and a staircase. Shy Nightmares and Wisp live here.' },
+    { id: 'cove', label: 'Pirate Cove', x: 14, y: 3, p: ['Pirate Cove', 'Pirate Cove - Palm Beach'], note: 'A sandy cove, a stuck pirate ship and a buried treasure.' },
+    { id: 'sailboat', label: 'Sailboat', x: 40, y: 48, p: ['Sailboat', 'Sea Pirates'], note: 'Your sailboat. The magic whistle calls Sorrel here.' },
+    { id: 'shore', label: 'SeaShore', x: 40, y: 60, p: ['SeaShore - North', 'SeaShore - South', 'Dialog - Tiny Island'], note: 'A sandy shore with shells, a bottle and a lantern.' },
+    { id: 'orange', label: 'Orange Forest', x: 54, y: 60, p: ['Orange Lollipop Forest'], note: 'Orange lollipops drip sticky puddles.' },
+    { id: 'gumdrop', label: 'Gumdrop Field', x: 68, y: 60, p: ['Gumdrop Field'], note: 'A field of Topsy Turvy Gumdrops.' },
+    { id: 'lane', label: 'Candy Cane Lane', x: 83, y: 60, p: ['Candy Cane Lane'], note: 'A lane of candy canes that leads to the castle.' },
+    { id: 'river', label: 'River Banks', x: 40, y: 73, p: ['East River Bank', 'West River Bank'], note: 'A frozen river with two banks.' },
+    { id: 'yellow', label: 'Yellow Forest', x: 54, y: 73, p: ['Yellow Lollipop Forest'], note: 'Yellow lollipops. Paths lead in every direction.' },
+    { id: 'pink', label: 'Pink Forest', x: 68, y: 73, p: ['Pink Lollipop Forest'], note: 'Pink lollipops that taste like watermelon.' },
+    { id: 'purple', label: 'Purple Forest', x: 83, y: 73, p: ['Purple Lollipop Forest'], note: 'Purple lollipops hide pouches in the trees.' },
+    { id: 'entrance', label: 'Forest Edge', x: 54, y: 86, p: ['Lollipop Forest - Cave Entrance'], note: 'Where your adventure began, by the cave.' },
+    { id: 'market', label: 'Sugarplum Market', x: 76, y: 52, p: ['Sugarplum Market'], note: 'Madam Marzipan trades goods in striped tents.' },
+    { id: 'hamlet', label: 'Gingerbread Hamlet', x: 72, y: 33, p: ['Gingerbread Hamlet', 'Crumb Trail', 'Old Oak'], note: 'A small village of gingerbread houses, and a trail of crumbs.' },
+    { id: 'bridge', label: 'Licorice Bridge', x: 60, y: 41, p: ['Licorice Bridge'], note: 'A black licorice bridge guarded by a troll.' },
+    { id: 'meadow', label: 'Marshmallow Meadow', x: 52, y: 32, p: ['Marshmallow Meadow', 'Marshmallow Meadow - Balloon Field'], note: 'A bouncy field of soft white clouds, and a broken balloon.' },
+    { id: 'crystal', label: 'Crystal Hall', x: 12, y: 80, p: ['Crystal Hall'], note: 'A glittering room in the cave where crystals sing.' },
+    { id: 'crossroads', label: 'Crossroads', x: 26, y: 30, p: ['Topsy Turvy Crossroads'], note: 'Four paths meet under a swirly sky.' },
+    { id: 'orchard', label: 'Orchard', x: 26, y: 20, p: ['Upside-Down Orchard', 'Orchard - Gumdrop Tree'], note: 'Fruit falls up here. A Gumdrop Tree glows at the back.' },
+    { id: 'rsupath', label: 'Right-Side-Up House', x: 26, y: 8, p: ['Right-Side-Up Path', 'Right-Side-Up House'], note: 'A forest path and a cozy house, standing the right way up.' },
+    { id: 'library', label: 'Library', x: 5, y: 33, p: ['Backwards Library', 'Library - Cipher Shelf'], note: 'Mirror books and Quill the bat.' },
+    { id: 'festival', label: 'Festival', x: 26, y: 42, p: ['Weathervane Festival'], note: 'A green with stalls, games and a big weathervane.' },
+    { id: 'tower', label: 'Clock Tower', x: 28, y: 52, p: ['Clock Tower of Tuesday'], note: 'A crooked tower that is stuck on Tuesday.' },
+    { id: 'cave', label: 'The Cave', x: 28, y: 88, p: ['Enter the Cave', 'Large Cavern', 'Cave Path', 'Cave Side Tunnel'], note: 'Sorrel the dragon lives here.' }
+  ];
+  setup.placeSeen = pl => pl.p.some(n => (typeof visited === 'function' ? visited(n) : 0) > 0);
+  setup.placeHere = pl => pl.p.includes(typeof passage === 'function' ? passage() : '');
+
+  // Lay the map pins out so none overlap. Pins keep their rough place from x and y (percent), then are pushed apart
+  // using their real sizes (always measured with the full label, so the layout does not change when a place is found).
+  // If the pins do not fit, the canvas grows taller. The dialog scrolls.
+  setup.layoutMap = function ($m) {
+    const W = $m.innerWidth();
+    if (!W) { return false; }
+    const GAP = 8;
+    const items = $m.find('.map-node').toArray().map(function (el) {
+      const $e = $(el), pl = $e.data('pl'), old = $e.text(), wasOff = el.disabled;
+      // measure as a found place (full label, bold, enabled) so a pin never changes size when it is discovered
+      el.disabled = false; $e.text(pl.label).css('font-weight', 'bold');
+      const it = { $e: $e, pl: pl, w: el.offsetWidth, h: el.offsetHeight };
+      $e.text(old).css('font-weight', ''); el.disabled = wasOff;
+      return it;
+    });
+    if (!items.length) { return true; }
+    const baseH = $m.innerHeight();
+    let H = baseH, ok = false;
+    for (let attempt = 0; attempt < 14 && !ok; attempt++) {
+      items.forEach(function (it) { it.x = it.pl.x / 100 * W; it.y = it.pl.y / 100 * H; it.tx = it.x; it.ty = it.y; });
+      for (let pass = 0; pass < 400; pass++) {
+        let moved = false;
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const a = items[i], b = items[j];
+            const dx = a.x - b.x, dy = a.y - b.y;
+            const ox = (a.w + b.w) / 2 + GAP - Math.abs(dx), oy = (a.h + b.h) / 2 + GAP - Math.abs(dy);
+            if (ox > 0 && oy > 0) {
+              moved = true;
+              if (ox < oy) { const s = dx === 0 ? (i % 2 ? 1 : -1) : Math.sign(dx); a.x += s * ox / 2; b.x -= s * ox / 2; }
+              else { const s = dy === 0 ? (i % 2 ? 1 : -1) : Math.sign(dy); a.y += s * oy / 2; b.y -= s * oy / 2; }
+            }
+          }
+        }
+        items.forEach(function (it) {
+          it.x += (it.tx - it.x) * 0.02; it.y += (it.ty - it.y) * 0.02;
+          it.x = Math.min(Math.max(it.x, it.w / 2 + 2), W - it.w / 2 - 2);
+          it.y = Math.min(Math.max(it.y, it.h / 2 + 2), H - it.h / 2 - 2);
+        });
+        if (!moved && pass > 20) { break; }
+      }
+      ok = true;
+      for (let i = 0; i < items.length && ok; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i], b = items[j];
+          if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + 2) { ok = false; break; }
+        }
+      }
+      if (!ok) { H = Math.round(H * 1.18); }
+    }
+    $m.css('height', H + 'px');
+    items.forEach(function (it) { it.$e.css({ left: Math.round(it.x) + 'px', top: Math.round(it.y) + 'px' }); });
+    return ok;
+  };
+  setup.openMap = function () {
+    const $c = $('<div class="mapview"></div>');
+    const $m = $('<div class="map-canvas" role="group" aria-label="Map of Dreamland"></div>').appendTo($c);
+    const $info = $('<p class="map-info" role="status" aria-live="polite">Tap a place to read about it.</p>');
+    let here = null;
+    setup.mapPlaces.forEach(function (pl) {
+      const seen = setup.placeSeen(pl) || setup.placeHere(pl);
+      const isHere = setup.placeHere(pl);
+      if (isHere) { here = pl; }
+      const $n = $('<button type="button" class="map-node"></button>').css({ left: pl.x + '%', top: pl.y + '%' }).data('pl', pl)
+        .toggleClass('seen', seen).toggleClass('here', isHere);
+      if (seen) {
+        $n.text(pl.label).on('click', function () {
+          const travel = 'You can only get there by walking, the sailboat, or the magic whistle.';
+          $info.text(pl.label + ': ' + pl.note + (isHere ? ' You are here.' : ' ' + travel));
+          $m.find('.map-node').removeClass('picked'); $n.addClass('picked');
+        });
+      } else {
+        $n.text('?').attr('aria-label', 'Unknown place').prop('disabled', true);
+      }
+      $m.append($n);
+    });
+    $c.append($info);
+    $('<p class="map-key">Places you have not found yet show a ?. Ask in the Journal if you feel lost.</p>').appendTo($c);
+    openDialog('Map of Dreamland', 'map-dialog', $c);
+    if (!setup.layoutMap($m) && !$m.innerWidth()) { requestAnimationFrame(function () { setup.layoutMap($m); }); }
+  };
+
+  // ---------- save and load ----------
+  setup.openSaves = function () {
+    if (typeof UI !== 'undefined' && typeof UI.saves === 'function') { UI.saves(); return; }
+    const $link = $('#menu-item-saves a');
+    if ($link.length) { $link.trigger('click'); }
+  };
+})();
+
+:: M0 Systems Styles [stylesheet]
+/* ===== M0 systems: answer box, journal, map ===== */
+.answerbox { margin: 1em 0; padding: .75em 1em; border: 2px solid #b79ae0; border-radius: 12px; background: rgba(255,255,255,.08); }
+.answerbox .ab-row { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; margin-top: .5em; }
+.answerbox .ab-input { flex: 1 1 12em; min-width: 8em; font-size: 1.1em; padding: .4em .6em; border-radius: 8px; }
+.answerbox button { font-size: 1.05em; padding: .4em .9em; border-radius: 8px; cursor: pointer; }
+.answerbox .ab-hintbtn { display: none; }
+.answerbox .ab-count { margin-top: .4em; font-size: .9em; opacity: .85; }
+.answerbox .ab-hint { margin: .4em 0 0; padding: .4em .6em; border-left: 4px solid #f2c94c; background: rgba(242,201,76,.12); }
+.answerbox .ab-result { margin-top: .6em; }
+.answerbox .ab-solved { font-weight: bold; color: #6fcf97; }
+.journal h3 { margin: .9em 0 .3em; }
+.journal ul { margin: .2em 0 .2em 1.2em; padding: 0; }
+.journal li { margin-bottom: .3em; }
+.journal-empty { opacity: .8; font-style: italic; }
+.journal-mode { display: flex; gap: .5em; margin: .3em 0; }
+.mode-btn { font-size: 1.05em; padding: .4em 1em; border-radius: 8px; cursor: pointer; }
+.mode-btn.active { background: #7b5ea7; color: #fff; border-color: #fff; }
+.mapview { width: min(60em, 88vw); }
+.map-canvas { position: relative; width: 100%; height: 22em; min-width: 20em; border-radius: 12px; background: linear-gradient(180deg, #2a5d8f 0%, #4a8fb5 55%, #8fcf8f 56%, #9ad98a 100%); overflow: hidden; }
+.map-node { position: absolute; transform: translate(-50%, -50%); font-size: .75em; padding: .25em .5em; border-radius: 999px; border: 2px solid #fff; background: #fff; color: #333; cursor: pointer; white-space: nowrap; }
+.map-node:disabled { background: rgba(255,255,255,.35); color: #555; border-style: dashed; cursor: default; }
+.map-node.here { background: #f2c94c; border-color: #b8860b; font-weight: bold; }
+.map-node.picked { outline: 3px solid #7b5ea7; }
+#ui-dialog-body .map-canvas .map-node { border-width: 2px; line-height: 1.3; box-sizing: border-box; } /* same size found or hidden, so pins never shift */
+.map-info { min-height: 3em; margin-top: .6em; }
+.map-key { font-size: .85em; opacity: .8; }
+#story-caption .caption-line { margin: .25em 0; font-size: .95em; }
+/* M12 accessibility: visible keyboard focus and reduced motion */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f2c94c; outline-offset: 2px; }
+input[type="text"]:focus-visible, select:focus-visible { outline: 3px solid #f2c94c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+#load-button { display: block; margin: 1em auto 0; font-size: 1.1em; padding: .5em 1.2em; border-radius: 10px; cursor: pointer; }
+
+:: StoryCaption
+<div class="caption-line"><i class="fas fa-star"></i> Dream Stars: <<print $stars>></div>
+<<if $act gte 4>><div class="caption-line caption-lanterns">Dream Lanterns: <<for _i, _l range setup.lanternNames>><<if setup.lanternIsLit(_l)>><span class="lantern lantern-<<print _i>> lit" role="img" aria-label="<<print _l>> is lit"><i class="fas fa-lightbulb"></i></span><<else>><span class="lantern lantern-<<print _i>> dark" role="img" aria-label="<<print _l>> is dark"><i class="far fa-lightbulb"></i></span><</if>><</for>></div><</if>>
+<div class="caption-line"><<if $mode == "cozy">>Play style: Cozy<<else>>Play style: Brave<</if>></div>

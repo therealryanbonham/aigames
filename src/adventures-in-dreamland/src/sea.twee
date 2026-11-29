@@ -1,0 +1,404 @@
+:: M4 Sea Script [script]
+/* M4: Wide Sea helpers. Ship upgrades and the Tidon riddles that draw on what the player has seen. */
+(function () {
+  'use strict';
+  const upgrades = {
+    spyglass: 'Spyglass from Lighthouse Isle',
+    chime: 'Reef Chime from Choir Reef',
+    pennant: 'Friendly Pennant from the pirates'
+  };
+  setup.upgradeNames = upgrades;
+  setup.hasUpgrade = key => (State.variables.shipUpgrades || []).includes(key);
+  setup.addUpgrade = function (key) {
+    const v = State.variables;
+    if (!Array.isArray(v.shipUpgrades)) { v.shipUpgrades = []; }
+    if (v.shipUpgrades.includes(key)) { return; }
+    v.shipUpgrades.push(key);
+    setup.addStar('upgrade:' + key, 'A new ship upgrade');
+    if (v.shipUpgrades.length >= 3) {
+      setup.addDeed('shipshape', 'Shipshape', 'You fitted your ship with a spyglass, a reef chime and a friendly pennant.');
+    }
+  };
+  /* Riddles that match places and friends the player already knows. Each has a test, a question, answers and a clue. */
+  const seen = n => (typeof visited === 'function' ? visited(n) : 0) > 0;
+  const story = [
+    { test: () => seen('Large Cavern'), q: 'I light your way in a dark cave. You carry me by my handle, and my flame stays inside glass. What am I?', a: ['lantern'], clue: 'You found it on the shore and used it in the cave.' },
+    { test: () => State.variables.sorrelFriendship, q: 'I have wings and a tail. I live in a cave, and I love to sail. You became my friend. Who am I?', a: ['dragon', 'sorrel'], clue: 'He gave you a whistle.' },
+    { test: () => seen('Magical Barrier'), q: 'I am sweet, and I am round. I helped you cross a wall of magic. What am I?', a: ['gumdrop', 'gumdrops', 'topsy turvy gumdrops'], clue: 'You ate them before you crossed.' },
+    { test: () => seen('Topsy Turvy Shore'), q: 'On an island, the sea hangs over your head and fish swim in the air. How is that island turned?', a: ['upside down', 'upsidedown', 'backwards'], clue: 'Two words. The island is not right side up.' },
+    { test: () => State.variables.chartRead, q: 'I am paper with squares, letters and numbers. I show a sailor where to go. What am I?', a: ['chart', 'map', 'sea chart'], clue: 'It lies on your ship\u2019s table.' },
+    { test: () => State.variables.fogCleared, q: 'I never move. I sit in the north, and I helped you steer through the fog. What am I?', a: ['north star', 'star', 'polaris'], clue: 'Look up, not down.' },
+    { test: () => State.variables.lampLit, q: 'I am flat and shiny. I turned a beam of light to where it had to go. What am I?', a: ['mirror'], clue: 'The Keeper\u2019s lamp needed one.' },
+    { test: () => State.variables.reefTuneSolved, q: 'Many voices sing me together. The reef choir needed your voice for me. What am I?', a: ['song', 'tune', 'music'], clue: 'The shells played it.' },
+    { test: () => State.variables.piratesFriends, q: 'The pirates dug up a chest. The best treasure inside was not gold. It was a promise to be what?', a: ['friends', 'friend', 'friendship'], clue: 'Pirates and you are now these.' }
+  ];
+  setup.pickRiddles = function (count, generic) {
+    const mine = story.filter(r => r.test()).map(r => ({
+      question: r.q, answer: r.a[0], alt: r.a.slice(1), story: true,
+      hints: ['Remember where you have been. Think of a friend or a place.', r.clue, 'The answer is: ' + r.a[0]]
+    }));
+    const pool = mine.slice().sort(() => Math.random() - 0.5).slice(0, count);
+    const rest = generic.slice().sort(() => Math.random() - 0.5);
+    while (pool.length < count && rest.length) { pool.push(rest.shift()); }
+    return pool;
+  };
+}());
+
+:: Sea Chart
+<<nobr>>
+<p>A big chart lies on the ship's table. Letters A to E run along the top. Numbers 1 to 5 run down the side. North is at the top. Your ship sits at A5.</p>
+<<if $chartRead != 1>>
+<p>Tiny drawings dot the paper. You cannot tell yet where they are. Try reading the chart.</p>
+<<else>>
+<p>Now you can find three places. A cove is at B1. A lighthouse stands at D2. A reef hums at E4.</p>
+<</if>>
+<<set $action to []>>
+<<if $chartRead != 1>><<set $action.push({text: "Read the Chart", dialog: "Dialog - Sea Chart Route", goto: "Sea Chart"})>><</if>>
+<<if $chartRead == 1 and $chartPlotted != 1>><<set $action.push({text: "Plot a Hard Course", dialog: "Dialog - Sea Chart Course", goto: "Sea Chart"})>><</if>>
+<<if setup.hasUpgrade("spyglass")>><<set $action.push({text: "Use the Spyglass", dialog: "Dialog - Spyglass View", goto: "Sea Chart"})>><</if>>
+<<set $action.push({text: "Check the Ship", dialog: "Dialog - Check the Ship", goto: "Sea Chart"})>>
+<<if $chartRead == 1>>
+<<set $north to "[[Sail to the Lighthouse->Lighthouse Isle]]">>
+<<set $west to "[[Sail to the Cove->Pirate Cove]]">>
+<<if $fogCleared == 1>><<set $east to "[[Sail to the Reef->Choir Reef]]">><<else>><<set $east to "[[Sail Toward the Reef->Fog Bank]]">><</if>>
+<</if>>
+<<set $south to "[[Back to the Open Sea->Open Sea]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Sea Chart Route [Dialog]
+<<nobr>>
+<<answerbox "chartroute" `{answers: [setup.isCozy() ? "east,north" : "east,east,east,north,north,north"], type: setup.isCozy() ? "set" : "seq", vocab: ["east", "north"], hints: ["Columns are letters. Rows are numbers. Going east moves toward E. Going north moves toward row 1.", "From A to D is three squares east. From row 5 to row 2 is three squares north.", setup.isCozy() ? "Type: east, north" : "Type: east, east, east, north, north, north"]}`>>
+<p>Your ship is at A5. The Lighthouse is at D2.</p>
+<<if setup.isCozy()>>
+<p>Which two directions do you sail? Type them.</p>
+<<else>>
+<p>Sail one square at a time. Type each step, like this: east, north.</p>
+<</if>>
+<<onright>>
+<<set $chartRead to 1>><<addClue "seaChart" "On the sea chart, letters run across and numbers run down. The Lighthouse is D2, the Cove is B1 and the Reef is E4.">>You can read the chart! Three places are marked now. Close this window to go on.
+<<onwrong>>
+Not yet. Remember, north is up.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Sea Chart Course [Dialog]
+<<nobr>>
+<<answerbox "chartplot" `{answers: ["10", "ten"], type: "digits", master: true, hints: ["You cannot sail through rocks. Find the gap in the wall of rocks.", "The rocks stop at row 2. Go north to row 2, cross, and come back down.", "The answer is: 10."]}`>>
+<p><em>(Master Challenge)</em> Sharp rocks fill C3, C4 and C5. You may sail one square north, south, east or west each step.</p>
+<p>Your ship starts at A5. You want to reach E5. What is the fewest number of steps?</p>
+<<onright>>
+<<set $chartPlotted to 1>><<addDeed "masterNavigator" "Master Navigator" "You plotted a safe course around the rocks.">>Ten steps, and no scratches. Close this window to go on.
+<<onwrong>>
+Check each step. Do not touch a rock.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Spyglass View [Dialog]
+<<nobr>>
+<p>You lift the spyglass. The sea jumps close.</p>
+<<if $lampLit != 1>><p>A dark lighthouse stands to the north-east. Its lamp is out.</p><<else>><p>The Lighthouse beam sweeps the waves, bright and steady.</p><</if>>
+<<if $reefTuneSolved != 1>><p>Far east, bubbles rise in a tune. Something is missing from the song.</p><<else>><p>The reef choir sings, and all the voices fit.</p><</if>>
+<<if $piratesFriends != 1>><p>To the north-west, a ship sits stuck on a sandbar.</p><<else>><p>Your friends the pirates wave from their ship.</p><</if>>
+<</nobr>>
+
+:: Dialog - Check the Ship [Dialog]
+<<nobr>>
+<p>You walk around the deck.</p>
+<<if ndef $shipUpgrades or $shipUpgrades.length == 0>>
+<p>Nothing new has been added yet. Maybe the sea has gifts for a kind sailor.</p>
+<<else>>
+<<for _k range $shipUpgrades>><p><i class="fas fa-ship"></i> <<print setup.upgradeNames[_k]>></p><</for>>
+<</if>>
+<</nobr>>
+
+:: Fog Bank
+<<nobr>>
+<p>A thick gray fog rolls in. You cannot see the bow. The compass spins round and round.</p>
+<<if $fogCleared == 1>>
+<p>You steer by the Star That Never Moves. The fog opens, and music drifts out.</p>
+<<else>>
+<p>Above the fog, one star shines. It is the North Star. You can use it to steer.</p>
+<<set $action to [{text: "Steer by the Star", dialog: "Dialog - Fog Star", goto: "Fog Bank"}]>>
+<</if>>
+<<if $fogCleared == 1 and $fogBackSolved != 1>><<set $action to [{text: "Try the Backward Star Test", dialog: "Dialog - Fog Back Star", goto: "Fog Bank"}]>><</if>>
+<<if $fogCleared == 1>><<set $east to "[[Sail to the Reef->Choir Reef]]">><</if>>
+<<set $west to "[[Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Fog Star [Dialog]
+<<nobr>>
+<<answerbox "fogstar" `{answers: ["east"], hints: ["North is where the star sits. Stand facing the way your ship goes.", "If you face east, north is on your left hand.", "The answer is: east."]}`>>
+<p>The compass is no help. The North Star is on your left side.</p>
+<p>The reef lies east. Is your ship pointing toward it? Type the direction your ship is pointing.</p>
+<<onright>>
+<<set $fogCleared to 1>><<addClue "fogStar" "In the fog, steer by the North Star. If it is on your left, you are facing east.">>Yes, east! The fog opens like a curtain. Close this window to go on.
+<<onwrong>>
+Hold up your left hand toward the star. Which way are you facing?
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Fog Back Star [Dialog]
+<<nobr>>
+<<answerbox "fogback" `{answers: ["behind", "behind you", "at your back", "back"], master: true, hints: ["North is where the star is. You want to go the opposite way.", "South is the opposite of north.", "The answer is: behind you."]}`>>
+<p><em>(Master Challenge)</em> You want to sail south, away from the reef. Where should the North Star be, as you look from the ship?</p>
+<<onright>>
+<<set $fogBackSolved to 1>><<addDeed "starSailor" "Star Sailor" "You steered by the stars without a compass.">>Behind you! The star follows like a friend. Close this window to go on.
+<<onwrong>>
+South is opposite to north. Think about turning around.
+<</answerbox>>
+<</nobr>>
+
+:: Lighthouse Isle
+<<nobr>>
+<p>A small island rises from the waves. A tall white lighthouse stands on the rocks. Its lamp is dark.</p>
+<p>An old man in a woolly hat waves from the dock. A brass bell hangs by his door.</p>
+<<set $action to [{text: "Talk to the Keeper", dialog: "Dialog - Keeper Hollis", goto: "Lighthouse Isle"}]>>
+<<set $north to "[[Climb to the Lamp Room->Lighthouse - Lamp Room]]">>
+<<set $south to "[[Sail Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Keeper Hollis [Dialog]
+<<nobr>>
+<<set $keeperMet to 1>>
+<<if $lampLit == 1>>
+<p>“Look at that beam!” says Keeper Hollis. “Ships can find us now. Thank you, friend.”</p>
+<<else>>
+<p>“I am Keeper Hollis,” says the old man. “A storm knocked my lamp mirror crooked. The light hits the wall, not the sea.”</p>
+<p>“Climb up and turn it for me. My knees are too old for those stairs.”</p>
+<</if>>
+<</nobr>>
+
+:: Lighthouse - Lamp Room
+<<nobr>>
+<p>The lamp room is round and full of windows. A great lamp glows in the middle. Its warm light hits the wall.</p>
+<p>A brass bell hangs to the north of a tall mirror. If the light hit the bell, it would ring.</p>
+<<set $action to []>>
+<<if $lampLit != 1>><<set $action.push({text: "Turn the Mirror", dialog: "Dialog - Lamp Mirror", goto: "Lighthouse - Lamp Room"})>><</if>>
+<<if $lampLit == 1 and $threeMirrorsSolved != 1>><<set $action.push({text: "Try the Three Mirrors", dialog: "Dialog - Three Mirrors", goto: "Lighthouse - Lamp Room"})>><</if>>
+<<set $south to "[[Go Down the Stairs->Lighthouse Isle]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Lamp Mirror [Dialog]
+<<nobr>>
+<<answerbox "lampmirror" `{answers: ["right", "leaning right", "leans right", "tilted right"], hints: ["The beam goes east. The bell is to the north. The beam must turn left, toward north.", "A mirror with its top tilted right bounces an east beam upward, to the north.", "The answer is: right."]}`>>
+<p>The lamp shines east. The bell is north of the mirror. The mirror can tilt its top to the <strong>right</strong> or to the <strong>left</strong>.</p>
+<p>Which way must the top tilt to send the beam north?</p>
+<<onright>>
+<<set $lampLit to 1>><<set $bottleMapFound to 1>><<run setup.addUpgrade("spyglass")>><<addToInv "Spyglass" '<i class="fas fa-binoculars"></i> Spyglass'>><<addToInv "Map Half B" '<i class="fas fa-scroll"></i> Torn Map, Half B'>><<addClue "lighthouseMap" "Keeper Hollis gave me a torn map half from a bottle. Someone has the other half.">>Ding! The beam hits the bell and sweeps out to sea. Keeper Hollis cheers and gives you a spyglass. He adds a torn map from a bottle. Close this window to go on.
+<<onwrong>>
+Tilt the other way and watch the beam.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Three Mirrors [Dialog]
+<<nobr>>
+<<answerbox "threemirrors" `{answers: ["right,left,left"], type: "seq", vocab: ["right", "left"], master: true, hints: ["Follow the beam one mirror at a time. Write down which way it turns.", "Mirror one turns the east beam north. A top tilted left turns a north beam west.", "Type: right, left, left"]}`>>
+<p><em>(Master Challenge)</em> The beam starts going east. Three mirrors stand in a row.</p>
+<p>Mirror 1 must turn the beam north. Mirror 2 must turn it west. Mirror 3 must turn it north again. Which way does each top tilt? Type three words.</p>
+<<onright>>
+<<set $threeMirrorsSolved to 1>><<addDeed "beamKeeper" "Beam Keeper" "You aimed a beam of light through three mirrors.">>Bounce, bounce, bounce! The light dances. Close this window to go on.
+<<onwrong>>
+Test one mirror at a time. Where does the beam go after the first?
+<</answerbox>>
+<</nobr>>
+
+:: Choir Reef
+<<nobr>>
+<p>Rainbow coral rises from the water. Fish, crabs and turtles float in rows. They hum as one big choir.</p>
+<<if $reefTuneSolved == 1>>
+<p>Now every voice fits. The reef shines with happy colors.</p>
+<<else>>
+<p>But something is missing. The song stops in the middle, and the choir sighs.</p>
+<</if>>
+<<set $action to [{text: "Talk to Conductor Tamsin", dialog: "Dialog - Conductor Tamsin", goto: "Choir Reef"}]>>
+<<if $reefMet == 1 and $reefTuneSolved != 1>><<set $action.push({text: "Sing the Missing Part", dialog: "Dialog - Reef Tune", goto: "Choir Reef"})>><</if>>
+<<if $reefTuneSolved == 1 and $reefBackSolved != 1>><<set $action.push({text: "Sing the Big Song Backwards", dialog: "Dialog - Reef Tune Backwards", goto: "Choir Reef"})>><</if>>
+<<set $west to "[[Sail Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Conductor Tamsin [Dialog]
+<<nobr>>
+<<if $reefTuneSolved == 1>>
+<p>“Our song is whole again,” says Tamsin, the seahorse. “The sea will remember your voice.”</p>
+<<else>>
+<<set $reefMet to 1>>
+<p>A tiny seahorse bows. “I am Conductor Tamsin. Our song has a hole in it. One voice has gone quiet.”</p>
+<p>“The shells play the notes. Listen, then sing the missing part.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Reef Tune [Dialog]
+<<nobr>>
+<<answerbox "reeftune" `{answers: [setup.isCozy() ? "blue,yellow,red" : "blue,yellow,red,green"], type: "seq", vocab: ["red", "blue", "yellow", "green"], hints: ["Tamsin hums the notes in a row. Say them back in the same order.", "The first shell is blue. The second is yellow.", setup.isCozy() ? "Type: blue, yellow, red" : "Type: blue, yellow, red, green"]}`>>
+<p>The shells glow one by one. Each color is a note.</p>
+<<if setup.isCozy()>>
+<p>They play <strong>blue, yellow, red</strong>. Sing it back.</p>
+<<else>>
+<p>They play <strong>blue, yellow, red, green</strong>. Sing it back.</p>
+<</if>>
+<<onright>>
+<<set $reefTuneSolved to 1>><<run setup.addUpgrade("chime")>><<addToInv "Reef Chime" '<i class="fas fa-bell"></i> Reef Chime'>><<addClue "reefSong" "The reef choir needs a voice for its song. They gave me a Reef Chime.">>Your voice fills the gap. The choir swells! Tamsin gives you a tiny chime for your ship. Close this window to go on.
+<<onwrong>>
+That note was off. Listen again.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Reef Tune Backwards [Dialog]
+<<nobr>>
+<<answerbox "reefback" `{answers: ["yellow,blue,green,green,red"], type: "seq", vocab: ["red", "blue", "yellow", "green"], master: true, hints: ["Start at the last note and go to the first.", "The last note is yellow. The first note is red.", "Type: yellow, blue, green, green, red"]}`>>
+<p><em>(Master Challenge)</em> The Big Song is <strong>red, green, green, blue, yellow</strong>. The choir wants to sing it backwards.</p>
+<p>Type the notes in the new order.</p>
+<<onright>>
+<<set $reefBackSolved to 1>><<addDeed "reefEcho" "Reef Echo" "You sang the Big Song backwards.">>The whole reef giggles in tune. Close this window to go on.
+<<onwrong>>
+Start from the end of the song and walk backward.
+<</answerbox>>
+<</nobr>>
+
+:: Pirate Cove
+<<nobr>>
+<p>A sandy cove curls around calm water. A pirate ship, the <em>Merry Biscuit</em>, sits stuck on a sandbar. Its sails droop.</p>
+<<if $piratesFriends == 1>>
+<p>The crew waves and cheers when they see you. A pennant flaps from the mast.</p>
+<<elseif $nibRescued == 1>>
+<p>Little Nib sits with the crew now, wrapped in a blanket. A palm tree leans over the beach to the east.</p>
+<<else>>
+<p>On a rock far from shore, a small pirate waves. The crew looks glum.</p>
+<</if>>
+<<set $action to [{text: "Talk to Captain Crumpet", dialog: "Dialog - Captain Crumpet", goto: "Pirate Cove"}]>>
+<<if $coveMet == 1 and $nibRescued != 1>><<set $action.push({text: "Work Out the Tide", dialog: "Dialog - Tide Rescue", goto: "Pirate Cove"})>><</if>>
+<<if $nibRescued == 1 and $tideMasterSolved != 1>><<set $action.push({text: "Help the Little Dinghy", dialog: "Dialog - Tide Master", goto: "Pirate Cove"})>><</if>>
+<<if $nibRescued == 1 and $bottleMapFound == 1 and $mapJoined != 1>><<set $action.push({text: "Join the Torn Maps", dialog: "Dialog - Join the Maps", goto: "Pirate Cove"})>><</if>>
+<<if $mapJoined == 1>><<set $east to "[[Follow the Map to the Palm->Pirate Cove - Palm Beach]]">><</if>>
+<<set $south to "[[Sail Back to the Chart->Sea Chart]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Captain Crumpet [Dialog]
+<<nobr>>
+<<set $coveMet to 1>>
+<<if $piratesFriends == 1>>
+<p>“Best day of my life,” says Captain Crumpet, and he wipes his eye. “Fair winds, friend.”</p>
+<<elseif $nibRescued == 1>>
+<p>“Nib is safe, thanks to you,” says the Captain. He holds up half a torn map.</p>
+<<if $bottleMapFound != 1>><p>“The other half washed away long ago. Maybe a lighthouse keeper has found it.”</p><<else>><p>“Do you have the other half? Let us join them!”</p><</if>>
+<<else>>
+<p>“It is you, the little royal!” says the Captain with the feathered hat. “We only teased. We are stuck, and Nib is out on Teacup Rock.”</p>
+<p>“We can walk to him when the water gets low. How long will that take? Our counting is poor.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Tide Rescue [Dialog]
+<<nobr>>
+<<if setup.isCozy()>>
+<<answerbox "tiderescue" `{answers: ["2", "two"], type: "digits", hints: ["Count each hour. Take away one step each time.", "5, then 4, then 3.", "The answer is: 2."]}`>>
+<p>The water on the sandbar is 5 steps deep. The tide drops 1 step each hour. The crew can walk across at 3 steps.</p>
+<p>How many hours must they wait?</p>
+<<onright>>
+<<set $nibRescued to 1>><<addStar "nibRescue" "You saved Nib">><<addSeed "nib">>Two hours later, the crew wades out and carries Nib home. Close this window to go on.
+<<onwrong>>
+Count the hours, one at a time.
+<</answerbox>>
+<<else>>
+<<answerbox "tiderescue" `{answers: ["3", "three"], type: "digits", hints: ["Count each hour. Take away two steps each time.", "9, then 7, then 5, then 3.", "The answer is: 3."]}`>>
+<p>The water on the sandbar is 9 steps deep. The tide drops 2 steps each hour. The crew can walk across at 3 steps.</p>
+<p>How many hours must they wait?</p>
+<<onright>>
+<<set $nibRescued to 1>><<addStar "nibRescue" "You saved Nib">><<addSeed "nib">>Three hours later, the crew wades out and carries Nib home. Close this window to go on.
+<<onwrong>>
+Count the hours, one at a time.
+<</answerbox>>
+<</if>>
+<</nobr>>
+
+:: Dialog - Tide Master [Dialog]
+<<nobr>>
+<<answerbox "tidemaster" `{answers: ["5", "five"], type: "digits", master: true, hints: ["The water goes down, then up a little, then down again.", "Depths: 11, 8, 9, 6, 7, 4.", "The answer is: 5."]}`>>
+<p><em>(Master Challenge)</em> The crew's little dinghy is stuck on the Long Bar. The water is 11 steps deep.</p>
+<p>In the first hour, it drops 3 steps. In the next hour, it rises 1 step. This repeats. The dinghy floats free at 5 steps or less. After how many hours is that first true?</p>
+<<onright>>
+<<set $tideMasterSolved to 1>><<addDeed "tideTamer" "Tide Tamer" "You tracked a tide that went up and down.">>The dinghy bobs free! Close this window to go on.
+<<onwrong>>
+Write the depth after each hour. Do not skip the rise.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Join the Maps [Dialog]
+<<nobr>>
+<<set $mapJoined to 1>>
+<<removeFromInv "Map Half B">>
+<<addToInv "Treasure Map" '<i class="fas fa-map"></i> Treasure Map'>>
+<<addClue "treasureMap" "The joined map shows a big palm at B2. It says where to dig, on a grid like the chart.">>
+<p>The Captain's half and Keeper Hollis's half fit together. A new line of words appears.</p>
+<<if setup.isCozy()>>
+<p><em>“From the Big Palm at B2, dig two squares east.”</em></p>
+<<else>>
+<p><em>“From the Big Palm at B2, dig two squares east and one square south.”</em></p>
+<</if>>
+<p>A path east leads to the palm beach.</p>
+<</nobr>>
+
+:: Pirate Cove - Palm Beach
+<<nobr>>
+<p>A tall palm leans over the sand. Little flags on sticks mark the squares of a grid. Each flag has a letter and a number.</p>
+<p>The Big Palm stands at B2.</p>
+<<set $action to []>>
+<<if $treasureFound != 1>><<set $action.push({text: "Dig for Treasure", dialog: "Dialog - Dig Treasure", goto: "Pirate Cove - Palm Beach"})>><</if>>
+<<if $treasureFound == 1 and $piratesFriends != 1>><<set $action.push({text: "Share the Chest", dialog: "Dialog - Pirate Friends", goto: "Pirate Cove - Palm Beach"})>><</if>>
+<<if $treasureFound == 1 and $chestLockSolved != 1>><<set $action.push({text: "Open the Secret Drawer", dialog: "Dialog - Chest Lock", goto: "Pirate Cove - Palm Beach"})>><</if>>
+<<set $west to "[[Back to the Cove->Pirate Cove]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Dig Treasure [Dialog]
+<<nobr>>
+<<answerbox "digtreasure" `{answers: [setup.isCozy() ? "d2" : "d3"], hints: ["Columns are letters. Rows are numbers. East means toward E.", setup.isCozy() ? "From B, two squares east is D. The row stays 2." : "From B, two squares east is D. One square south moves from row 2 to row 3.", setup.isCozy() ? "The answer is: D2." : "The answer is: D3."]}`>>
+<<if setup.isCozy()>>
+<p>The map says: dig two squares east of the Big Palm at B2. Which square do you dig? Type a letter and a number.</p>
+<<else>>
+<p>The map says: dig two squares east and one square south of the Big Palm at B2. Which square do you dig? Type a letter and a number.</p>
+<</if>>
+<<onright>>
+<<set $treasureFound to 1>><<addClue "chestFound" "A wooden chest was buried on the palm beach. Share it with the pirates.">>Thunk! Your shovel hits a wooden chest. Close this window to go on.
+<<onwrong>>
+Nothing here but sand. Check the map again.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Pirate Friends [Dialog]
+<<nobr>>
+<<set $piratesFriends to 1>><<run setup.addUpgrade("pennant")>><<addToInv "Friendly Pennant" '<i class="fas fa-flag"></i> Friendly Pennant'>><<addStar "pirateFriends" "The pirates became friends">><<addSeed "pirates">>
+<<addDeed "pirateFriend" "Friend of the Pirates" "You helped a lonely crew find each other again.">>
+<p>The chest holds no gold. Inside are drawings. Each one shows a happy child on a ship. Beneath them is a note: <em>“Sail together, always.”</em></p>
+<p>The crew grows quiet. “We were friends once,” says Captain Crumpet. “We forgot.”</p>
+<p>They hug, and then they hug you. The Captain gives you a pennant to fly on your ship.</p>
+<</nobr>>
+
+:: Dialog - Chest Lock [Dialog]
+<<nobr>>
+<<answerbox "chestlock" `{answers: ["21", "twentyone"], type: "digits", master: true, hints: ["Turn each square into numbers. A is 1, B is 2, C is 3, D is 4, E is 5.", "B2 is 2 and 2. D3 is 4 and 3. E5 is 5 and 5.", "B2 = 4, D3 = 7, E5 = 10. The answer is: 21."]}`>>
+<p><em>(Master Challenge)</em> A secret drawer in the chest has a number lock. A note says: <em>“Add every letter and number of B2, D3 and E5. A is 1, B is 2, and so on.”</em></p>
+<p>What is the total?</p>
+<<onright>>
+<<set $chestLockSolved to 1>><<addDeed "chestCracker" "Chest Cracker" "You cracked the chest's secret number lock.">>Click! Inside is a shiny shell button for each pirate. Close this window to go on.
+<<onwrong>>
+Add them one at a time, square by square.
+<</answerbox>>
+<</nobr>>
+
+:: Dialog - Tidon Hard Riddle [Dialog]
+<<nobr>>
+<<answerbox "tidonmaster" `{answers: ["footsteps", "footstep", "steps", "footprints", "footprint"], master: true, hints: ["Think about walking on a beach.", "You leave me behind when you take me.", "The answer is: footsteps."]}`>>
+<p><em>(Master Challenge)</em> Tidon's deep voice rolls over the waves.</p>
+<p>“The more of me you take, the more you leave behind. What am I?”</p>
+<<onright>>
+<<set $tidonMasterSolved to 1>><<addDeed "tidonRiddler" "Friend of Tidon" "You answered the Great Whale's hardest riddle.">>Tidon hums with delight. Close this window to go on.
+<<onwrong>>
+Think about the beach you walked along.
+<</answerbox>>
+<</nobr>>

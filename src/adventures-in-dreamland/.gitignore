@@ -1,0 +1,21 @@
+
+
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md
+
+# Build output
+build/
+
+# Tweego binary and story formats
+tools/tweego/
+
+# macOS
+.DS_Store
+
+# Local backups and agent task reports
+backups/
+.agents/
+dist/
+.codacy/
+.vscode/
+.playwright-cli/

@@ -1,0 +1,271 @@
+:: ZZ Theme Script [script]
+/* ===== Kid-friendly, accessible theme: settings and helpers =====
+ * Players (or grown-ups) choose colors, text size, letter style, spacing and calm mode from "Text and Colors".
+ * Choices are saved by SugarCube's Setting API in this browser only. Nothing leaves the device.
+ */
+(function () {
+  const root = document.documentElement;
+  root.setAttribute('lang', 'en');
+  const mq = q => (window.matchMedia ? window.matchMedia(q) : { matches: false, addEventListener: function () {} });
+  const darkQ = mq('(prefers-color-scheme: dark)');
+  const moreQ = mq('(prefers-contrast: more)');
+  const calmQ = mq('(prefers-reduced-motion: reduce)');
+
+  const THEMES = { 'Match my device': 'auto', 'Storybook Day (light)': 'day', 'Starry Night (dark)': 'night', 'Super Clear (high contrast)': 'contrast' };
+  const SIZES = { 'Normal': 'm', 'Big': 'l', 'Extra big': 'xl' };
+  const FONTS = { 'Easy Read': 'easy', 'Extra Clear': 'clear', 'Storybook': 'story' };
+  const SPACING = { 'Normal': 'normal', 'Roomy': 'roomy' };
+
+  function applyTheme() {
+    const pick = (typeof settings !== 'undefined' && settings.theme) || 'Match my device';
+    let t = THEMES[pick] || 'auto';
+    if (t === 'auto') { t = moreQ.matches ? 'contrast' : (darkQ.matches ? 'night' : 'day'); }
+    root.setAttribute('data-theme', t);
+  }
+  function applyAll() {
+    const s = (typeof settings !== 'undefined') ? settings : {};
+    applyTheme();
+    root.setAttribute('data-textsize', SIZES[s.textSize] || 'm');
+    root.setAttribute('data-font', FONTS[s.letters] || 'easy');
+    root.setAttribute('data-spacing', SPACING[s.spacing] || 'normal');
+    root.classList.toggle('calm', !!s.calm || calmQ.matches);
+  }
+  setup.applyTheme = applyAll;
+  // Set the defaults right away, before any passage shows, so the first screen is already readable.
+  root.setAttribute('data-theme', moreQ.matches ? 'contrast' : (darkQ.matches ? 'night' : 'day'));
+  root.setAttribute('data-textsize', 'm'); root.setAttribute('data-font', 'easy'); root.setAttribute('data-spacing', 'normal');
+  root.classList.toggle('calm', calmQ.matches);
+
+  Setting.addHeader('Text and Colors', 'Make the story easy to read. Your choices stay on this device.');
+  Setting.addList('theme', { label: 'Colors', list: Object.keys(THEMES), default: 'Match my device', onInit: applyAll, onChange: applyAll });
+  Setting.addList('textSize', { label: 'Text size', list: Object.keys(SIZES), default: 'Normal', onInit: applyAll, onChange: applyAll });
+  Setting.addList('letters', { label: 'Letters', desc: 'Easy Read has letters like the ones you learn to write. Extra Clear makes look-alike letters easy to tell apart.', list: Object.keys(FONTS), default: 'Easy Read', onInit: applyAll, onChange: applyAll });
+  Setting.addList('spacing', { label: 'Space between lines', list: Object.keys(SPACING), default: 'Normal', onInit: applyAll, onChange: applyAll });
+  Setting.addToggle('calm', { label: 'Calm mode (no shaking or moving effects)', default: false, onInit: applyAll, onChange: applyAll });
+
+  [darkQ, moreQ, calmQ].forEach(q => { if (q.addEventListener) { q.addEventListener('change', applyAll); } });
+
+  // Decorative icons: hide them from screen readers so Read Aloud and screen readers only read words.
+  function hideIcons(scope) {
+    $(scope || document).find('i.fas, i.far, i.fa-solid, i.fa-regular, i.fa').each(function () {
+      if (!this.hasAttribute('aria-label') && !this.hasAttribute('aria-hidden')) { this.setAttribute('aria-hidden', 'true'); }
+    });
+  }
+  $(document).on(':passagedisplay', function () { hideIcons('#passages'); hideIcons('#story-caption'); });
+  $(document).on(':dialogopened', function () { hideIcons('#ui-dialog-body'); });
+  setup.openTextSettings = function () { UI.settings(); };
+
+  // Title Screen buttons. No inline onclick or onerror attributes anywhere, so the game runs under a strict
+  // Content Security Policy (only the engine's own scripts, by hash).
+  $(document).on('click', '#start-button', function () { Engine.play('Character Selection'); });
+  $(document).on('click', '#title-settings', function () { UI.settings(); });
+  $(document).on('click', '#load-button', function () { setup.openSaves(); });
+  // A missing picture hides its box instead of showing a broken image.
+  document.addEventListener('error', function (ev) {
+    const img = ev.target;
+    if (img && img.tagName === 'IMG' && img.parentNode && img.parentNode.id === 'whale-picture') { img.parentNode.style.display = 'none'; }
+  }, true);
+})();
+
+:: ZZ Theme Styles [stylesheet]
+/* ===== Kid-friendly, accessible theme =====
+ * Three color themes checked against WCAG 2.2 AA (text 4.5:1 or more, buttons and borders 3:1 or more):
+ *   day (Storybook Day), night (Starry Night), contrast (Super Clear).
+ * Every rule starts with html[data-theme] so it wins over the older stylesheets.
+ * Fonts are self-hosted (see fonts/LICENSES). No outside requests.
+ */
+@font-face { font-family: 'Andika'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/Andika-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Andika'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/Andika-bold-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Andika'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/Andika-italic-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/AtkinsonHyperlegible-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/AtkinsonHyperlegible-bold-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/AtkinsonHyperlegible-italic-latin.woff2) format('woff2'); }
+
+/* ---------- palettes ---------- */
+html[data-theme="day"] {
+  --bg: #FDF6E9; --surface: #FFFFFF; --surface-2: #F4EAD6; --text: #1E2A3A; --muted: #4A5568; --heading: #4A2F9E;
+  --link: #1A55B0; --btn: #5B3FB0; --on-btn: #FFFFFF; --btn-hover: #432C8C; --btn-2: #FFFFFF; --on-btn-2: #3A2A80;
+  --border: #8C7A5B; --border-soft: #D9C9A8; --warm: #8A4B00; --warm-bg: #FDE9B8; --good: #1A6B33; --good-bg: #DDF3E2;
+  --focus: #C2410C; --focus-halo: rgba(194, 65, 12, .25); --input-bg: #FFFFFF; --bar: #FFFFFF; --shadow: 0 2px 6px rgba(60, 40, 10, .15);
+  --c-red: #B91C1C; --c-blue: #1D4ED8; --c-green: #1A6B33; --c-yellow: #7A5A00; --c-orange: #B4470A; --c-purple: #7B2FB0; --c-indigo: #3F37A8;
+  --lan-0: #1D6FB8; --lan-1: #7A5A00; --lan-2: #7B2FB0; --lan-3: #B4470A;
+  color-scheme: light;
+}
+html[data-theme="night"] {
+  --bg: #10213A; --surface: #182E4F; --surface-2: #22406B; --text: #F5F7FF; --muted: #C9D5E8; --heading: #FFD36E;
+  --link: #A8D8FF; --btn: #FFD36E; --on-btn: #1B1B2F; --btn-hover: #FFE39A; --btn-2: #182E4F; --on-btn-2: #FFE39A;
+  --border: #8FA8CC; --border-soft: #3E5C88; --warm: #FFC46B; --warm-bg: #3A3320; --good: #86E8A6; --good-bg: #173A2A;
+  --focus: #FFD36E; --focus-halo: rgba(255, 211, 110, .3); --input-bg: #0C1A2E; --bar: #0C1A2E; --shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  --c-red: #FF9A9A; --c-blue: #9CCBFF; --c-green: #86E8A6; --c-yellow: #FFE27A; --c-orange: #FFB774; --c-purple: #D9B3FF; --c-indigo: #BDB7FF;
+  --lan-0: #8FD3FF; --lan-1: #F0C060; --lan-2: #D2B0FF; --lan-3: #FF9E6E;
+  color-scheme: dark;
+}
+html[data-theme="contrast"] {
+  --bg: #000000; --surface: #000000; --surface-2: #141414; --text: #FFFFFF; --muted: #FFFFFF; --heading: #FFFF00;
+  --link: #FFFF00; --btn: #FFFF00; --on-btn: #000000; --btn-hover: #FFFFFF; --btn-2: #000000; --on-btn-2: #FFFF00;
+  --border: #FFFFFF; --border-soft: #FFFFFF; --warm: #FFD24D; --warm-bg: #1F1A00; --good: #5CFF7A; --good-bg: #002A0C;
+  --focus: #00FFFF; --focus-halo: rgba(0, 255, 255, .35); --input-bg: #000000; --bar: #000000; --shadow: none;
+  --c-red: #FF7070; --c-blue: #6FB8FF; --c-green: #5CFF7A; --c-yellow: #FFFF00; --c-orange: #FFA64D; --c-purple: #E59CFF; --c-indigo: #B0ABFF;
+  --lan-0: #6FB8FF; --lan-1: #FFFF00; --lan-2: #E59CFF; --lan-3: #FFA64D;
+  color-scheme: dark;
+}
+
+/* ---------- text size, letters and spacing ---------- */
+html[data-theme] { --size: 20px; --line: 1.6; --letter: normal; --word: normal; --para: .9em; --font: 'Andika', 'Atkinson Hyperlegible', system-ui, sans-serif; }
+html[data-theme][data-textsize="l"] { --size: 23px; }
+html[data-theme][data-textsize="xl"] { --size: 26px; }
+html[data-theme][data-font="clear"] { --font: 'Atkinson Hyperlegible', 'Andika', system-ui, sans-serif; }
+html[data-theme][data-font="story"] { --font: 'Lora', Georgia, serif; }
+html[data-theme][data-spacing="roomy"] { --line: 1.95; --letter: .04em; --word: .14em; --para: 1.4em; }
+
+html[data-theme] body {
+  background-color: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; /* layout stays put; reading text grows below */
+  line-height: var(--line); letter-spacing: var(--letter); word-spacing: var(--word); text-shadow: none;
+}
+html[data-theme] #passages, html[data-theme] #ui-dialog, html[data-theme] #notify { font-size: var(--size); }
+html[data-theme] .passage { color: var(--text); max-width: 38em; padding: 1em 1.2em; }
+html[data-theme] .passage p { margin: 0 0 var(--para); }
+html[data-theme] h1, html[data-theme] h2, html[data-theme] h3 { color: var(--heading); text-shadow: none; line-height: 1.25; letter-spacing: .01em; }
+html[data-theme] h3 { font-family: var(--font); font-weight: 700; }
+html[data-theme] strong, html[data-theme] b { font-weight: 700; }
+html[data-theme] em, html[data-theme] i:not([class*="fa"]) { font-style: italic; }
+
+/* ---------- links: always underlined, never color alone ---------- */
+html[data-theme] a, html[data-theme] a:visited { color: var(--link); text-decoration: underline; text-decoration-thickness: .12em; text-underline-offset: .2em; }
+html[data-theme] a:hover { color: var(--link); text-decoration-thickness: .2em; }
+html[data-theme] .passage a.link-internal { font-weight: 700; }
+
+/* ---------- buttons: big, rounded, easy to tap (44px or more) ---------- */
+html[data-theme] button, html[data-theme] .passage button, html[data-theme] #ui-dialog-body button {
+  background-color: var(--btn); color: var(--on-btn); border: 2px solid var(--btn); border-radius: 14px;
+  font-family: var(--font); font-size: 1em; font-weight: 700; line-height: 1.25; letter-spacing: var(--letter);
+  min-height: 44px; min-width: 44px; padding: .45em 1em; margin: .2em .3em .2em 0; cursor: pointer; box-shadow: var(--shadow);
+}
+html[data-theme] button:hover { background-color: var(--btn-hover); border-color: var(--btn-hover); }
+html[data-theme] button:disabled, html[data-theme] button[disabled] { opacity: .55; cursor: not-allowed; box-shadow: none; }
+/* secondary buttons: choices, looks, tabs, play style */
+html[data-theme] .choice-btn, html[data-theme] .look-btn, html[data-theme] .dream-btn, html[data-theme] .journal-tab, html[data-theme] .mode-btn,
+html[data-theme] .ab-hintbtn {
+  background-color: var(--btn-2); color: var(--on-btn-2); border: 2px solid var(--btn); box-shadow: none;
+}
+html[data-theme] .choice-btn:hover, html[data-theme] .look-btn:hover, html[data-theme] .dream-btn:hover,
+html[data-theme] .journal-tab:hover, html[data-theme] .mode-btn:hover { background-color: var(--surface-2); color: var(--on-btn-2); }
+html[data-theme] .journal-tab.active, html[data-theme] .mode-btn.active { background-color: var(--btn); color: var(--on-btn); border-color: var(--btn); }
+
+/* ---------- keyboard focus: a thick ring everyone can see ---------- */
+html[data-theme] a:focus-visible, html[data-theme] button:focus-visible, html[data-theme] input:focus-visible,
+html[data-theme] select:focus-visible, html[data-theme] textarea:focus-visible, html[data-theme] [tabindex]:focus-visible {
+  outline: 4px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 7px var(--focus-halo);
+}
+
+/* ---------- text boxes and lists ---------- */
+html[data-theme] input[type="text"], html[data-theme] select, html[data-theme] textarea, html[data-theme] .ab-input {
+  background-color: var(--input-bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px;
+  font-family: var(--font); font-size: 1em; min-height: 44px; padding: .4em .6em; box-shadow: none;
+}
+html[data-theme] input[type="text"]:focus, html[data-theme] select:focus, html[data-theme] textarea:focus { border-color: var(--focus); }
+html[data-theme] input::placeholder, html[data-theme] textarea::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
+html[data-theme] label { color: var(--text); font-size: 1em; }
+html[data-theme] select { background-image: none; appearance: auto; }
+
+/* ---------- side bar (SugarCube UI bar) ---------- */
+html[data-theme] #ui-bar { background-color: var(--bar); color: var(--text); border-right: 2px solid var(--border-soft); font-family: var(--font); }
+html[data-theme] #ui-bar a, html[data-theme] #menu li a { color: var(--link); }
+html[data-theme] #menu ul { border-color: var(--border-soft); }
+html[data-theme] #menu li a { border-color: var(--border-soft); font-weight: 700; padding: .55em .8em; text-transform: none; letter-spacing: normal; font-size: 1.05em; }
+html[data-theme] #menu li a:hover { background-color: var(--surface-2); color: var(--link); }
+html[data-theme] #ui-bar-toggle, html[data-theme] #ui-bar-history [id|="history"] { color: var(--text); border-color: var(--border-soft); background-color: var(--bar); box-shadow: none; }
+html[data-theme] #ui-bar-toggle:hover, html[data-theme] #ui-bar-history [id|="history"]:hover { background-color: var(--surface-2); }
+html[data-theme] #story-title, html[data-theme] #story-subtitle { color: var(--heading); }
+html[data-theme] #ui-bar-body { font-size: min(var(--size), 19px); overflow-wrap: anywhere; }
+html[data-theme] #story-title { font-size: 1.5em; line-height: 1.2; }
+html[data-theme] #story-author, html[data-theme] #story-author * { font-size: .85em; font-weight: 400; color: var(--muted); }
+html[data-theme] #story-caption .caption-line { font-size: .9em; }
+
+/* ---------- dialogs (Journal, Map, choices, puzzles) ---------- */
+html[data-theme] #ui-overlay { background-color: rgba(0, 0, 0, .6); }
+html[data-theme] #ui-dialog { background-color: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 16px; overflow: hidden; }
+html[data-theme] #ui-dialog-titlebar { background-color: var(--btn); color: var(--on-btn); border-bottom: 2px solid var(--btn); }
+html[data-theme] #ui-dialog-title { font-family: var(--font); font-weight: 700; color: var(--on-btn); }
+html[data-theme] #ui-dialog-body { background-color: var(--surface); color: var(--text); font-family: var(--font); line-height: var(--line); border: none; }
+html[data-theme] #ui-dialog-close { color: var(--on-btn); background-color: transparent; border: 2px solid transparent; min-width: 48px; min-height: 48px; box-shadow: none; }
+html[data-theme] #ui-dialog-close:hover { background-color: var(--btn-hover); color: var(--on-btn); }
+html[data-theme] #ui-dialog-body .settings-header, html[data-theme] #ui-dialog-body h2 { color: var(--heading); }
+html[data-theme] #ui-dialog-body .setting { border-color: var(--border-soft); }
+html[data-theme] #ui-dialog-body .setting-description, html[data-theme] .settings .description { color: var(--muted); }
+html[data-theme] #ui-dialog-body.settings button, html[data-theme] #ui-dialog-body.settings button[id|="setting-control"] { background-color: var(--btn-2); color: var(--on-btn-2); border: 2px solid var(--btn); min-width: 5em; }
+html[data-theme] #ui-dialog-body.settings button.enabled, html[data-theme] #ui-dialog-body.settings button[id|="setting-control"].enabled { background-color: var(--btn); color: var(--on-btn); }
+html[data-theme] #ui-dialog-body.settings select { min-width: 12em; }
+html[data-theme] #notify { background-color: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+
+/* ---------- story boxes ---------- */
+html[data-theme] .answerbox { background-color: var(--surface-2); border-color: var(--btn); }
+html[data-theme] .answerbox .ab-hint, html[data-theme] .moon-arrival { background-color: var(--warm-bg); border-left-color: var(--warm); color: var(--text); }
+html[data-theme] .answerbox .ab-solved { color: var(--good); }
+html[data-theme] .answerbox .ab-count, html[data-theme] .journal-empty, html[data-theme] .map-key, html[data-theme] .companion-moment .cm-label,
+html[data-theme] .game-nearby .nearby-label { color: var(--muted); opacity: 1; }
+html[data-theme] .dream-text, html[data-theme] .book-page, html[data-theme] .hollow-note, html[data-theme] .castle-mist,
+html[data-theme] .castle-light, html[data-theme] .ember-gauge { background-color: var(--surface-2); color: var(--text); }
+html[data-theme] .companion-moment { background-color: var(--warm-bg); color: var(--text); border-left-color: var(--warm); }
+html[data-theme] .choice-box { border-color: var(--btn); }
+html[data-theme] .choice-box:not(.pending) { border-color: var(--border-soft); }
+html[data-theme] .ice-grid, html[data-theme] .clank-grid { background-color: var(--surface-2); color: var(--text); }
+
+/* mini-games */
+html[data-theme] .ch-cloud, html[data-theme] .rt-cell, html[data-theme] .tm-pad, html[data-theme] .sb-tile {
+  background-color: var(--surface-2); color: var(--text); border: 2px solid var(--border-soft);
+}
+html[data-theme] .ch-cloud.ch-goal, html[data-theme] .rt-cell.rt-goal { border-color: var(--warm); border-style: dashed; border-width: 3px; }
+html[data-theme] .ch-cloud.ch-on, html[data-theme] .rt-cell.rt-on, html[data-theme] .tm-pad.tm-lit { background-color: var(--warm-bg); border-color: var(--warm); color: var(--text); font-weight: 700; }
+html[data-theme] .sb-tile.sb-empty { background-color: transparent; border-style: dashed; }
+html[data-theme] .lp-panel { background-color: var(--surface-2); color: var(--muted); border: 2px solid var(--border-soft); }
+html[data-theme] .lp-panel.lp-on { background-color: var(--warm-bg); color: var(--text); border-color: var(--warm); font-weight: 700; }
+
+/* the movement compass */
+html[data-theme] .game-bar { position: static; display: flex; flex-wrap: wrap; gap: 1em; align-items: flex-start; justify-content: center; margin: 1.2em auto 0; max-width: 38em; }
+html[data-theme] .game-actions { float: none; width: auto; min-width: 12em; margin: 0; display: flex; flex-direction: column; align-items: stretch; }
+html[data-theme] .game-movement { float: none; width: auto; min-width: 16em; flex: 1 1 18em; }
+html[data-theme] .game-movement .north, html[data-theme] .game-movement .south { text-align: center; }
+html[data-theme] .game-movement > div:nth-child(2) { display: flex; justify-content: space-between; align-items: center; gap: 1em; }
+html[data-theme] .game-movement .west, html[data-theme] .game-movement .east { float: none; margin: 0; display: flex; align-items: center; gap: .4em; }
+html[data-theme] .arrow { border-color: var(--text); border-width: 0 4px 4px 0; padding: 4px; }
+html[data-theme] .arrow-disable { border-color: var(--muted); opacity: .45; }
+html[data-theme] .move-disable { color: var(--muted); opacity: 1; }
+html[data-theme] .game-movement a { display: inline-block; padding: .3em .2em; min-height: 44px; line-height: 44px; }
+
+/* the map: bigger, clearer "?" pins (size is fixed, so the layout is unchanged) */
+html[data-theme] .map-node { color: #1E2A3A; }
+html[data-theme] .map-node:disabled { background-color: rgba(255, 255, 255, .8); color: #2A3442; }
+
+/* lanterns in the side bar: color plus a lit/dark word from the existing labels */
+html[data-theme] .caption-lanterns .lantern-0.lit { color: var(--lan-0); }
+html[data-theme] .caption-lanterns .lantern-1.lit { color: var(--lan-1); }
+html[data-theme] .caption-lanterns .lantern-2.lit { color: var(--lan-2); }
+html[data-theme] .caption-lanterns .lantern-3.lit { color: var(--lan-3); }
+html[data-theme] .caption-lanterns .lantern.dark { color: var(--muted); }
+
+/* named colors used in puzzles (always shown with the color word too) */
+html[data-theme] .c-red { color: var(--c-red); } html[data-theme] .c-blue { color: var(--c-blue); } html[data-theme] .c-green { color: var(--c-green); }
+html[data-theme] .c-yellow { color: var(--c-yellow); } html[data-theme] .c-orange { color: var(--c-orange); } html[data-theme] .c-purple { color: var(--c-purple); }
+html[data-theme] .c-indigo { color: var(--c-indigo); }
+html[data-theme] .hint-text { color: var(--warm); font-weight: 700; }
+
+/* ---------- title screen (over the picture, so white text on a dark backing) ---------- */
+html[data-theme] body.title { color: #FFFFFF; }
+html[data-theme] #start-button { font-size: 1.6em; padding: .55em 1.4em; margin-top: 1em; border-radius: 18px; background-color: #FFD36E; color: #1B1B2F; border-color: #FFD36E; box-shadow: 0 6px 0 #B8862B, 0 10px 18px rgba(0, 0, 0, .35); }
+html[data-theme] #start-button:hover { background-color: #FFE39A; border-color: #FFE39A; }
+html[data-theme] #title-settings { position: fixed; top: 14px; right: 14px; z-index: 1001; background-color: #FFFFFF; color: #3A2A80; border-color: #FFFFFF; }
+html[data-theme] #audio-message p { color: #FFFFFF; }
+html[data-theme] #audio-message button { background-color: #1D4ED8; border-color: #FFFFFF; color: #FFFFFF; font-size: 1.2em; box-shadow: 0 5px 0 #0B2E8A; }
+html[data-theme] #audio-message button:hover { background-color: #1E40AF; }
+html[data-theme] #title-credits { background: rgba(0, 0, 0, .72); padding: .4em .8em; font-size: .8em !important; line-height: 1.4; }
+
+/* ---------- calm mode: no shaking or moving effects ---------- */
+html.calm .shake, html.calm .shake-block, html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 40em) {
+  html[data-theme] body { padding: 0 .6em; }
+  html[data-theme] .passage { padding: .6em .4em; }
+  html[data-theme] .game-actions, html[data-theme] .game-movement { min-width: 100%; }
+}

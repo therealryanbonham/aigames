@@ -1,0 +1,829 @@
+:: D2 Upside Script [script]
+/* D2: Upside-Down Island. New places hang off existing places with the nearby registry.
+   Two hook edits only: the Eat Gumdrops action now goes to Voyage - Barrier Crossing 1, and the Shore also
+   recognises Voyage - Barrier Crossing Landing as "arrived through the barrier".
+   Registrations wait for :storyready because deep-core.twee and systems.twee compile around this file. */
+(function () {
+  'use strict';
+  const V = () => State.variables;
+  const flag = k => setup.bit.has('flag', k);
+  setup.d2 = {
+    bookKeys: ['qBookCellar', 'qBookHammock', 'qBookInk', 'qBookRoof'],
+    booksFound() { return setup.d2.bookKeys.filter(flag).length; },
+    takeBook(k) {
+      if (setup.errand.stage('quillBooks') < 1) { return false; }
+      const isNew = setup.bit.add('flag', k);
+      if (setup.d2.booksFound() >= 4 && setup.errand.stage('quillBooks') === 1) { setup.errand.set('quillBooks', 2); }
+      return isNew;
+    },
+    hourPiece(k) {
+      if (setup.errand.stage('hourGone') < 1) { return false; }
+      const isNew = setup.bit.add('flag', k);
+      if (flag('hourCellar') && flag('hourCeiling') && setup.errand.stage('hourGone') === 1) { setup.errand.set('hourGone', 2); }
+      return isNew;
+    }
+  };
+  // ---------- Ring Toss: stop the aim marker over the post, then stop the power marker on the right distance ----------
+  setup.ringToss = {
+    stepOverride: null,
+    make: function ($box, mode) {
+      const brave = mode !== 'cozy';
+      const rounds = brave ? 8 : 6, LANES = 5, DIST = 3, tol = brave ? 0 : 1;
+      const step = setup.ringToss.stepOverride || (brave ? 480 : 900);
+      const dnames = ['near', 'middle', 'far'];
+      let phase = 'aim', pos = 0, dir = 1, aim = 0, round = 0, score = 0, lane = 0, dist = 0, over = false, stepMode = false, timer = null;
+      $box.empty().addClass('ringtoss');
+      const $status = $('<p class="rt-status" role="status" aria-live="polite"></p>').appendTo($box);
+      const $aimRow = $('<div class="rt-row" aria-hidden="true"></div>').appendTo($box);
+      const lanes = [];
+      for (let i = 0; i < LANES; i++) { lanes.push($('<span class="rt-cell"></span>').appendTo($aimRow)); }
+      const $powRow = $('<div class="rt-row" aria-hidden="true"></div>').appendTo($box);
+      const dists = [];
+      for (let i = 0; i < DIST; i++) { dists.push($('<span class="rt-cell"></span>').appendTo($powRow)); }
+      const $msg = $('<p class="rt-msg" aria-live="polite"></p>').appendTo($box);
+      const $btns = $('<p class="rt-buttons"></p>').appendTo($box);
+      const $stop = $('<button type="button" class="rt-stop">Stop!</button>').appendTo($btns);
+      const $move = $('<button type="button" class="rt-move">Move the marker</button>').prop('hidden', true).appendTo($btns);
+      const $mode = $('<button type="button" class="rt-mode">Step mode: off</button>').appendTo($btns);
+      const $again = $('<button type="button" class="rt-again">Play again</button>').prop('hidden', true).appendTo($btns);
+      const say = () => 'Round ' + (round + 1) + ' of ' + rounds + '. The post is in lane ' + (lane + 1) + ' of 5, counting from the left, and it is ' + dnames[dist] + '. ' +
+        (phase === 'aim' ? 'Press Stop when the marker is over the post lane.' : 'Now press Stop when the marker is on the ' + dnames[dist] + ' spot.');
+      function paint() {
+        lanes.forEach(function ($c, i) {
+          const mark = phase === 'aim' ? i === pos : i === aim;
+          $c.toggleClass('rt-goal', i === lane && !over).toggleClass('rt-on', mark && !over);
+          $c.html('<i class="fas fa-' + (i === lane && !over ? 'bullseye' : 'circle') + '"></i>');
+        });
+        dists.forEach(function ($c, i) {
+          $c.toggleClass('rt-goal', i === dist && !over).toggleClass('rt-on', phase === 'power' && i === pos && !over);
+          $c.html('<i class="fas fa-' + (i === dist && !over ? 'star' : 'circle') + '"></i> ' + dnames[i]);
+        });
+        $box.attr({ 'data-phase': phase, 'data-pos': pos, 'data-lane': lane, 'data-dist': dist, 'data-round': round, 'data-score': score, 'data-over': over ? 1 : 0 });
+      }
+      function newRound() {
+        lane = Math.floor(Math.random() * LANES); dist = Math.floor(Math.random() * DIST);
+        phase = 'aim'; pos = 0; dir = 1; $status.text(say()); paint();
+      }
+      function advance() {
+        const n = phase === 'aim' ? LANES : DIST;
+        pos += dir;
+        if (pos >= n - 1) { pos = n - 1; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
+        paint();
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      function go() {
+        stop();
+        if (stepMode || over) { return; }
+        timer = setInterval(function () { if (!document.body.contains($box[0])) { stop(); return; } advance(); }, step);
+      }
+      function finish() {
+        over = true; stop();
+        const better = setup.arcade.report('ringtoss', score);
+        $status.text('All done! You ringed ' + score + ' of ' + rounds + ' posts.' + (better ? ' That is your best so far.' : ''));
+        $msg.text(''); $stop.prop('hidden', true); $move.prop('hidden', true); $mode.prop('hidden', true); $again.prop('hidden', false); paint();
+      }
+      $stop.on('click', function () {
+        if (over) { return; }
+        if (phase === 'aim') {
+          aim = pos; phase = 'power'; pos = 0; dir = 1; $status.text(say()); paint(); go(); return;
+        }
+        const hit = Math.abs(aim - lane) <= tol && pos === dist;
+        if (hit) { score++; $msg.text('Ring! It dropped right over the post.'); } else { $msg.text('Bonk. The ring rolled away. Try the next post.'); }
+        round++;
+        if (round >= rounds) { finish(); } else { newRound(); go(); }
+      });
+      $move.on('click', function () { if (!over) { advance(); } });
+      $mode.on('click', function () {
+        stepMode = !stepMode; $mode.text('Step mode: ' + (stepMode ? 'on' : 'off')); $move.prop('hidden', !stepMode); go();
+      });
+      $again.on('click', function () {
+        round = 0; score = 0; over = false; $msg.text('');
+        $stop.prop('hidden', false); $mode.prop('hidden', false); $again.prop('hidden', true); $move.prop('hidden', !stepMode);
+        newRound(); go();
+      });
+      newRound(); go();
+    }
+  };
+  Macro.add('ringtoss', { handler() { const $b = $('<div class="arcade-box"></div>').appendTo(this.output); setup.ringToss.make($b, setup.mode()); } });
+  $(document).one(':storyready', function () {
+    setup.arcade.register('ringtoss', {
+      title: 'Ring Toss',
+      unlock: () => typeof visited === 'function' && visited('Weathervane Festival') > 0,
+      start: function ($box, mode) { setup.ringToss.make($box, mode); }
+    });
+    setup.voyage.define('barrier', {
+      title: 'Crossing the Barrier',
+      lines: { a: 'You held the rail while the Magical Barrier hummed, and you crossed with steady hands.', b: 'You sang back to the Magical Barrier, and it answered you all the way across.', c: 'You closed your eyes and stayed calm while the Magical Barrier hummed, and you crossed in peace.' }
+    });
+    setup.errand.define('quillBooks', { title: "Quill's Overdue Books", steps: ['Four overdue books are hiding. Try the orchard cellar, the squirrel hammocks, the ink cellar and the bell roof.', 'You have all four books. Take them back to Quill.'] });
+    setup.errand.define('tippleSpoon', { title: "Granny Tipple's Spoon", steps: ["Granny Tipple lost a teaspoon. Look around her kitchen for a clue.", 'You found a clue. Think about where a spoon could have gone.', 'The spoon is probably in a well. Fetch it and take it home to Granny Tipple.'] });
+    setup.errand.define('hourGone', { title: "Pendle's Lost Hour", steps: ['The lost hour hides in two places. Try the orchard cellar and the Reading Ceiling.', 'You have both pieces of the hour. Put them back in the Gear Loft.'] });
+    setup.errand.define('hatGone', { title: "Flip-Flop's Best Hat", steps: ['Flip-Flop lost his top hat. Look in the orchard hammocks and by the cloud pond.', 'A hat was seen in the orchard tree. Try the cloud pond.', 'You have his hat. Take it back to the Hat Shop.'] });
+    setup.errand.define('floatFlag', { title: 'A Flag for the Float', steps: ['Mayor Fudge may want this flag for his parade float. A moon-kite can carry it from the Treehouse.'], moon: 1, reply: 'Errand - Float Flag Reply' });
+    // places off the shore, the crossroads and the village
+    setup.addNearby("Topsy Turvy Shore", "Upside-Down Beach", "Walk down to the Upside-Down Beach");
+    setup.addNearby("Topsy Turvy Shore", "Flip-Flop's Hat Shop", "Visit Flip-Flop's Hat Shop");
+    setup.addNearby("Upside-Down Beach", "Beach - Rising Tide Pools", "Peek into the Rising Tide Pools");
+    setup.addNearby("Topsy Turvy Crossroads", "Inverted Windmill", "Climb up to the Inverted Windmill");
+    setup.addNearby("Topsy Turvy Crossroads", "Cloud Pond", "Follow the fluff to the Cloud Pond");
+    setup.addNearby("Topsy Turvy Crossroads", "Crossroads Signpost Corner", "Read the signs at the Signpost Corner");
+    setup.addNearby("Inverted Windmill", "Windmill - Root Loft", "Climb into the Root Loft", () => setup.solved('windmill'));
+    setup.addNearby("Cloud Pond", "Cloud Pond - Floating Dock", "Step out onto the Floating Dock");
+    setup.addNearby("Topsy Turvy Village", "Graffiti Alley", "Wander into Graffiti Alley");
+    setup.addNearby("Topsy Turvy Village", "Hanging Bridge", "Cross over to the Hanging Bridge");
+    setup.addNearby("Topsy Turvy Village", "Upside Well", "Look into the Upside Well");
+    setup.addNearby("Hanging Bridge", "Hanging Bridge - Middle Plank", "Step onto the Middle Plank");
+    setup.addNearby("Village Elders", "Elders' Bench", "Sit with the elders on their Bench");
+    setup.addNearby("Village Shaman", "Shaman's Garden", "Wander into the Shaman's Garden");
+    setup.addNearby("Shaman's Garden", "Shaman's Garden - Rhyme Stones", "Visit the Rhyme Stones");
+    // orchard, house, library, tower, festival
+    setup.addNearby("Upside-Down Orchard", "Orchard - Root Cellar", "Go down to the Root Cellar");
+    setup.addNearby("Upside-Down Orchard", "Orchard - Squirrel Hammocks", "Peek at the Squirrel Hammocks");
+    setup.addNearby("Orchard - Gumdrop Tree", "Gumdrop Tree - Hollow", "Look into the tree's Hollow");
+    setup.addNearby("Right-Side-Up Path", "Puddle Mirror", "Kneel by the Puddle Mirror");
+    setup.addNearby("Right-Side-Up House", "Tipple's Kitchen", "Step into Granny Tipple's Kitchen");
+    setup.addNearby("Tipple's Kitchen", "Tipple's Back Porch", "Sit on the Back Porch");
+    setup.addNearby("Backwards Library", "Library - Reading Ceiling", "Look up at the Reading Ceiling");
+    setup.addNearby("Backwards Library", "Library - Ink Cellar", "Tiptoe down to the Ink Cellar", () => V().quillMet == 1);
+    setup.addNearby("Clock Tower of Tuesday", "Clock Tower - Gear Loft", "Climb to the Gear Loft", () => V().clockFixed == 1);
+    setup.addNearby("Clock Tower - Gear Loft", "Clock Tower - Bell Roof", "Climb out onto the Bell Roof");
+    setup.addNearby("Weathervane Festival", "Festival Stage", "Visit the Festival Stage", () => V().clockFixed == 1 && V().villageChiefInCage == 0);
+    setup.addNearby("Weathervane Festival", "Festival Snack Tents", "Sniff around the Snack Tents", () => V().clockFixed == 1 && V().villageChiefInCage == 0);
+    setup.addNearby("Festival Stage", "Festival Stage - Backstage", "Slip behind the curtain");
+    setup.addNearby("Festival Stage", "Arcade - Ring Toss", "Try the Ring Toss booth");
+    // maps
+    setup.mapAdd('tshore', ['Upside-Down Beach', 'Beach - Rising Tide Pools', "Flip-Flop's Hat Shop"]);
+    setup.mapAdd('crossroads', ['Inverted Windmill', 'Windmill - Root Loft', 'Cloud Pond', 'Cloud Pond - Floating Dock', 'Crossroads Signpost Corner']);
+    setup.mapAdd('village', ['Graffiti Alley', 'Hanging Bridge', 'Hanging Bridge - Middle Plank', 'Upside Well', "Elders' Bench", "Shaman's Garden", "Shaman's Garden - Rhyme Stones"]);
+    setup.mapAdd('orchard', ['Orchard - Root Cellar', 'Orchard - Squirrel Hammocks', 'Gumdrop Tree - Hollow']);
+    setup.mapAdd('rsupath', ['Puddle Mirror', "Tipple's Kitchen", "Tipple's Back Porch"]);
+    setup.mapAdd('library', ['Library - Reading Ceiling', 'Library - Ink Cellar']);
+    setup.mapAdd('tower', ['Clock Tower - Gear Loft', 'Clock Tower - Bell Roof']);
+    setup.mapAdd('festival', ['Festival Stage', 'Festival Stage - Backstage', 'Festival Snack Tents', 'Arcade - Ring Toss']);
+    // return visits and extra actions
+    setup.addAction("Topsy Turvy Shore", { text: "Hear Flip-Flop's newest wisdom", dialog: "Dialog - Flip-Flop Visit 3", gate: () => V().flipFlopSecondVisit == 1 && V().orchardSolved == 1 });
+    setup.addAction("Village Elders", { text: "Chat with Elder Mako", dialog: "Dialog - Mako Visit 2", gate: () => V().villageGateUnlocked == 1 });
+    setup.addAction("Village Elders", { text: "Chat with Elder Tavi", dialog: "Dialog - Tavi Visit 2", gate: () => V().villageGateUnlocked == 1 });
+    setup.addAction("Village Shaman", { text: "Listen to the Shaman's new rhyme", dialog: "Dialog - Shaman Visit 2", gate: () => V().unlockHiddenTemple == 1 });
+    setup.addAction("Village Shaman", { text: "Ask the Shaman about the Keeper", dialog: "Dialog - Shaman Visit 3", gate: () => V().villageChiefInCage == 0 });
+    setup.addAction("Right-Side-Up House", { text: "Have tea with Granny Tipple", dialog: "Dialog - Tipple Visit 2", gate: () => V().houseRiddleSolved == 1 });
+    setup.addAction("Backwards Library", { text: "Chat with Quill again", dialog: "Dialog - Quill Visit 2", gate: () => V().mirrorBookSolved == 1 });
+    setup.addAction("Clock Tower of Tuesday", { text: "Chat with Pendle again", dialog: "Dialog - Pendle Visit 2", gate: () => V().clockFixed == 1 });
+    setup.addAction("Tipple's Kitchen", { text: "Return the silver spoon", dialog: "Errand - Spoon Returned", gate: () => setup.bit.has('lost', "Tipple's Spoon") && !setup.errand.isDone('tippleSpoon') });
+  });
+})();
+:: D2 Styles [stylesheet]
+.ringtoss .rt-row { display: flex; gap: 0.5em; justify-content: center; margin: 0.6em 0; flex-wrap: wrap; }
+.ringtoss .rt-cell { display: inline-block; min-width: 3.4em; padding: 0.5em 0.4em; text-align: center; border-radius: 1.2em; background: rgba(255,255,255,0.14); border: 2px solid transparent; font-size: 1.1em; }
+.ringtoss .rt-cell.rt-goal { border-color: #f3d36b; }
+.ringtoss .rt-cell.rt-on { background: rgba(243,211,107,0.35); }
+.ringtoss button { margin: 0.2em 0.3em 0.2em 0; }
+.ringtoss .rt-msg { min-height: 1.4em; }
+:: Voyage - Barrier Crossing 1 [voyage]
+<<nobr>>
+<<voyage "barrier">>
+<p>The gumdrop fizzes on your tongue. The boat slides into the shimmering wall like a spoon into pudding. Everything goes soft and slow.</p>
+<<if $sorrelGuardingBoat == 1>><p>Far behind you, a green speck waves one wing. Sorrel is watching.</p><</if>>
+<p>Look into the water. Three things are odd. Can you spot them?</p>
+<p><<link "A fish in a scarf">><<replace "#vb-a">>A fish swims by in a striped scarf. It nods hello.<</replace>><</link>> <span id="vb-a"></span></p>
+<p><<link "A bubble full of music">><<replace "#vb-b">>A bubble floats up and goes <em>ting</em>. It is full of tiny bells.<</replace>><</link>> <span id="vb-b"></span></p>
+<p><<link "A wave that waves back">><<replace "#vb-c">>A little wave lifts its crest at you, like a hand. You wave back.<</replace>><</link>> <span id="vb-c"></span></p>
+<p>[[Sail on->Voyage - Barrier Crossing Event]]</p>
+<p>[[Skip the voyage->Voyage - Barrier Crossing Landing]]</p>
+<</nobr>>
+:: Voyage - Barrier Crossing Event [voyage]
+<<nobr>>
+<p>The barrier begins to hum, low and long. The whole boat hums with it. Rings spread out across the water.</p>
+<<choose "barrierHum">>
+<<opt "a" "Hold the rail">>You grip the rail and plant your feet. The hum rolls over you like a slow, big wave. Then it passes.<<nudge "brave" 1>>
+<<opt "b" "Sing back">>You hum the same note. The barrier answers with a higher one, as if it is playing along. You trade tunes until the tune ends.<<nudge "curious" 1>>
+<<opt "c" "Close your eyes">>You close your eyes and breathe slowly. You think of somewhere warm and safe. The hum turns into a lullaby, and soon it is quiet.<<nudge "kind" 1>>
+<</choose>>
+<p>[[Keep sailing->Voyage - Barrier Crossing Landing]]</p>
+<</nobr>>
+:: Voyage - Barrier Crossing Landing [voyage]
+<<nobr>>
+<<set _h to setup.chose("barrierHum")>>
+<<voyageDone "barrier" _h>>
+<p>The boat bumps a sandy shore with a soft <em>thump</em>. Your tummy flips once, then settles. The gumdrop tingle fades.</p>
+<p>You did it. You crossed the Magical Barrier.</p>
+<<if _h == "a">><p>You held on steady the whole way.</p><<elseif _h == "b">><p>The barrier still hums your tune, very faintly.</p><<elseif _h == "c">><p>You feel calm and ready for anything.</p><</if>>
+<p>[[Step onto the shore->Topsy Turvy Shore]]</p>
+<</nobr>>
+:: Upside-Down Beach
+<<nobr>>
+<p>The tide comes down out of the sky here. Waves roll along the clouds and drip onto the sand. A tall pole stands in the sand with marks cut into it. Each mark is a tide that came before.</p>
+<<answerbox "tidemarks" `{answers: [setup.isCozy() ? "10" : "16"], type: "digits", star: true, hints: ["Look at how far apart the marks are.", setup.isCozy() ? "The marks go 2, 4, 6, 8. Each one is two more." : "The marks go 1, 2, 4, 8. Each one is double the one before.", "The next mark is " + (setup.isCozy() ? "10." : "16.")]}`>>
+<p>The marks on the pole read <<if setup.isCozy()>>2, 4, 6, 8,<<else>>1, 2, 4, 8,<</if>> and then one more. What number is the next mark?</p>
+<<onright>>
+The pole hums. The next wave stops, smiles with foam, and goes. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Not yet. Say the marks out loud and listen to the pattern.
+<</answerbox>>
+<<if setup.solved("tidemarks")>><p>Now you can read the tides. Small pools shimmer further down the beach.</p><</if>>
+<<set $north to "[[Back to the Shore->Topsy Turvy Shore]]">>
+<<include Navigation>>
+<</nobr>>
+:: Beach - Rising Tide Pools
+<<nobr>>
+<p>Little pools sit in the rock. The water in them drips <em>up</em> in slow, shiny beads. A tiny crab watches the drips go by and shrugs.</p>
+<p><<look "Lift the humming shell" "Shell - Rising Tide Shell">></p>
+<p><<link "Tap a pool">><<replace "#rtp-line">>Bloop! A bead floats up and pops on a cloud. The pool giggles.<</replace>><</link>> <span id="rtp-line"></span></p>
+<<set $north to "[[Back to the Beach->Upside-Down Beach]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Rising Tide Shell [collect]
+<<addCollect "shell" "Rising Tide Shell">>
+<<nobr>>
+<p>The shell is cool and pearly. Hold it to your ear and you hear a song that goes up and up, like a kite finding the wind. It never comes back down.</p>
+<p>It is a happy song for a heavy day.</p>
+<</nobr>>
+:: Flip-Flop's Hat Shop
+<<nobr>>
+<p>Flip-Flop runs a little stall of hats. There is a rain hat with a hole on top, a sun hat with a tiny umbrella, and a snow hat with wings. A sign says: <em>Hats for every weather, and some for none.</em></p>
+<p><<link "Try on the rain hat">><<replace "#hat-line">>Drip! It rains only on your nose. Flip-Flop says that is very polite rain.<</replace>><</link>> <span id="hat-line"></span></p>
+<p><<look "Read the paper in the rain hat" "Page - A Hat Full of Weather">></p>
+<<if setup.errand.stage("hatGone") == 0>><p><<look "Ask about the empty hook" "Errand - Hat Gone">></p>
+<<elseif setup.errand.stage("hatGone") == 3>><p><<look "Hand Flip-Flop his top hat" "Errand - Hat Found">></p>
+<<elseif setup.errand.isDone("hatGone")>><p>Flip-Flop wears his best top hat, tilted just so.</p>
+<<else>><p>An empty hook hangs by the door. Flip-Flop keeps looking at it.</p><</if>>
+<<set $north to "[[Back to the Shore->Topsy Turvy Shore]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - A Hat Full of Weather [collect]
+<<addCollect "page" "A Hat Full of Weather">>
+<<nobr>>
+<p><strong>A Hat Full of Weather. Page 2.</strong></p>
+<p>The little crab put on a hat. Out popped a shower of rain. He put on a second hat. Out popped a sunny day. “I have a hat for every sky,” he said, “but I wish I had one for a friend.” So he made a hat with room for two.</p>
+<</nobr>>
+:: Errand - Hat Gone [errand]
+<<nobr>>
+<<errandStart "hatGone">>
+<p>“My best top hat is gone,” sighs Flip-Flop. “The wind took it off the hook. Wind loves to play pranks on a crab.” He taps a claw on his shell. “I think it went up, or maybe down. Very hard to tell here.”</p>
+<p>You offer to look. Maybe a tree saw it. Maybe a pond did.</p>
+<</nobr>>
+:: Errand - Hat Orchard [errand]
+<<nobr>>
+<<if setup.errand.stage("hatGone") == 1>>
+<<errandStage "hatGone" 2>>
+<p>High in a hanging tree, you spot a black tip, just like a top hat. A squirrel peeks out, wearing it as a tent. “The wind dropped it on me,” she says, “but then a cloud came along and borrowed it. Try the pond.”</p>
+<<elseif setup.errand.stage("hatGone") gte 2 or setup.errand.isDone("hatGone")>>
+<p>The tree is bare now. The squirrel waves and points toward the Cloud Pond.</p>
+<<else>>
+<p>A squirrel lies in a hammock, wearing a leaf as a hat. It looks very comfortable.</p>
+<</if>>
+<</nobr>>
+:: Errand - Hat Pond [errand]
+<<nobr>>
+<<if setup.errand.stage("hatGone") == 1 or setup.errand.stage("hatGone") == 2>>
+<<errandStage "hatGone" 3>>
+<p>A black hat floats on the cloud, round and round, like a little boat. You scoop it up. It is damp and fluffy and not even bent. Flip-Flop will be so glad.</p>
+<<elseif setup.errand.stage("hatGone") == 3 or setup.errand.isDone("hatGone")>>
+<p>The cloud lies still. The hat is already in your hands, or safely home.</p>
+<<else>>
+<p>A black hat floats on the cloud, going round and round. It looks like it belongs to someone.</p>
+<</if>>
+<</nobr>>
+:: Errand - Hat Found [errand]
+<<nobr>>
+<<errandDone "hatGone">>
+<<warm "flipflop">>
+<p>Flip-Flop puts on his hat and shakes with joy. “My hat! You are wiser than me, and that is very rare.” He lowers his voice. “Here is a secret. Walk to the end of the Floating Dock. A trail of shells waits there, just for friends.”</p>
+<</nobr>>
+:: Inverted Windmill
+<<nobr>>
+<p>A windmill hangs from the sky by its roots. Its four cloth sails turn the wrong way, and no breeze comes. A sign says: <em>Backwards things go right when set in backwards order.</em></p>
+<<answerbox "windmill" `{answers: [setup.isCozy() ? "red blue green" : "red blue green gold"], type: "seq", vocab: ["red", "blue", "green", "gold"], star: true, hints: ["The sign says to set the sails in backwards order.", "Read the colors now, then read them from the last to the first.", "Type the colors: " + (setup.isCozy() ? "red blue green." : "red blue green gold.")]}`>>
+<p>The sails now read <<if setup.isCozy()>>green, blue, red.<<else>>gold, green, blue, red.<</if>> Type the colors in backwards order.</p>
+<<onright>>
+The sails shiver, then spin the right way. A breeze comes rushing in. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+The sails creak. Try reading the colors from the end.
+<</answerbox>>
+<<if setup.solved("windmill")>><p>The sails turn happily now. A rope ladder drops down to a loft in the roots.</p><</if>>
+<<set $south to "[[Back to the Crossroads->Topsy Turvy Crossroads]]">>
+<<include Navigation>>
+<</nobr>>
+:: Windmill - Root Loft
+<<nobr>>
+<p>The loft is a round room tucked in the roots. Flour dust floats in the sunlight, and it floats up. A brass lens hangs on a nail by the window.</p>
+<p><<link "Look through the lens">><<replace "#loft-line">>Everything near looks far, and everything far looks near. The festival flags look like they are on your nose!<</replace>><</link>> <span id="loft-line"></span></p>
+<p><<link "Turn the little crank">><<replace "#crank-line">>Click, click, click. A song plays from a hidden box. It sounds like a mill singing to itself.<</replace>><</link>> <span id="crank-line"></span></p>
+<<set $south to "[[Climb Down->Inverted Windmill]]">>
+<<include Navigation>>
+<</nobr>>
+:: Cloud Pond
+<<nobr>>
+<p>The pond is made of cloud, and the cloud is soft as a pillow. Little cloud sheep graze on the shore, and they float when they bounce. A thin silver glint shows under the white.</p>
+<p><<look "Dip your hand into the cloud" "Lost - Quill's Bookmark">></p>
+<<if setup.errand.stage("hatGone") gte 1>><p><<look "Look for the floating hat" "Errand - Hat Pond">></p><</if>>
+<p><<link "Pat a cloud sheep">><<replace "#sheep-line">>The sheep goes <em>puff</em> and turns to rain on your sleeve. Then it re-forms, baaing happily.<</replace>><</link>> <span id="sheep-line"></span></p>
+<<set $north to "[[Back to the Crossroads->Topsy Turvy Crossroads]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Quill's Bookmark [collect]
+<<addCollect "lost" "Quill's Bookmark">>
+<<nobr>>
+<p>Under the cloud lies a thin ribbon bookmark. It has tiny mirror words stitched on it: <em>Ekam emit.</em> It smells like old paper and ink.</p>
+<p>It must belong to Quill, the bat in the Backwards Library. She will want it back.</p>
+<</nobr>>
+:: Cloud Pond - Floating Dock
+<<nobr>>
+<p>The dock is a line of flat clouds. You hop from one to the next, and each one dips like a stepping stone. At the end, a sign reads: <em>Ring Toss players, the booth is at the Festival Stage.</em></p>
+<<if setup.errand.isDone("hatGone")>>
+<p>A trail of small shells curves along the end. <<look "Follow the trail of shells" "Shell - Pond Cloud Shell">></p>
+<<else>>
+<p>The end of the dock is quiet. Something here feels like it is waiting for a friend.</p>
+<</if>>
+<p><<link "Hop three times">><<replace "#dock-line">>Boing, boing, boing! You land on the last cloud. It sighs like a pillow.<</replace>><</link>> <span id="dock-line"></span></p>
+<<set $west to "[[Back to the Pond->Cloud Pond]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shell - Pond Cloud Shell [collect]
+<<addCollect "shell" "Pond Cloud Shell">>
+<<nobr>>
+<p>The shell is light as a feather. When you hold it to your ear, you hear soft rain on a roof. The rain goes pitter, patter, and a cat purrs somewhere nearby.</p>
+<p>It is a good song for a nap.</p>
+<</nobr>>
+:: Crossroads Signpost Corner
+<<nobr>>
+<p>Four signs stand in a squiggly row. They swap places whenever you blink. Each one points toward a place: the Shore, the Orchard, the Festival and the Library.</p>
+<<answerbox "signorder" `{answers: [setup.isCozy() ? "orchard festival library" : "shore orchard festival library"], type: "seq", vocab: ["shore", "orchard", "festival", "library"], star: true, hints: ["Think of a clock. Go around it in the same way a clock hand goes.", setup.isCozy() ? "North is the shore. Going round: east, south, west." : "Start at north and go round the clock: north, east, south, west.", "Type: " + (setup.isCozy() ? "orchard festival library." : "shore orchard festival library.")]}`>>
+<p>The Orchard is east, the Festival is south, the Library is west, and the Shore is north. <<if setup.isCozy()>>Start at east and go round like a clock hand. Type the three places in order.<<else>>Start at north and go round like a clock hand. Type all four places in order.<</if>></p>
+<<onright>>
+The signs settle down and say “Thank you!” in four voices. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+The signs shuffle. A clock hand goes: top, right, bottom, left.
+<</answerbox>>
+<<set $north to "[[Back to the Crossroads->Topsy Turvy Crossroads]]">>
+<<include Navigation>>
+<</nobr>>
+:: Graffiti Alley
+<<nobr>>
+<p>The walls here are covered in upside-down jokes, painted in every color. One says <em>Why did the pear fall up? It wanted a better view.</em> A big blank spot waits by the corner, with a pot of paint beside it.</p>
+<<include "Choice - Graffiti Message">>
+<<set $east to "[[Back to the Village->Topsy Turvy Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Graffiti Message [choice]
+<<nobr>>
+<<choose "graffiti">>
+<<opt "a" "Paint a joke">>You paint a silly fish in a hat, with the words <em>Glub-glub!</em> A passing villager laughs so hard she hiccups.<<nudge "brave" 1>>
+<<opt "b" "Paint a kind wish">>You paint a big yellow sun and the words <em>May your day be bright.</em> People stop and smile at it all afternoon.<<nudge "kind" 1>>
+<<opt "c" "Paint a question">>You paint: <em>What is at the end of up?</em> By evening, ten answers have been painted below it, and some are very silly.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Hanging Bridge
+<<nobr>>
+<p>A rope bridge hangs over a deep gap, and it hangs from the sky, not from the ground. Planks run on top, and more planks run underneath. A tiny sign says: <em>Walk the top or walk the bottom.</em></p>
+<<include "Choice - Ceiling Path">>
+<<set $west to "[[Back to the Village->Topsy Turvy Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Ceiling Path [choice]
+<<nobr>>
+<<choose "ceilingPath">>
+<<opt "a" "Walk the underside">>You swing under the bridge, hand over hand. Your hair floats up. The gap below looks like the sky, and you laugh the whole way over.<<nudge "brave" 1>>
+<<opt "b" "Walk the top, slowly">>You step along the top, one plank at a time. You notice how each plank has a small carved flower. You count nine of them.<<nudge "curious" 1>>
+<<opt "c" "Help someone cross">>A villager is carrying a basket and looks wobbly. You hold her elbow all the way over. She calls you a good egg.<<nudge "kind" 1>>
+<</choose>>
+<</nobr>>
+:: Hanging Bridge - Middle Plank
+<<nobr>>
+<p>One plank in the middle is darker than the rest. It creaks a different note when you step on it. Three small pegs are carved beside it, in the shapes of a bird, a bell and a whale.</p>
+<p><<link "Step on the plank">><<replace "#plank-line">><<print either("Creeeak! A low, sweet note, like a cello.", "Creeeak! A high, bright note, like a bird.", "Creeeak! A middle, round note, like a bell.")>><</replace>><</link>> <span id="plank-line"></span></p>
+<p>Step three times and the planks make a tiny tune. It is nearly a song.</p>
+<<set $north to "[[Back to the Bridge->Hanging Bridge]]">>
+<<include Navigation>>
+<</nobr>>
+:: Upside Well
+<<nobr>>
+<p>The well has no bucket. Water rises out of it like a fountain, and then slowly drifts up into the sky. Whatever you drop in comes back, floating, a moment later.</p>
+<<if setup.errand.stage("tippleSpoon") gte 3 or setup.bit.has("lost", "Tipple's Spoon")>>
+<p><<look "Reach for the glint in the water" "Lost - Tipple's Spoon">></p>
+<<else>>
+<p>Far down, something small and silver winks at you. It is too deep to reach. Maybe someone is looking for it.</p>
+<</if>>
+<p><<link "Drop in a pebble">><<replace "#well-line">>Plop. The pebble floats back up and rolls over the edge. The well hiccups.<</replace>><</link>> <span id="well-line"></span></p>
+<<set $east to "[[Back to the Village->Topsy Turvy Village]]">>
+<<include Navigation>>
+<</nobr>>
+:: Lost - Tipple's Spoon [collect]
+<<addCollect "lost" "Tipple's Spoon">>
+<<nobr>>
+<p>You reach down and the water lifts the spoon into your hand. It is silver and bright, with a tiny teapot carved on the handle. The back says <em>T.</em></p>
+<p>You know whose tea this belongs to.</p>
+<</nobr>>
+:: Elders' Bench
+<<nobr>>
+<p>Elder Mako and Elder Tavi sit on a long bench, with a bag of pretzels between them. They are arguing, as always. “It is mine!” “No, it is MINE!” says each. They look at you hopefully.</p>
+<<answerbox "benchfair" `{answers: [setup.isCozy() ? "5" : "10"], type: "digits", star: true, hints: ["Think about what is fair.", setup.isCozy() ? "Share 10 pretzels equally between 2 people." : "Together they have 17. Mako gets 3 more than Tavi, so Tavi has less.", "The answer is " + (setup.isCozy() ? "5." : "10, and Tavi gets 7.")]}`>>
+<p><<if setup.isCozy()>>There are 10 pretzels. How many should each elder get, to be fair?<<else>>There are 17 pretzels. Mako says she should get 3 more than Tavi. How many pretzels does Mako get?<</if>></p>
+<<onright>>
+The elders count together and nod. “Fair,” says Tavi. “Hmph,” says Mako, but she is smiling. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+Mako frowns. Tavi sighs. Try counting the pretzels out.
+<</answerbox>>
+<<set $south to "[[Back to the Elders->Village Elders]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shaman's Garden
+<<nobr>>
+<p>Rhyming plants grow here. A bush says <em>Hello, hello!</em> and the vine next to it finishes <em>It's time to grow!</em> They giggle in green leaves. A flat path of gray stones leads off to one side.</p>
+<p><<link "Say “bee”">><<replace "#plant-line">>A flower sways and sings, “Tree!” The bee on its petal bows.<</replace>><</link>> <span id="plant-line"></span></p>
+<p><<link "Say “moon”">><<replace "#plant2-line">>A fern whispers, “Soon!” The garden hums happily.<</replace>><</link>> <span id="plant2-line"></span></p>
+<<set $south to "[[Back to the Shaman->Village Shaman]]">>
+<<include Navigation>>
+<</nobr>>
+:: Shaman's Garden - Rhyme Stones
+<<nobr>>
+<p>Round stones sit in a ring, each with a word carved on top. Each one wants a loose stone that rhymes with it. Stone words: <em>star, boat<<if not setup.isCozy()>>, tree, snow<</if>></em>. Loose stones: <em>far, coat<<if not setup.isCozy()>>, bee, go<</if>></em>.</p>
+<<answerbox "rhymestones" `{answers: [setup.isCozy() ? "far coat" : "far coat bee go"], type: "seq", vocab: ["far", "coat", "bee", "go"], star: true, hints: ["A rhyme ends with the same sound.", setup.isCozy() ? "Star ends like far. Boat ends like coat." : "Star, boat, tree, snow end like far, coat, bee, go.", "Type: " + (setup.isCozy() ? "far coat." : "far coat bee go.")]}`>>
+<p>Type the rhyming words in the order of the stone words: <<if setup.isCozy()>>star, then boat.<<else>>star, boat, tree, snow.<</if>></p>
+<<onright>>
+The stones click together and hum a tiny rhyme. <<link "Look around">><<goto passage()>><</link>>
+<<onwrong>>
+The stones wobble. Say each word out loud and listen for the end.
+<</answerbox>>
+<<set $north to "[[Back to the Garden->Shaman's Garden]]">>
+<<include Navigation>>
+<</nobr>>
+:: Orchard - Root Cellar
+<<nobr>>
+<p>Steps lead down to a cool cellar. Jars hang from the ceiling on ropes, full of glowing jam and sleepy fireflies. A small seed packet leans against the wall, in the dust.</p>
+<p><<look "Read the seed packet" "Fragment - Seed Packet Marked Someday">></p>
+<p><<look "Peek into the glowing jar" "Errand - Hour in the Orchard">></p>
+<<if setup.errand.stage("quillBooks") gte 1 and not setup.bit.has("flag", "qBookCellar")>>
+<p><<link "Take the dusty library book">><<run setup.d2.takeBook("qBookCellar")>><<replace "#cb-line">>A mirror-writing stamp says it is overdue. You tuck it under your arm.<</replace>><</link>> <span id="cb-line"></span></p>
+<<elseif setup.bit.has("flag", "qBookCellar")>><p>A book-shaped gap sits on the shelf. You have it safe.</p><</if>>
+<<set $north to "[[Back Up to the Orchard->Upside-Down Orchard]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Seed Packet Marked Someday [fragment]
+<<addFragment "Seed Packet Marked Someday">>
+<<nobr>>
+<p>The packet is faded and soft at the corners. On the front, in neat letters, it says <em>For the quiet one's garden. Someday.</em> There is no name on it. The seeds inside have never been planted.</p>
+<p>Somebody saved these for a friend who never came. They still feel hopeful.</p>
+<</nobr>>
+:: Errand - Hour in the Orchard [errand]
+<<nobr>>
+<<if setup.errand.stage("hourGone") gte 1>>
+<<run setup.d2.hourPiece("hourCellar")>>
+<p>The jar glows pale gold. Inside, a sleepy bit of afternoon floats, ticking softly, like a clock thinking. You scoop it up. It feels like a warm minute.</p>
+<<if setup.errand.stage("hourGone") == 2>><p>That is the second piece! Now take them to the Gear Loft.</p><<else>><p>One piece. The other is hiding somewhere with books.</p><</if>>
+<<else>>
+<p>The jar glows gold. Inside, something ticks softly. It looks like a bit of time, and it might belong to someone.</p>
+<</if>>
+<</nobr>>
+:: Orchard - Squirrel Hammocks
+<<nobr>>
+<p>Hammocks swing from the roots overhead, each with a snoring squirrel. Acorn lanterns glow. A squirrel with a notebook is whispering a story to her friends, and the story has a fox in it.</p>
+<p><<look "Listen to the squirrel's story" "Page - The Upside-Down Fox">></p>
+<p><<look "Look at the hammock on the end" "Errand - Hat Orchard">></p>
+<p><<look "Pick up the shiny seed on the ground" "Errand - Upside Seed">></p>
+<<if setup.errand.stage("quillBooks") gte 1 and not setup.bit.has("flag", "qBookHammock")>>
+<p><<link "Take the book under a pillow">><<run setup.d2.takeBook("qBookHammock")>><<replace "#hb-line">>The squirrel yawns. “Take it. It is too heavy to read.” You thank her.<</replace>><</link>> <span id="hb-line"></span></p>
+<</if>>
+<<set $north to "[[Back to the Orchard->Upside-Down Orchard]]">>
+<<include Navigation>>
+<</nobr>>
+:: Page - The Upside-Down Fox [collect]
+<<addCollect "page" "The Upside-Down Fox">>
+<<nobr>>
+<p><strong>The Upside-Down Fox. Page 1.</strong></p>
+<p>A fox lived in a tree that grew down from the sky. “Everyone says I live upside down,” said the fox. “But from here, they are the ones who are upside down.” And the fox curled up and went to sleep, quite right side up to itself.</p>
+<</nobr>>
+:: Errand - Upside Seed [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "hammockSeed")>>
+<<addClue "hammockSeed" "A seed from the upside-down squirrel hammocks. It could go in Thistlebump's garden.">>
+<p>The seed is round and speckled like a tiny egg. It hums when you hold it. A squirrel nods from her hammock. “It is a hammock seed,” she says. “It grows into a tree that makes the best naps.”</p>
+<p>You think of a troll with a cracked teacup. This seed would look nice in it.</p>
+<</nobr>>
+:: Gumdrop Tree - Hollow
+<<nobr>>
+<p>A round hollow opens in the trunk, warm as an oven. Inside it, a small scrap of paper is stuck to the wood with gumdrop sugar. A little round piece of glass is tucked in a crack.</p>
+<p><<look "Pick up the little round glass" "Errand - Mirror Lens">></p>
+<p><<link "Read the scrap of paper">><<replace "#hollow-line">>It says: <em>Two lenses see farther than one. Keep them for a lamp.</em><</replace>><</link>> <span id="hollow-line"></span></p>
+<<set $south to "[[Back to the Gumdrop Tree->Orchard - Gumdrop Tree]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Mirror Lens [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "mirrorLens")>>
+<<errandStart "hollisLens">>
+<p>The glass is round, thick and clear, with a faint silver edge. When you look through it, the whole orchard turns the right way up for a moment. It would make a fine second lens for a lamp.</p>
+<p>You tuck it away next to the first lens. A lighthouse keeper might need both.</p>
+<</nobr>>
+:: Puddle Mirror
+<<nobr>>
+<p>A round puddle sits by the path. It does not show the sky. It shows what happened here yesterday: a small green shoot, a shiny seed, and your own hands pressing it in.</p>
+<p><<link "Wave at yesterday">><<replace "#pm-line">>Yesterday-you waves back. It is only a puddle, but it feels kind.<</replace>><</link>> <span id="pm-line"></span></p>
+<p><<link "Splash the puddle">><<replace "#pm2-line">>Splash! The picture breaks into ripples. When it settles, the shoot has grown a little taller.<</replace>><</link>> <span id="pm2-line"></span></p>
+<<set $east to "[[Back to the Path->Right-Side-Up Path]]">>
+<<include Navigation>>
+<</nobr>>
+:: Tipple's Kitchen
+<<nobr>>
+<p>Tea pours <em>up</em> in this kitchen. It rises from the teapot in a golden ribbon and curls into cups on the shelf. A spoon jar sits by the stove, and there is a gap where a spoon should be.</p>
+<<set _s to setup.errand.stage("tippleSpoon")>>
+<<if _s == 0>><p><<look "Ask about the empty spoon jar" "Errand - Teaspoon Missing">></p>
+<<elseif _s == 1>><p><<look "Look at the wet marks on the floor" "Errand - Spoon Clue">></p>
+<<elseif _s == 2>><p><<look "Think about where the spoon went" "Errand - Spoon Hunt">></p>
+<<elseif _s == 3>><p>The spoon is probably in the Upside Well. A silver glint was there.</p><</if>>
+<<if setup.d1Flag("tipple2")>><<include "Choice - Tipple's Teacake">><</if>>
+<<set $west to "[[Back to the House->Right-Side-Up House]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Tipple's Teacake [choice]
+<<nobr>>
+<<choose "teacake">>
+<<opt "a" "Eat it now">>You take a big bite. The teacake tastes like honey and a little bit of up. Crumbs float away from your chin, and you laugh.<<nudge "curious" 1>>
+<<opt "b" "Share it">>You break it in half and offer one piece to the nearest friend. Granny Tipple sees and beams. Sharing is the nicest seasoning.<<nudge "kind" 1>><<warm "tipple">>
+<<opt "c" "Save it for the trip">>You wrap it in a napkin and slip it in your pocket. A long road is a good time for a treat, and you will be glad you saved it.<<nudge "brave" 1>>
+<</choose>>
+<</nobr>>
+:: Errand - Teaspoon Missing [errand]
+<<nobr>>
+<<errandStart "tippleSpoon">>
+<p>“Oh, that jar!” says Granny Tipple. “My silver teaspoon is gone. It has a tiny teapot on the handle. I stir with it every morning, and I miss it.” She dabs her eyes with an apron. “It is silly to miss a spoon.”</p>
+<p>You say it is not silly at all. You will help look.</p>
+<</nobr>>
+:: Errand - Spoon Clue [errand]
+<<nobr>>
+<<if setup.errand.stage("tippleSpoon") == 1>>
+<<errandStage "tippleSpoon" 2>>
+<p>A thin trail of damp spots runs from the stove to the door. They are shaped like round little puddles. At the edge of the last one, a tag is stuck to the floor: <em>Spoons love water. Water here goes up.</em></p>
+<<else>>
+<p>The damp spots lead to the door. Spoons love water, and water here goes up. That is all you know so far.</p>
+<</if>>
+<</nobr>>
+:: Errand - Spoon Hunt [errand]
+<<nobr>>
+<p>The clue says water that goes up. Where on this island does water go up? Pick a place to search.</p>
+<p><<link "The Cloud Pond">><<replace "#hunt-line">>Cloud sheep nap there. No spoon. Spoons sink, and clouds do not.<</replace>><</link>></p>
+<p><<link "The Hanging Bridge">><<replace "#hunt-line">>Only planks and a creaky tune. No water at all.<</replace>><</link>></p>
+<p><<link "The Upside Well">><<run if (setup.errand.stage("tippleSpoon") === 2) { setup.errand.set("tippleSpoon", 3); }>><<replace "#hunt-line">>Yes! The well gives its water up. Something silver winked there. You can fetch it.<</replace>><</link>></p>
+<p id="hunt-line"></p>
+<</nobr>>
+:: Errand - Spoon Returned [errand]
+<<nobr>>
+<<errandStage "tippleSpoon" 3>>
+<<errandDone "tippleSpoon">>
+<<warm "tipple">>
+<p>Granny Tipple holds the spoon up to the light. It shines. “My teapot spoon!” she cries. She stirs her tea, once, and sighs. “Now it tastes right.”</p>
+<p>She tucks a tiny pouch of tea leaves into your pocket. “For when you are tired,” she says.</p>
+<</nobr>>
+:: Tipple's Back Porch
+<<nobr>>
+<p>A rocking chair sits on the porch, and next to it sits a small table. On it stand two teacups side by side. The porch looks out over a field where the sky and the grass swap places every few minutes.</p>
+<p><<look "Look at the two cups" "Fragment - Teacup with Two Names">></p>
+<p><<link "Rock in the chair">><<replace "#rock-line">>Creak, creak. The chair rocks you to a gentle hum. You almost fall asleep.<</replace>><</link>> <span id="rock-line"></span></p>
+<<set $east to "[[Back to the Kitchen->Tipple's Kitchen]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Teacup with Two Names [fragment]
+<<addFragment "Teacup with Two Names">>
+<<nobr>>
+<p>One cup has a name scratched out until it is only a scribble. The other cup has a name that has almost worn away from being held so many times. Both cups have been washed and dried and set neatly side by side.</p>
+<p>Someone is waiting for someone, with two cups ready.</p>
+<</nobr>>
+:: Library - Reading Ceiling
+<<nobr>>
+<p>The ceiling is covered with books, upside down, and their pages hang open like bats' wings. A rope ladder dangles in the middle. Somewhere, a ticking hum comes from a book with a clock on its spine.</p>
+<p><<look "Open the book that ends where it starts" "Fragment - Backwards Bedtime Story">></p>
+<p><<look "Pull out the ticking book" "Errand - Hour in the Library">></p>
+<p><<link "Read a ceiling book aloud">><<replace "#rc-line">>“…and so the end came first, and the beginning came last, and everybody was perfectly happy.”<</replace>><</link>> <span id="rc-line"></span></p>
+<<set $south to "[[Back to the Library->Backwards Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Fragment - Backwards Bedtime Story [fragment]
+<<addFragment "Backwards Bedtime Story">>
+<<nobr>>
+<p>The book is a bedtime story. It ends with <em>and so they all went to sleep</em>, and it begins with the very same words. The last page has been torn out, in a neat, careful way.</p>
+<p>Whoever tore it did not want the story to be finished. Or they wanted to keep it forever.</p>
+<</nobr>>
+:: Errand - Hour in the Library [errand]
+<<nobr>>
+<<if setup.errand.stage("hourGone") gte 1>>
+<<run setup.d2.hourPiece("hourCeiling")>>
+<p>The book ticks and ticks. When you open it, a bit of evening slides out, soft and violet, like a tiny sleepy cloud. It tucks itself into your hand, warm.</p>
+<<if setup.errand.stage("hourGone") == 2>><p>That is the second piece! Now take them to the Gear Loft.</p><<else>><p>One piece. The other piece is hiding down where jars glow.</p><</if>>
+<<else>>
+<p>The book ticks softly. When you shake it, something rustles inside. It feels like a bit of time, and it might belong to someone.</p>
+<</if>>
+<</nobr>>
+:: Library - Ink Cellar
+<<nobr>>
+<p>Barrels of ink line the cellar walls, black, blue and silver. A feather pen floats over a page and writes by itself, in mirror writing. It scribbles <em>Hello, reader</em> and then draws a very small dragon.</p>
+<p><<link "Hold out a page">><<replace "#ink-line">>The pen writes your name on it, backwards, and adds a star.<</replace>><</link>> <span id="ink-line"></span></p>
+<<if setup.errand.stage("quillBooks") gte 1 and not setup.bit.has("flag", "qBookInk")>>
+<p><<link "Take the book from the barrel top">><<run setup.d2.takeBook("qBookInk")>><<replace "#ik-line">>A stamp inside reads <em>Overdue.</em> The ink has made a small blot on the cover. You wipe it with your sleeve.<</replace>><</link>> <span id="ik-line"></span></p>
+<</if>>
+<<set $north to "[[Back Up->Backwards Library]]">>
+<<include Navigation>>
+<</nobr>>
+:: Clock Tower - Gear Loft
+<<nobr>>
+<p>Slow gears fill the loft, each as big as a table. They turn so slowly you must watch a long time to see them move. A round empty jar sits on a shelf, with a small label that reads <em>HOUR.</em></p>
+<<if setup.errand.stage("hourGone") == 2>><p><<look "Pour the two pieces into the jar" "Errand - Hour Returned">></p>
+<<elseif setup.errand.isDone("hourGone")>><p>The jar glows, full and ticking. The gears turn a little faster.</p><</if>>
+<<answerbox "hourmath" `{answers: ["12", "twelve"], type: "digits", master: true, hints: ["Find a number that both 4 and 6 go into.", "List the multiples: 4, 8, 12... and 6, 12...", "The answer is 12."]}`>>
+<p><em>(Master Challenge)</em> Gear A ticks every 4 minutes. Gear B ticks every 6 minutes. They tick together at noon. In how many minutes will they tick together again?</p>
+<<onright>>
+<<addDeed "gearLoft" "Gear Counter" "You worked out when two slow gears tick together again.">>The two gears click together with a happy ding.
+<<onwrong>>
+Write out when each gear ticks. Look for a number that is on both lists.
+<</answerbox>>
+<<set $south to "[[Back Down->Clock Tower of Tuesday]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Hour Gone [errand]
+<<nobr>>
+<<errandStart "hourGone">>
+<p>“Look at my clock,” says Pendle. “It runs now, but it counts only twenty-three hours in a day. One hour has gone missing, and it is not in the tower.” He rubs his nose. “An hour likes to hide where it feels sleepy. Try the orchard and the library.”</p>
+<</nobr>>
+:: Errand - Hour Returned [errand]
+<<nobr>>
+<<errandDone "hourGone">>
+<<warm "pendle">>
+<p>You pour the two pieces into the jar. The gears whirr, and the bells ring once, and then a thirteenth time. <em>Dong!</em> Pendle laughs with joy and spins in a circle. “One extra chime,” he says. “That is the best kind.”</p>
+<</nobr>>
+:: Clock Tower - Bell Roof
+<<nobr>>
+<p>You step out onto a flat roof in the wind. Four huge bells hang in a row, with ropes tied to their tongues. The whole island lies below, in squares of orchard, festival and hill.</p>
+<p><<link "Tap a small bell">><<replace "#bell-line">>Ting! The note rolls down the hill and comes back as an echo, a bit smaller each time.<</replace>><</link>> <span id="bell-line"></span></p>
+<<if setup.errand.stage("quillBooks") gte 1 and not setup.bit.has("flag", "qBookRoof")>>
+<p><<link "Take the book from the bell basket">><<run setup.d2.takeBook("qBookRoof")>><<replace "#bk-line">>A damp book, with a stamp: <em>Overdue.</em> A pigeon coos as you take it.<</replace>><</link>> <span id="bk-line"></span></p>
+<</if>>
+<<set $south to "[[Back Down->Clock Tower - Gear Loft]]">>
+<<include Navigation>>
+<</nobr>>
+:: Festival Stage
+<<nobr>>
+<p>A wide stage stands at the edge of the green, with a red velvet curtain and a row of empty chairs. A hand-lettered sign reads <em>Sing-Along Tonight!</em> Nobody is on stage yet, and the room feels hushed and ready.</p>
+<<include "Choice - Stage Fright">>
+<<set $north to "[[Back to the Festival->Weathervane Festival]]">>
+<<include Navigation>>
+<</nobr>>
+:: Choice - Stage Fright [choice]
+<<nobr>>
+<<choose "stageFright">>
+<<opt "a" "Sing a song">>You step up, take a deep breath, and sing. Your voice wobbles, then grows steady. The empty chairs seem to clap. You bow, grinning.<<nudge "brave" 1>>
+<<opt "b" "Hold the curtain">>A tiny stagehand is struggling with the curtain rope. You hold it steady while he ties it. He gives you a thumbs up.<<nudge "kind" 1>>
+<<opt "c" "Cheer from the seats">>You sit in the front row and cheer for the stage itself. “Bravo!” you say. The curtain ripples, pleased, and sends you a puff of dust.<<nudge "curious" 1>>
+<</choose>>
+<</nobr>>
+:: Festival Stage - Backstage
+<<nobr>>
+<p>Behind the curtain are painted props: a cardboard moon, a wooden whale, a fake tree with real leaves. Costumes hang on a rope, and every one is sewn with a tiny bell. A pie-shaped flag hangs from a hook.</p>
+<p><<look "Take down the pie flag" "Errand - Float Festival Flag">></p>
+<p><<link "Try on a hat from the rack">><<replace "#back-line">>It is a paper crown. It has glitter on it, and it fits perfectly.<</replace>><</link>> <span id="back-line"></span></p>
+<<set $south to "[[Back to the Stage->Festival Stage]]">>
+<<include Navigation>>
+<</nobr>>
+:: Errand - Float Festival Flag [errand]
+<<nobr>>
+<<run setup.bit.add("flag", "floatFlag")>>
+<<errandStart "floatFlag">>
+<p>The flag is red and gold, with a pie stitched in the middle. A tag on the pole says <em>Spare, for a parade float.</em> It reminds you of Mayor Fudge and his Parade of Pies. He needs a flag for his float.</p>
+<p>Fudge is far away now. A moon-kite could carry it, from somewhere very high up.</p>
+<</nobr>>
+:: Errand - Float Flag Reply [errand]
+<<nobr>>
+<<errandDone "floatFlag">>
+<<warm "fudge">>
+<p>The moon-kite carries back a note, scribbled in jam. <em>THE FLAG IS PERFECT! The float is the grandest in the land. The pies cheered! Come back for a slice. Fudge.</em></p>
+<p>At the bottom there is a small, sticky thumbprint.</p>
+<</nobr>>
+:: Festival Snack Tents
+<<nobr>>
+<p>Three striped tents stand in a row. Each sells upside-down snacks: soup you eat with a fork, pie with the filling on the outside, and cake that is mostly frosting. The air smells like cinnamon, and it also smells a little like Tuesday.</p>
+<p><<link "Visit the Soup Tent">><<replace "#tent-line">>The cook says, “The secret to good soup is something warm, something salty, and somebody to share it with.”<</replace>><</link>></p>
+<p><<link "Visit the Pie Tent">><<replace "#tent-line">>The baker winks. “A pie made for friends needs a little of each friend's favorite. Mix them in, and no one is left out.”<</replace>><<addClue "tentPie" "A pie made for friends needs a little of each friend's favorite.">><</link>></p>
+<p><<link "Visit the Cake Tent">><<replace "#tent-line">>The baker sighs happily. “Frosting is not the secret. The secret is that someone baked it thinking of you.”<</replace>><</link>></p>
+<p id="tent-line"></p>
+<<set $north to "[[Back to the Festival->Weathervane Festival]]">>
+<<include Navigation>>
+<</nobr>>
+:: Arcade - Ring Toss [arcade]
+<<nobr>>
+<p>A booth with a striped awning stands at the edge of the stage. Wooden posts stand in a row, and a rope ring waits in your hand. Stop the marker over a post, then stop the power marker on the right distance.</p>
+<<ringtoss>>
+<p><<look "How to play" "Dialog - Ring Toss Rules">></p>
+<<set $south to "[[Back to the Stage->Festival Stage]]">>
+<<include Navigation>>
+<</nobr>>
+:: Dialog - Ring Toss Rules [Dialog]
+<<nobr>>
+<p>A marker slides across five lanes. Press Stop when it is over the lane with the post. Then a second marker slides across three spots: near, middle and far. Press Stop on the spot with the star. Land it right and the ring drops over the post. Your score is the number of posts you ring.</p>
+<p>Want it slower? Turn on Step mode. Then the marker moves only when you press Move the marker. Cozy play is slower, and the post lane can be one lane off. Your best score stays on this device.</p>
+<</nobr>>
+:: Dialog - Flip-Flop Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "flip3")>>
+<<if _new>><<visit "flipflop">><</if>>
+<<if _new>>
+<p>Flip-Flop clears his throat. “Remember my first wisdom? ‘Everything is exactly where it isn't.’ The gumdrop tree was exactly where the orchard wasn't! Behind the shelf. My nonsense was a clue all along.”</p>
+<p>He looks very pleased. Then his shoulders droop. “My best top hat blew away this morning. Wind loves a prank.”</p>
+<<errandStart "hatGone">>
+<<else>>
+<p>Flip-Flop is polishing a hat. “Wisdom is like a hat,” he says. “It fits best when worn on the back. Which is the front. Or the other way.” He tips a claw to you.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Mako Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "mako2")>>
+<<if _new>><<visit "mako">><<warm "mako">><</if>>
+<<if _new>>
+<p>Elder Mako looks at the table. “I was loud before,” she says. “Do you know why? I was scared. Someone had to sound strong so the village would not feel frightened.” She smiles a small, tired smile. “You did the real work.”</p>
+<<else>>
+<p>“Still thinking about it?” says Elder Mako. “Being scared is not wrong. It is what you do next that counts. And you did something.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Tavi Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "tavi2")>>
+<<if _new>><<visit "tavi">><<warm "tavi">><</if>>
+<<if _new>>
+<p>Elder Tavi bounces on his toes. “I have a plan,” he says. “A very bold one! I will bring the Chief a hot pot of soup, and extra socks. It is the boldest thing I have ever done on purpose.”</p>
+<p>He pats his beard proudly. “Careful people can be brave too.”</p>
+<<else>>
+<p>“Still working on the soup,” says Elder Tavi. “Do you think the Chief likes carrots? Be honest. I can take it.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Shaman Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "shaman2")>>
+<<if _new>><<visit "shaman">><</if>>
+<<if _new>>
+<p>The Shaman opens both eyes this time. “You found the temple! Here is a rhyme for far ahead:</p>
+<p><em>When four lamps burn in four far places, a silver door will show its faces. Open it softly, and do not run. The lonely are not always the dangerous ones.</em>”</p>
+<p>She closes her eyes again. “Remember it for later.”</p>
+<<else>>
+<p>The Shaman hums the rhyme, softly: <em>Four lamps, four places, a silver door.</em> She waves a hand. “You will know it when you see it.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Shaman Visit 3 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "shaman3")>>
+<<if _new>><<visit "shaman">><<warm "shaman">><</if>>
+<<if _new>>
+<p>The Shaman smiles. “Now the Chief is free. Let me tell you something I only tell the kind. There is a Keeper, far from here. He tends the dreams that nobody wants, and sorts them on shelves.”</p>
+<p>“He is lonely,” she says. “Not wicked. If you meet him, be gentle.”</p>
+<<else>>
+<p>“A Keeper tends what dreams forget,” the Shaman says. “Be gentle with him.” She straightens a bundle of herbs and says no more.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Tipple Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "tipple2")>>
+<<if _new>><<visit "tipple">><</if>>
+<<if _new>>
+<p>Granny Tipple pours tea, and the tea goes up into the cup. “Tea is not tea without a teacake,” she says. She wraps a warm one in a napkin and presses it into your hand.</p>
+<p>“Eat it, share it or save it. A teacake is happy any way. Try the kitchen, dear. It smells like cinnamon.”</p>
+<<else>>
+<p>“More tea?” says Granny Tipple. She stirs her cup with a plain old spoon. “It will do, but it is not my best one.”</p>
+<</if>>
+<</nobr>>
+:: Dialog - Quill Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "quill2")>>
+<<if _new>><<visit "quill">><</if>>
+<<if setup.bit.has("lost", "Quill's Bookmark") and setup.bit.add("flag", "bmReturned")>>
+<<warm "quill">>
+<p>“Kramkoob!” Quill squeaks. “My bookmark! Thank you, thank you.” She tucks it behind her ear.</p>
+<</if>>
+<<if _new>>
+<p>Quill hangs by her toes, beaming. “You read my book, and you read my cipher shelf. Now you are a real reader!”</p>
+<</if>>
+<<include "Errand - Quill Asks for Books">>
+<</nobr>>
+:: Errand - Quill Asks for Books [errand]
+<<nobr>>
+<<set _q to setup.errand.stage("quillBooks")>>
+<<if _q == 0>>
+<<errandStart "quillBooks">>
+<p>“Four of my books have wandered away,” says Quill. “They like cool, dark places. Try the orchard cellar, the squirrel hammocks, the ink cellar and the bell roof. Please bring them back.”</p>
+<<if setup.errand.stage("bookOak") == 2>><<errandDone "bookOak">><p>She spots the little blue book in your pocket. “My oak book! A mouse was reading it!” She hugs it. Your Journal marks that errand done.</p><</if>>
+<<elseif _q == 1>>
+<p>“Still looking?” says Quill. “You have <<print setup.d2.booksFound()>> of four so far. The rest are hiding in cool, dark places.”</p>
+<<elseif _q == 2>>
+<<errandDone "quillBooks">>
+<<warm "quill">>
+<p>You set four books on the desk. Quill flaps with joy. “All here! You are the best reader in the whole library.” She reads you a lullaby from the ceiling to say thanks. It sounds just a bit like a song you heard once.</p>
+<<else>>
+<p>The shelves are full and the library is quiet. Quill swings in her sleep and murmurs about books.</p>
+<</if>>
+<</nobr>>
+:: Dialog - Pendle Visit 2 [Dialog visit]
+<<nobr>>
+<<set _new to setup.bit.add("flag", "pendle2")>>
+<<if _new>><<visit "pendle">><</if>>
+<<if _new>>
+<p>Pendle taps the clock face. “It runs well now,” he says. “But there is one thing more.”</p>
+<<include "Errand - Hour Gone">>
+<<else>>
+<p>Pendle counts on his fingers, “...nineteen, twenty, twenty-one, twenty-two, twenty-three. Always one short.” <<if setup.errand.isDone("hourGone")>>He pauses. “Oh wait, it was fixed. Thank you.”<</if>></p>
+<</if>>
+<</nobr>>

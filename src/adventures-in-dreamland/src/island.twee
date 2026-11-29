@@ -1,0 +1,460 @@
+:: M1 Island Script [script]
+/* M1: Island of Echoes helpers. Memory challenge text, kept in one place. */
+(function () {
+  'use strict';
+  const memory = {
+    barrier: 'You crossed the Magical Barrier.',
+    sea: 'You sailed the open sea and met the riddles.',
+    whale: 'You escaped from inside the Great Whale.'
+  };
+  setup.memoryText = key => memory[key] || key;
+  /* Rainbow order used by the Shimmer Path and the bark clue. */
+  setup.rainbow = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
+}());
+
+:: Island of Echoes
+<<nobr>>
+<<setAct 3>>
+<<if $sorrelSearching == 1 and ndef $sorrelIslandReunion>>
+<<goto "Island of Echoes - Sorrel Reunion">>
+<<elseif ndef $metEchoSpirit>>
+<<goto "Island of Echoes - Echo Spirit">>
+<<else>>
+<p>The pearly beach is the heart of the island. Carvello sits on a log with his knife and a block of wood. Little wood curls pile up at his feet.
+<<if $sorrelIslandReunion == 1>> Sorrel dozes nearby in the warm sand.<</if>></p>
+<p>A path leads north into a garden. Another climbs east to a tower on the cliff. A third goes west to a hidden cove.</p>
+<<if $crownFound == 1>>
+<p>Your crown sits on your head again. Far to the south, the open sea waits. It is time to go home.</p>
+<<else>>
+<p>Somewhere on this island, your Royal Crown is waiting.</p>
+<</if>>
+<<set $action to [{text: "Talk to Carvello", dialog: "Dialog - Carvello on the Island", goto: "Island of Echoes"}]>>
+<<if $sorrelIslandReunion == 1>><<set $action.push({text: "Talk to Sorrel", dialog: "Dialog - Sorrel on the Island", goto: "Island of Echoes"})>><</if>>
+<<set $north to "[[Whispering Garden]]">>
+<<set $east to "[[Forgotten Tower]]">>
+<<set $west to "[[Lost Cove]]">>
+<<if $crownFound == 1>><<set $south to "[[Sail Home->Voyage Home]]">><</if>>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+
+:: Island of Echoes - Sorrel Reunion
+<<nobr>>
+<p>You step onto the Island of Echoes. The air hums softly. Every sound you make comes back as a gentle echo.</p>
+<p>Then you hear it. A far-off roar, faint at first, then louder. Your heart leaps. You know that sound.</p>
+<p>A green shape bursts through the clouds. Sorrel circles once, twice, then dives. He lands on the beach in a spray of shining sand. His wings are tattered, and his scales are dull. He has been flying for a very long time.</p>
+<p>“$name,” he says, and his voice cracks. “I found you. I asked the seabirds. I looked at every island. I was not going to stop.”</p>
+<p>You rest your hand on his nose. He lets out a long, shaky breath.</p>
+<p>“I am not going anywhere,” he says. “Not this time. Whatever comes next, we face it together.”</p>
+<<set $sorrelIslandReunion to 1>>
+<<set $sorrelSearching to 0>>
+<<set $dragonOnBoat to 1>>
+<<addDeed "sorrelReunion" "Friends Again" "Sorrel crossed the whole ocean to find you.">>
+<<addStar "sorrelIslandReunion" "Sorrel found you again">>
+<<set $north to "[[Walk On->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Island of Echoes - Echo Spirit
+<<nobr>>
+<<if $sorrelIslandReunion != 1>><p>You step onto the Island of Echoes. The air hums softly. Every sound you make comes back as a gentle echo.</p><</if>>
+<p>A shimmering figure floats toward you on the path. It looks like a person made of light. When it speaks, its voice arrives a moment late, like an echo catching up.</p>
+<p>“Welcome, traveler,” says the Echo Spirit. “I am the memory of this island. I remember every word ever spoken here.”</p>
+<p>It tilts its head. “You are looking for a crown. It is here. But the island gives up its treasures only to those who have earned them. Not by strength. By the choices you made on the way.”</p>
+<p>The Echo Spirit smiles and fades like mist. “I will be watching. And remembering.”</p>
+<<set $metEchoSpirit to 1>>
+<<addClue "echoSpirit" "The Echo Spirit says the crown is on this island. The island will test the choices I made on my journey.">>
+<<set $north to "[[Walk On->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Carvello on the Island [Dialog]
+<<nobr>>
+<<if $carvelloLetter != 1>>
+<<set $carvelloLetter to 1>>
+<<addClue "carvelloLetter" "Carvello gave me a folded letter for his son Marco, in case I ever meet him.">>
+<p>Carvello presses a folded note into your hand. “If you ever meet a clockmaker named Marco, give him this. I wrote it a hundred times in my head.”</p>
+<</if>>
+<<if $crownFound == 1>>
+<p>Carvello hugs you. “You did it, $name! I will stay here and carve. When I finish a new boat, I will come and visit your castle.”</p>
+<<elseif $thornThicketSolved == 1 and $shimmerPathSolved == 1>>
+<p>“The vault is open to you,” Carvello says. “Remember the road you walked. The island will ask about it.”</p>
+<<elseif $thornThicketSolved == 1>>
+<p>“The thorns let you through! Now the path of colored stones. Who walks it needs something that shimmers.”</p>
+<<else>>
+<p>Carvello blows wood dust off his carving. “The old stories say the crown rests in a vault in the middle of the island. Thorns guard the way.”</p>
+<p>“A garden lies north. A tower stands east. A cove hides west. I have heard of a bell, a mirror and a stone. Where they are, I cannot say. Go and look.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Sorrel on the Island [Dialog]
+<<nobr>>
+<<if $crownFound == 1>>
+<p>Sorrel puffs a little smoke ring in the shape of a heart. “Home,” he says. “I have never seen a castle up close. Is it big?”</p>
+<<else>>
+<p>Sorrel stretches his sore wings. “I flew so far, $name. I never want to be that far from you again.”</p>
+<p>He nudges you. “Find your crown. I will be right here, keeping the sand warm.”</p>
+<</if>>
+<</nobr>>
+
+:: Whispering Garden
+<<nobr>>
+<p>Flowers as tall as houses sway above you. Every petal is a different color. They whisper as you pass.</p>
+<p>“Hello, hello,” says a tulip. “Mind the mushroom,” says a daisy.</p>
+<p>A big red mushroom grows in the path. On top sits a plump green caterpillar in a tiny golden hat. He is the Riddle Keeper.
+<<if $gardenRiddleSolved == 1>> He waves you on with six little hands.<<else>> He blocks the way north and hums.<</if>></p>
+<<if ndef $moonpetalFound>>
+<p>Near the mushroom, a pale flower glows like a small moon.</p>
+<</if>>
+<<set $action to []>>
+<<if $gardenRiddleSolved != 1>><<set $action.push({text: "Talk to the Riddle Keeper", dialog: "Dialog - Riddle Keeper", goto: "Whispering Garden"})>><</if>>
+<<if ndef $moonpetalFound>><<set $action.push({text: "Pick the Glowing Flower", dialog: "Dialog - Get Moonpetal", goto: "Whispering Garden"})>><</if>>
+<<set $action.push({text: "Listen to the Flowers", dialog: "Dialog - Flower Chat", goto: "Whispering Garden"})>>
+<<if $gardenRiddleSolved == 1>><<set $north to "[[Mirrorwood]]">><</if>>
+<<set $south to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Riddle Keeper [Dialog]
+<<nobr>>
+<<if $gardenRiddleSolved == 1>>
+<p>The caterpillar nods. “You know my answer. Go on, go on.”</p>
+<<else>>
+<<answerbox "gardenriddle" `{answers: ["echo", "an echo"], type: "text", hints: ["Think about shouting into a cave. What happens next?", "It repeats what you say. This whole island is full of it.", "The answer is: echo."]}`>>
+<p>The caterpillar clears his throat. “A riddle, a riddle, for those who walk through.”</p>
+<p>“I have no mouth, yet I answer. I have no ears, yet I hear. Call to me in a cave or on a hill, and I give your words back. What am I?”</p>
+<<onright>>
+<<set $gardenRiddleSolved to 1>><<addDeed "gardenRiddle" "Riddle Friend" "You solved the Riddle Keeper's riddle.">>“Yes, yes!” The caterpillar claps. “Go north, little friend. Close this window to go on.”
+<<onwrong>>
+The caterpillar shakes his tiny hat. “Not quite. Try again. I have all day.”
+<</answerbox>>
+<</if>>
+<</nobr>>
+
+:: Dialog - Get Moonpetal [Dialog]
+<<nobr>>
+<p>You pick the glowing flower with care. It is cool and light. A soft silver glow lights your hands.</p>
+<p>“Keep it safe,” whispers the daisy. “It likes the sky.”</p>
+<<set $moonpetalFound to 1>>
+<<addToInv "Moonpetal Flower" '<i class="fas fa-seedling"></i> Moonpetal Flower'>>
+<<addClue "moonpetal" "The Moonpetal glows like a moon. It wants to see the sky. I do not need it on this island.">>
+<</nobr>>
+
+:: Dialog - Flower Chat [Dialog]
+<<nobr>>
+<p>You lean close to a big blue bell flower.</p>
+<p>“Hello,” you whisper.</p>
+<p>“Hello, hello, hello,” the flower answers, three times, each one softer.</p>
+<p>A yellow flower giggles. “Try saying something kind. Kind words come back the loudest.”</p>
+<</nobr>>
+
+:: Mirrorwood
+<<nobr>>
+<p>Tall trees with silver bark stand in rows. Their leaves are like tiny mirrors. In each one you see yourself, upside down or backward.</p>
+<p>A hundred small $name figures wave at you. It is hard not to wave back.</p>
+<p>The oldest tree stands in the middle. Its bark has marks cut into it.
+<<if ndef $mirrorFound>> Something glints in the roots.<</if>></p>
+<<set $action to []>>
+<<if ndef $mirrorFound>><<set $action.push({text: "Look in the Roots", dialog: "Dialog - Get Silver Mirror", goto: "Mirrorwood"})>><</if>>
+<<if $mirrorFound == 1>><<set $action.push({text: "Look in the Silver Mirror", dialog: "Dialog - Mirror Vision", goto: "Mirrorwood"})>><</if>>
+<<set $action.push({text: "Read the Silver Bark", dialog: "Dialog - Silver Bark", goto: "Mirrorwood"})>>
+<<set $action.push({text: "Read the Backward Sign", dialog: "Dialog - Backward Sign", goto: "Mirrorwood"})>>
+<<set $north to "[[Thorn Thicket]]">>
+<<set $south to "[[Whispering Garden]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Get Silver Mirror [Dialog]
+<<nobr>>
+<p>Between two big roots, you find a small round mirror with a silver frame. It is cool and clean. Nothing dims its shine.</p>
+<p>When you hold it up, the leaves around you grow quiet. It feels like the mirror is listening.</p>
+<<set $mirrorFound to 1>>
+<<addToInv "Silver Mirror" '<i class="fas fa-circle-half-stroke"></i> Silver Mirror'>>
+<<addClue "silverMirror" "The Silver Mirror shows things that hide. Maybe it can show something hidden in the thorns.">>
+<</nobr>>
+
+:: Dialog - Mirror Vision [Dialog]
+<<nobr>>
+<<if $crownFound == 1>>
+<p>In the mirror you see yourself, with your crown. You look the same as before. But your eyes look braver.</p>
+<<else>>
+<p>You look into the Silver Mirror. The trees go still. In the glass you see yourself, with your Royal Crown on your head. Sorrel stands beside you, smiling.</p>
+<p>The picture fades. You hold the mirror a little tighter. Now you know what you are working for.</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Silver Bark [Dialog]
+<<nobr>>
+<p>Rings of color are cut into the silver bark. Under them, someone carved a few words:</p>
+<p><em>“After rain, the sky wears a bow. Its colors keep a line. Red leads. Violet ends. Each color stays beside the same two neighbors.”</em></p>
+<<addClue "silverBark" "The tree bark says the colors of a rainbow keep one order. Red is first. Violet is last.">>
+<<set $barkRead to 1>>
+<</nobr>>
+
+:: Dialog - Backward Sign [Dialog]
+<<nobr>>
+<<answerbox "backwardsign" `{answers: ["welcome", "welcome home"], type: "text", master: true, hints: ["Hold it up to a mirror in your mind. Read from right to left.", "The first letter is the last one on the sign. The last letter is the first.", "The sign says: welcome."]}`>>
+<p>A small wooden sign hangs on a branch. The letters are backward. A mirror leaf shows the same sign. It says:</p>
+<p><strong>EMOCLEW</strong></p>
+<p>Read it the right way. What does it say? <em>(Master Challenge)</em></p>
+<<onright>>
+That is right! The trees rustle happily. A Dream Star glows for you. Close this window to go on.
+<<onwrong>>
+Not yet. Try reading it from the end to the front.
+<</answerbox>>
+<</nobr>>
+
+:: Forgotten Tower
+<<nobr>>
+<<if $towerUnlocked == 1>>
+<p>A crumbling stone tower stands on the eastern cliff. Its old door is wide open now. Warm light spills out.</p>
+<<else>>
+<p>A crumbling stone tower leans on the eastern cliff. Ivy hugs its stones. The wind whistles through the cracks.</p>
+<p>The wooden door has a lock with no keyhole. Above it, a row of pictures is carved into the stone.</p>
+<p><span class="carve-row">
+<<if $mode == "cozy">>
+<i class="fas fa-moon"></i> <i class="fas fa-star"></i> <i class="fas fa-sun"></i>
+<<else>>
+<i class="fas fa-sun"></i> 4 &nbsp; <i class="fas fa-moon"></i> 1 &nbsp; <i class="fas fa-cloud"></i> 3 &nbsp; <i class="fas fa-star"></i> 2
+<</if>>
+</span></p>
+<p>The door will not open yet.</p>
+<</if>>
+<<set $action to []>>
+<<if $towerUnlocked != 1>><<set $action.push({text: "Try the Door Lock", dialog: "Dialog - Tower Lock", goto: "Forgotten Tower"})>><</if>>
+<<if $towerUnlocked == 1>><<set $north to "[[Go Inside->Forgotten Tower - Inside]]">><</if>>
+<<set $west to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Tower Lock [Dialog]
+<<nobr>>
+<<if $towerUnlocked == 1>>
+<p>The lock is already open. Close this window to go on.</p>
+<<else>>
+<<answerbox "towerlock" `{type: "seq", vocab: ["moon", "star", "sun", "cloud"], answers: [($mode == "cozy" ? "moon,star,sun" : "moon,star,cloud,sun")], hints: ($mode == "cozy" ? ["Look at the pictures above the door. Say them in the same order.", "The first picture is a moon. Then comes a star.", "Type: moon, star, sun"] : ["Each picture has a number. Put the pictures in number order.", "Number 1 is the moon. Number 2 is the star.", "Type: moon, star, cloud, sun"])}`>>
+<p>The lock has four small stones on it. Each one can be turned to show a picture. Type the pictures from the carving above the door, as words.</p>
+<<if $mode != "cozy">><p>Careful. The numbers tell you the right order.</p><</if>>
+<<onright>>
+<<set $towerUnlocked to 1>><<addDeed "towerOpened" "Tower Opener" "You opened the lock of the Forgotten Tower.">>Click! The old door swings open. Close this window to go on.
+<<onwrong>>
+<<set $towerSymbolAttempts to $towerSymbolAttempts + 1>>The stones wobble but stay shut. Try again.
+<</answerbox>>
+<</if>>
+<</nobr>>
+
+:: Forgotten Tower - Inside
+<<nobr>>
+<p>Inside, the tower is one round room. Dusty stairs climb past tall windows. From here, you can see the whole island.</p>
+<p>Long ago, a sorcerer lived here. He used the tower to watch over the island and keep it safe. His chair still faces the window.</p>
+<p>A big book lies open on a stand.
+<<if ndef $shimmerStoneFound>> On a shelf, a stone glows with changing colors.<</if>></p>
+<<set $action to [{text: "Read the Spell Book", dialog: "Dialog - Spell Book", goto: "Forgotten Tower - Inside"}]>>
+<<if ndef $shimmerStoneFound>><<set $action.push({text: "Take the Glowing Stone", dialog: "Dialog - Get Shimmer Stone", goto: "Forgotten Tower - Inside"})>><</if>>
+<<set $south to "[[Go Outside->Forgotten Tower]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Spell Book [Dialog]
+<<nobr>>
+<p>The page is soft with age. The title says <strong>Undoing a Change</strong>.</p>
+<p>“Every spell leaves a thread,” it says. “Pull the thread gently, and the spell comes undone. Never pull hard. Kind magic does not need a tug of war.”</p>
+<p>The rest of the page is too faded to read. But you like the sorcerer already.</p>
+<</nobr>>
+
+:: Dialog - Get Shimmer Stone [Dialog]
+<<nobr>>
+<p>The stone sits in your palm like a drop of rainbow. It is clear, then red, then blue, then clear again. It takes the color of whatever it touches.</p>
+<p>You tuck it away safely.</p>
+<<set $shimmerStoneFound to 1>>
+<<addToInv "Shimmer Stone" '<i class="fas fa-gem"></i> Shimmer Stone'>>
+<<addClue "shimmerStone" "The Shimmer Stone takes on a color. It may fit a gap in a path of colored stones.">>
+<</nobr>>
+
+:: Lost Cove
+<<nobr>>
+<p>Soft waves roll into a hidden cove. The sand is covered with lost things. You see a toy drum, a red hat, a map with no names and one lonely mitten.</p>
+<p>A small figure with silver hair sits on a barrel, counting buttons. This is Tansy, Keeper of Lost Things. She looks young. She says she has been counting since before the tide learned to come in.</p>
+<<if ndef $shinyPebbleFound>>
+<p>In a tide pool, a small round pebble shines.</p>
+<</if>>
+<<set $action to [{text: "Talk to Tansy", dialog: "Dialog - Keeper of Lost Things", goto: "Lost Cove"}, {text: "Look Through the Lost Things", dialog: "Dialog - Lost Things", goto: "Lost Cove"}]>>
+<<if ndef $shinyPebbleFound>><<set $action.push({text: "Pick Up Shiny Pebble", dialog: "Dialog - Shiny Pebble", goto: "Lost Cove"})>><</if>>
+<<set $east to "[[Back to the Beach->Island of Echoes]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Keeper of Lost Things [Dialog]
+<<nobr>>
+<<if $keeperTraded == 1>>
+<p>Tansy grins. “Ring it well! Someone lost that bell, and someone will need it again.”</p>
+<<elseif $inventory.has("Shiny Pebble") != false>>
+<p>Tansy hops off her barrel. “A bell washed up here long ago. It can wake anyone who is sleeping too deeply. I will trade it for something small, smooth and shiny, that has no other use.”</p>
+<p>She looks at your pocket and her eyes go wide. “Your Shiny Pebble! It is just right.”</p>
+<<button "Give the Shiny Pebble">>
+<<removeFromInv "Shiny Pebble">><<addToInv "Tidal Bell" '<i class="fas fa-bell"></i> Tidal Bell'>><<set $keeperTraded to 1>><<addDeed "tidalBell" "Friend of Lost Things" "You traded a pebble for the Tidal Bell.">><<addClue "tidalBell" "The Tidal Bell wakes deep sleepers. Maybe it can wake the sleeping knight.">>
+<<replace "#trade-result">>Tansy hands you the bell. “Fair is fair.” It rings once, clear and sweet. Close this window to go on.<</replace>>
+<</button>>
+<div id="trade-result"></div>
+<<else>>
+<p>Tansy swings her feet. “A bell washed up here long ago. It can wake anyone who is sleeping too deeply. I will trade it for something small, smooth and shiny, that has no other use.”</p>
+<p>“Have you seen anything like that? Look around. Lost things are easy to find if you are kind to them.”</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Lost Things [Dialog]
+<<nobr>>
+<p>You poke through the pile. There is a toy drum with a rip in it. A red hat. A key to nothing. A map with no names.</p>
+<p>A tag on the mitten says: <em>“Lost. But it had a good time.”</em></p>
+<p>“Nobody is sad here,” says Tansy. “Lost things just wait for the right hands.”</p>
+<</nobr>>
+
+:: Thorn Thicket
+<<nobr>>
+<p>A wall of tall thorns blocks the path. The vines are thick and curled, as if they were holding their breath.</p>
+<p>Against the thorns sleeps a knight in old silver armor. His helmet tips forward. A moth sleeps on his shoulder.</p>
+<<if $thornThicketSolved == 1>>
+<p>The knight sits up. “A crown is a promise, not a possession,” he says in a slow, kind voice. Then he stands and steps aside. The thorns have opened a path north.</p>
+<<else>>
+<<if $thicketBellRung == 1>><p>The bell has stirred him. He mumbles, but does not wake up.</p><</if>>
+<<if $thicketMirrorUsed == 1>><p>The mirror showed you a hidden gap in the thorns.</p><</if>>
+<</if>>
+<<set $action to []>>
+<<if $thornThicketSolved != 1>>
+<<set $action.push({text: "Push Through the Thorns", dialogText: "You step toward the thorns. They curl in tighter, as soft as a cat's tail. “Not that way,” they seem to say. You step back. Maybe something else can help.", goto: "Thorn Thicket"})>>
+<<if $inventory.has("Tidal Bell") != false and $thicketBellRung != 1>><<set $action.push({text: "Ring the Tidal Bell", dialog: "Dialog - Ring Tidal Bell", goto: "Thorn Thicket"})>><</if>>
+<<if $inventory.has("Silver Mirror") != false and $thicketMirrorUsed != 1>><<set $action.push({text: "Hold Up the Silver Mirror", dialog: "Dialog - Mirror at the Thicket", goto: "Thorn Thicket"})>><</if>>
+<</if>>
+<<if $thornThicketSolved == 1>><<set $north to "[[Shimmer Path]]">><</if>>
+<<set $south to "[[Mirrorwood]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Ring Tidal Bell [Dialog]
+<<nobr>>
+<<set $thicketBellRung to 1>>
+<p>You lift the Tidal Bell and ring it once. The sound rolls across the thicket like a wave.</p>
+<p>The knight stirs. “Five more minutes,” he mumbles. His moth flutters. But he does not wake all the way.</p>
+<<if $thicketMirrorUsed == 1>>
+<<set $thornThicketSolved to 1>><<addDeed "thicketOpen" "Thorn Whisperer" "You woke the sleeping knight and opened the thicket.">><<addStar "thicketOpen" "The thicket is open">>
+<p><strong>The knight sits up and the thorns pull back.</strong> Close this window to go on.</p>
+<<else>>
+<p>Something else is needed. You think of the mirror.</p>
+<</if>>
+<</nobr>>
+
+:: Dialog - Mirror at the Thicket [Dialog]
+<<nobr>>
+<<set $thicketMirrorUsed to 1>>
+<p>You hold the Silver Mirror up to the thorns. In the glass, you see a small gap between two vines. You cannot see it with your own eyes.</p>
+<<if $thicketBellRung == 1>>
+<<set $thornThicketSolved to 1>><<addDeed "thicketOpen" "Thorn Whisperer" "You woke the sleeping knight and opened the thicket.">><<addStar "thicketOpen" "The thicket is open">>
+<p><strong>The knight sits up and the thorns pull back.</strong> Close this window to go on.</p>
+<<else>>
+<p>But the knight is still sound asleep. You need something to wake him gently.</p>
+<</if>>
+<</nobr>>
+
+:: Shimmer Path
+<<nobr>>
+<<set _gap to ($mode == "cozy" ? "yellow" : "blue")>>
+<p>Past the thorns, a path of colored stones winds toward a round white door. It bends and loops. It looks close, but it feels very far.</p>
+<<if $shimmerPathSolved == 1>>
+<p>Every stone glows now. The path is whole. The white door ahead has opened.</p>
+<<else>>
+<p>The stones glow in a long line:</p>
+<p class="stone-row"><<if $mode == "cozy">><span class="c-red">&#9679; red</span> &nbsp; <span class="c-orange">&#9679; orange</span> &nbsp; <strong>[ gap ]</strong> &nbsp; <span class="c-green">&#9679; green</span> &nbsp; <span class="c-blue">&#9679; blue</span><<else>><span class="c-red">&#9679; red</span> &nbsp; <span class="c-orange">&#9679; orange</span> &nbsp; <span class="c-yellow">&#9679; yellow</span> &nbsp; <span class="c-green">&#9679; green</span> &nbsp; <strong>[ gap ]</strong> &nbsp; <span class="c-indigo">&#9679; indigo</span> &nbsp; <span class="c-purple">&#9679; violet</span><</if>></p>
+<p>One stone is missing. You need to fill the gap.</p>
+<</if>>
+<<set $action to []>>
+<<if $shimmerPathSolved != 1>><<set $action.push({text: "Place the Shimmer Stone", dialog: "Dialog - Place Shimmer Stone", goto: "Shimmer Path"})>><</if>>
+<<if $shimmerPathSolved == 1>><<set $north to "[[Crown Vault]]">><</if>>
+<<set $south to "[[Thorn Thicket]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Dialog - Place Shimmer Stone [Dialog]
+<<nobr>>
+<<if $shimmerPathSolved == 1>>
+<p>The path is already whole. Close this window to go on.</p>
+<<elseif $inventory.has("Shimmer Stone") == false>>
+<p>You have nothing to put in the gap. A glowing stone might help. Perhaps it waits in the tower.</p>
+<<else>>
+<<set _gap to ($mode == "cozy" ? "yellow" : "blue")>>
+<<answerbox "shimmer" `{answers: [_gap], type: "text", hints: ["Remember the tree bark. The colors of a rainbow keep one order.", "Look at the colors on each side of the gap. Which color goes between them?", "The stone needs to be " + _gap + "."]}`>>
+<p>You hold the Shimmer Stone over the gap. It will become the color you choose. Which color should it be?</p>
+<<onright>>
+<<set $shimmerPathSolved to 1>><<addDeed "shimmerPath" "Path Maker" "You finished the path of colored stones.">>The stone turns the right color and drops into place. The whole path lights up like a rainbow. Close this window to go on.
+<<onwrong>>
+The stones flash, and the Shimmer Stone hops back into your hand. Try a different color.
+<</answerbox>>
+<</if>>
+<</nobr>>
+
+:: Crown Vault
+<<nobr>>
+<<if $crownFound == 1>>
+<<goto "Crown Vault - Crown Found">>
+<<elseif $thornThicketSolved != 1 or $shimmerPathSolved != 1>>
+<p>The white door is closed. It does not know you yet.</p>
+<<set $south to "[[Back->Shimmer Path]]">>
+<<include Navigation>>
+<<else>>
+<<if ndef $memoryChoices or $memoryChoices.length == 0>><<set $memoryChoices to ["barrier", "sea", "whale"].shuffle()>><</if>>
+<p>Inside is a round room of white stone. In the center, a golden light rests on a cushion of moss. It is the shape of a crown.</p>
+<p>The Echo Spirit waits beside it. “You came a long way, $name,” it says. “Before you take your crown, remember your road. Which of these happened <strong>first</strong>?”</p>
+<<for _i to 0; _i lt $memoryChoices.length; _i++>>
+<<set _k to $memoryChoices[_i]>>
+<<capture _k>>
+<<button `setup.memoryText(_k)`>>
+<<if _k is "barrier">>
+<<addToInv "Royal Crown" '<i class="fas fa-crown"></i> Royal Crown'>><<set $crownFound to 1>><<set $echoGateOpen to 1>><<addDeed "crownRecovered" "Crown Bearer" "You remembered your journey and found your Royal Crown.">><<addStar "crownRecovered" "You found your crown!">><<run Engine.play("Crown Vault - Crown Found")>>
+<<else>>
+<<replace "#memory-result">>The Echo Spirit smiles. “Close. Think about where your trip began. Then try again. There is no hurry.”<</replace>>
+<</if>>
+<</button>>
+<</capture>>
+<</for>>
+<div id="memory-result"></div>
+<<set $south to "[[Back->Shimmer Path]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+
+:: Crown Vault - Crown Found
+<<nobr>>
+<<if $crownFound != 1>><<goto "Crown Vault">><<else>>
+<p>The golden light drifts up and settles on your head. It is your Royal Crown. It is warm, and it fits perfectly.</p>
+<<if $sorrelIslandReunion == 1>>
+<p>Sorrel bursts in through the door. He whoops, loops in the air, and nearly knocks over the Echo Spirit with his tail. “You did it!” he cries. “You really did it!”</p>
+<</if>>
+<p>The Echo Spirit smiles. “A crown is not only gold,” it says. “It is the road you walked to get here. Remember that, and you will never lose it again.”</p>
+<p>Its light grows softer. “Goodbye, $name. I will remember you.” “Remember you,” says the echo, softly.</p>
+<p>At the back of the room, a doorway of light begins to hum.</p>
+<<set $south to "[[Back to the Shimmer Path->Shimmer Path]]">>
+<<set $north to "[[Walk to the Echo Gate->Echo Gate]]">>
+<<include Navigation>>
+<</if>>
+<</nobr>>
+
+:: Echo Gate
+<<nobr>>
+<p>A doorway of light stands in the air. It hums like a lullaby. This is the Echo Gate, a door between worlds.</p>
+<p>Through it, you see a purple sky and small islands that float like boats. Stars glitter on the other side.</p>
+<p>Behind you, the sea runs home to the Enchanted Castle. You have your crown. You can go home now.</p>
+<p>Or you can step through the gate and see what waits beyond.</p>
+<<set $north to "[[Step Through to the Starfall Archipelago->Voyage - Shoe-Boat 1]]">>
+<<set $south to "[[Go Home to the Castle->Voyage Home]]">>
+<<set $east to "[[Back to the Vault->Crown Vault]]">>
+<<include Navigation>>
+<</nobr>>
+
+:: Voyage Home
+<<nobr>>
+<p>Carvello waves from the beach as your sailboat slides out to sea. “Come and see me when you are bored!” he calls.</p>
+<p>The wind is soft. The water sparkles. Sorrel flies beside the boat and sings a little tune.</p>
+<p>Far ahead, you see candy canes leaning in the breeze. You know this road. You are almost home.</p>
+<<set $north to "[[Walk Up to the Castle Gate->Castle Gate]]">>
+<<include Navigation>>
+<</nobr>>
+
